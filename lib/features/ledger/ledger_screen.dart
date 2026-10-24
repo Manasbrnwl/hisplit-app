@@ -38,7 +38,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
         error: (e, _) => _Message(title: 'Couldn\'t load your ledger', body: '$e'),
         data: (all) {
           final summary = _Summary.of(all);
-          final categories = {for (final x in all) SpendCategory.fromId(x.category)}.toList()..sort((a, b) => a.index - b.index);
+          final categories = {for (final x in all) if (x.exclusion == TxnExclusion.none) SpendCategory.fromId(x.category)}.toList()..sort((a, b) => a.index - b.index);
           final rows = _filter == null ? all : all.where((x) => x.category == _filter!.name).toList();
           final days = _groupByDay(rows);
           final showAccessCard = sync.access == SmsAccess.notGranted || sync.access == SmsAccess.unsupported || sync.importing;
@@ -134,7 +134,7 @@ class _Summary {
     var spent = 0, received = 0, notCounted = 0;
     for (final r in rows) {
       if (r.exclusion != TxnExclusion.none) {
-        if (r.direction == TxnDirection.debit) notCounted += r.amountPaise;
+        notCounted += r.amountPaise; // card-bill credits and transfers alike
       } else if (r.direction == TxnDirection.debit) {
         spent += r.amountPaise;
       } else {
@@ -254,7 +254,7 @@ class _LedgerRow extends StatelessWidget {
             alignment: Alignment.center,
             child: excluded
                 ? Icon(Icons.swap_horiz_rounded, size: 19, color: c.textSecondary)
-                : Text(cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                : Text(cat == SpendCategory.people ? _initials(txn.payee) : cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -286,6 +286,13 @@ class _LedgerRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Nisha Kapoor" → "NK"; people get their initials, merchants a category mark.
+String _initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
 }
 
 class _FilterChip extends StatelessWidget {

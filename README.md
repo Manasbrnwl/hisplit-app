@@ -13,7 +13,13 @@ It combines two ideas that usually live in separate apps:
 
 …and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
 
-> Status: M1 in progress. SMS capture, the parser and the Ledger are written and unit-tested; the Android side has not yet been compiled or run on a device. Home still runs on demo data.
+> Status: M1 done. SMS capture, the parser and the Ledger are verified on an Android 15 emulator (inbox import, live SMS, and messages received while the app was closed). Home still runs on demo data until M2.
+
+<p>
+  <img src="docs/screenshots/home.png" width="240" alt="Home: over budget, needs-split card, balances">
+  <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises">
+  <img src="docs/screenshots/ledger.png" width="240" alt="Ledger after import: real spend, not-counted card bill, categories">
+</p>
 
 ## Product decisions
 
@@ -32,7 +38,7 @@ Design references:
 
 ## MVP features
 
-- [x] SMS auto-capture, parse and categorise (Android) *(written + parser tests; not yet run on a device)*
+- [x] SMS auto-capture, parse and categorise (Android)
 - [x] Live payment popup: Split / Keep as mine / Dismiss *(in-app, demo data; Android overlay next)*
 - [x] Daily budget with over/under state on Home *(demo data)*
 - [x] Ledger with source SMS on every entry and category filters *(search later)*
@@ -87,7 +93,7 @@ test/                           Parser, self-transfer, money and budget/split te
 
 ## Getting started
 
-Prerequisites: Flutter 3.29+ (Dart 3.7), Android SDK, and a device or emulator.
+Prerequisites: Flutter 3.29+ (Dart 3.7), the Android SDK (API 35), **JDK 17** for Gradle, and a device or emulator. Android Studio's bundled Java is too new for this Gradle version, so point Flutter at JDK 17: `flutter config --jdk-dir "<path to jdk-17>"`.
 
 ```bash
 git clone https://github.com/Manasbrnwl/hisplit-app.git
@@ -121,7 +127,7 @@ Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on
 | Milestone | Scope |
 |---|---|
 | **M0** | Scaffold, design tokens, local DB, Home + live popup on demo data ✅ |
-| **M1** | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry 🚧 needs on-device testing |
+| **M1** | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry ✅ |
 | M2 | Android overlay popup, daily budget nudges and celebrations |
 | M3 | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile |
 | M4 | Gmail reminders (OAuth on device), share-sheet fallback; start Google OAuth verification |

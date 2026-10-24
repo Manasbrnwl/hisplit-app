@@ -234,10 +234,10 @@ class _Overlap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 36.0 + (children.length - 1) * 28,
+      width: 42.0 + (children.length - 1) * 32,
       height: 42,
       child: Stack(children: [
-        for (var i = 0; i < children.length; i++) Positioned(left: i * 28.0, top: 0, child: children[i]),
+        for (var i = 0; i < children.length; i++) Positioned(left: i * 32.0, top: 0, child: children[i]),
       ]),
     );
   }
