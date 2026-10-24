@@ -1,0 +1,224 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/categories.dart';
+import '../core/money.dart';
+import '../data/db/database.dart';
+
+/// A bank/UPI transaction read out of one SMS.
+@immutable
+class ParsedSms {
+  const ParsedSms({
+    required this.amount,
+    required this.direction,
+    required this.payee,
+    required this.category,
+    this.bank,
+    this.accountMask,
+    this.counterpartyMask,
+    this.vpa,
+    this.refNo,
+    this.cardBillPayment = false,
+    this.ownAccountHint = false,
+  });
+
+  final Paise amount;
+  final TxnDirection direction;
+  final String payee;
+  final SpendCategory category;
+  final String? bank;
+  final String? accountMask;
+  final String? counterpartyMask;
+  final String? vpa;
+  final String? refNo;
+
+  /// Paying a credit-card bill: the card spends were already counted.
+  final bool cardBillPayment;
+
+  /// The SMS itself says the money went to the user's own account.
+  final bool ownAccountHint;
+
+  @override
+  String toString() => 'ParsedSms(${direction.name} $amount → $payee [${category.name}] a/c=$accountMask cp=$counterpartyMask '
+      'bank=$bank ref=$refNo vpa=$vpa cardBill=$cardBillPayment own=$ownAccountHint)';
+}
+
+/// Reads Indian bank, card and UPI alert SMS. Pure Dart, so every format is
+/// covered by unit tests. Returns null for anything that is not a completed
+/// transaction: OTPs, offers, balance alerts, collect requests, personal texts.
+abstract final class SmsParser {
+  static const _ci = false; // RegExp caseSensitive flag, for readability
+
+  static final _personalSender = RegExp(r'^\+?\d{6,}$');
+  static final _otp = RegExp(r'\b(otp|one[- ]time password|verification code)\b', caseSensitive: _ci);
+  static final _completedVerb = RegExp(r'\b(debited|credited|spent|sent rs|received rs)\b', caseSensitive: _ci);
+  static final _promo = RegExp(r'pre-?approved|\boffer\b|apply now|\beligible\b|loan of|\bwin\b|limited period|click here', caseSensitive: _ci);
+  static final _request = RegExp(r'has requested|collect request|requesting (?:rs|inr|₹)|is due on|due date|will be debited|auto-?pay (?:is )?scheduled', caseSensitive: _ci);
+  static final _failed = RegExp(r'\b(failed|declined|unsuccessful|reversed)\b', caseSensitive: _ci);
+
+  static final _amount = RegExp(r'(?:rs\.?|inr|₹)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)', caseSensitive: _ci);
+  static final _amountBy = RegExp(r'(?:debited|credited)\s+by\s+(?:rs\.?|inr|₹)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)', caseSensitive: _ci);
+  static final _balanceContext = RegExp(r'(bal|balance|limit|avl|available)[^0-9]{0,12}$', caseSensitive: _ci);
+
+  static final _debitVerb = RegExp(r'\b(debited|spent|sent|paid|withdrawn|purchase|debit|transferred from|used for|txn of)\b', caseSensitive: _ci);
+  static final _creditVerb = RegExp(r'\b(credited|received|deposited|refund(?:ed)?|added)\b', caseSensitive: _ci);
+
+  static final _accountMask = RegExp(
+    r'(?:a\/c|acct|account|card)(?:\s*(?:no\.?|number))?(?:\s*ending(?:\s*with)?)?\s*[:\-]?\s*[x*.]*\s*(\d{3,6})\b',
+    caseSensitive: _ci,
+  );
+  static final _counterpartyMask = RegExp(
+    r'\bto\s+(?:your\s+)?(?:own\s+)?(?:a\/c|acct|account)\s*(?:no\.?)?\s*[x*.]*\s*(\d{3,6})\b',
+    caseSensitive: _ci,
+  );
+  static final _ownAccount = RegExp(r'own (?:a\/c|acct|account)|self[- ]transfer|\bto self\b', caseSensitive: _ci);
+  static final _ref = RegExp(r'(?:ref(?:erence)?(?:\s*no\.?)?|refno|rrn|upi(?:\s*ref)?(?:\s*no\.?)?)[\s:.#/\-]*(\d{8,14})', caseSensitive: _ci);
+  static final _vpa = RegExp(r'\b([a-z0-9._-]{2,40}@[a-z]{2,20})\b', caseSensitive: _ci);
+
+  // Payee patterns. Name characters exclude newlines so a field ends at a line break.
+  static const _name = r"[a-z0-9][a-z0-9 &.'*_@\-]{1,40}?";
+  static const _end = r'\s*(?=\bon\b|\bref|\brrn\b|\bupi\b|\bvia\b|\bavl\b|\bif\b|\bnot\b|\.\s|\.$|\n|;|,|$)';
+  static const _notAccount = r'(?!your\b|own\b|a\/c|acct|account)';
+  static const _notBankAccount = r'(?!your\b|a\/c|acct|account|hdfc|icici|sbi|axis|kotak)';
+  static final _toPayee = RegExp('\\b(?:trf\\s+)?to\\s+(?:vpa\\s+)?$_notAccount($_name)$_end', caseSensitive: _ci);
+  static final _atPayee = RegExp('\\bat\\s+($_name)$_end', caseSensitive: _ci);
+  static final _semicolonPayee = RegExp(';\\s*($_name)\\s+credited', caseSensitive: _ci);
+  static final _fromPayee = RegExp('\\bfrom\\s+(?:vpa\\s+)?$_notBankAccount($_name)$_end', caseSensitive: _ci);
+  static final _upiSlashPayee = RegExp(r'upi\/\d+\/([a-z][a-z .]{1,40}?)(?=\/|\.|\s{2}|$)', caseSensitive: _ci);
+  static final _byPayee = RegExp(r'\bby\s+(?!upi\b|neft\b|imps\b)([a-z][a-z .]{1,40}?)' + _end, caseSensitive: _ci);
+
+  static final _cardBillReceived = RegExp(
+    r'(payment|amount) of (?:rs\.?|inr|₹)\s*[0-9,.]+ (?:has been |was )?(received|credited).{0,60}card|received towards your .{0,30}card|thank you for (?:the |your )?payment.{0,60}card',
+    caseSensitive: _ci,
+  );
+  static final _cardBillPayee = RegExp(r'\bcred\b|cred club|credit ?card|\bcc (?:bill|payment)|billdesk.{0,10}(?:card|cc)', caseSensitive: _ci);
+
+  static ParsedSms? parse(String sender, String body) {
+    final text = body.replaceAll('\r', '');
+    if (_personalSender.hasMatch(sender.trim())) return null;
+    if (_otp.hasMatch(text) && !_completedVerb.hasMatch(text)) return null;
+    if (_request.hasMatch(text) || _failed.hasMatch(text)) return null;
+
+    final accountMask = _lastDigits(_accountMask.firstMatch(text)?.group(1));
+    if (_promo.hasMatch(text) && accountMask == null) return null;
+
+    final amount = _findAmount(text);
+    if (amount == null || amount <= 0) return null;
+
+    final direction = _direction(text);
+    if (direction == null) return null;
+
+    final cardBill = (direction == TxnDirection.credit && _cardBillReceived.hasMatch(text)) ||
+        (direction == TxnDirection.debit && _cardBillPayee.hasMatch(text));
+
+    // "credited to A/c 9012" names the user's own account, not a destination.
+    final counterparty =
+        direction == TxnDirection.debit ? _lastDigits(_counterpartyMask.firstMatch(text)?.group(1)) : null;
+    final vpa = _vpa.firstMatch(text)?.group(1)?.toLowerCase();
+    final rawPayee = _payee(text, direction);
+    final payee = cardBill
+        ? 'Credit card bill'
+        : counterparty != null
+            ? 'Account ••$counterparty'
+            : _prettyPayee(rawPayee ?? vpa) ?? (direction == TxnDirection.debit ? 'Payment' : 'Money received');
+
+    return ParsedSms(
+      amount: amount,
+      direction: direction,
+      payee: payee,
+      category: cardBill || counterparty != null ? SpendCategory.other : categorise(payee, vpa: vpa),
+      bank: bankFrom(sender, text),
+      accountMask: accountMask,
+      counterpartyMask: counterparty,
+      vpa: vpa,
+      refNo: _ref.firstMatch(text)?.group(1),
+      cardBillPayment: cardBill,
+      ownAccountHint: _ownAccount.hasMatch(text),
+    );
+  }
+
+  static Paise? _findAmount(String text) {
+    for (final m in [..._amountBy.allMatches(text), ..._amount.allMatches(text)]..sort((a, b) => a.start - b.start)) {
+      final before = text.substring((m.start - 20).clamp(0, m.start), m.start);
+      if (_balanceContext.hasMatch(before)) continue;
+      final value = double.tryParse(m.group(1)!.replaceAll(',', ''));
+      if (value != null) return rupees(value);
+    }
+    return null;
+  }
+
+  static TxnDirection? _direction(String text) {
+    final d = _debitVerb.firstMatch(text)?.start;
+    final c = _creditVerb.firstMatch(text)?.start;
+    if (d == null && c == null) return null;
+    if (c == null) return TxnDirection.debit;
+    if (d == null) return TxnDirection.credit;
+    return d < c ? TxnDirection.debit : TxnDirection.credit;
+  }
+
+  static String? _payee(String text, TxnDirection direction) {
+    final patterns = direction == TxnDirection.debit
+        ? [_toPayee, _atPayee, _semicolonPayee]
+        : [_fromPayee, _upiSlashPayee, _byPayee, _semicolonPayee];
+    for (final p in patterns) {
+      final v = p.firstMatch(text)?.group(1)?.trim();
+      if (v != null && v.isNotEmpty && !RegExp(r'^\d+$').hasMatch(v)) return v;
+    }
+    return null;
+  }
+
+  static String? _lastDigits(String? digits) =>
+      digits == null ? null : (digits.length > 4 ? digits.substring(digits.length - 4) : digits);
+
+  /// "ROSE DINING" → "Rose Dining"; "nisha.k@okaxis" → "Nisha K".
+  static String? _prettyPayee(String? raw) {
+    if (raw == null) return null;
+    var s = raw.trim();
+    if (s.contains('@')) s = s.split('@').first.replaceAll(RegExp(r'[._\-\d]+'), ' ');
+    s = s.replaceAll(RegExp(r'\s+'), ' ').replaceAll(RegExp(r"[.\-*']+$"), '').trim();
+    if (s.isEmpty) return null;
+    final isShouting = s == s.toUpperCase() || s == s.toLowerCase();
+    if (!isShouting) return s;
+    return s.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
+  }
+
+  static const _banks = {
+    'HDFC': 'HDFC', 'ICICI': 'ICICI', 'SBI': 'SBI', 'AXIS': 'Axis', 'KOTAK': 'Kotak', 'YESB': 'Yes Bank',
+    'IDFC': 'IDFC First', 'PNB': 'PNB', 'BOB': 'Bank of Baroda', 'BARODA': 'Bank of Baroda', 'INDUS': 'IndusInd',
+    'CANBNK': 'Canara', 'CANARA': 'Canara', 'UNION': 'Union Bank', 'FEDBNK': 'Federal', 'FEDERAL': 'Federal',
+    'AUBANK': 'AU', 'PAYTM': 'Paytm', 'AIRTEL': 'Airtel', 'JUPITER': 'Jupiter', 'FIBANK': 'Fi', 'SLICE': 'slice',
+  };
+
+  static String? bankFrom(String sender, String body) {
+    final s = sender.toUpperCase();
+    for (final e in _banks.entries) {
+      if (s.contains(e.key)) return e.value;
+    }
+    final b = body.toUpperCase();
+    for (final e in _banks.entries) {
+      if (b.contains('${e.key} BANK') || b.contains('-${e.key}')) return e.value;
+    }
+    return null;
+  }
+
+  static const _keywords = <SpendCategory, List<String>>{
+    SpendCategory.food: ['swiggy', 'zomato', 'dining', 'restaurant', 'cafe', 'chai', 'starbucks', 'dominos', 'pizza', 'mcdonald', 'kfc', 'burger', 'bakery', 'eatclub', 'haldiram', 'biryani', 'dhaba'],
+    SpendCategory.groceries: ['blinkit', 'zepto', 'bigbasket', 'instamart', 'dmart', 'grofers', 'jiomart', 'more retail', 'kirana', 'supermarket'],
+    SpendCategory.shopping: ['amazon', 'flipkart', 'myntra', 'ajio', 'nykaa', 'meesho', 'tata cliq', 'decathlon', 'ikea', 'croma', 'reliance digital'],
+    SpendCategory.travel: ['metro', 'uber', 'ola', 'rapido', 'irctc', 'indigo', 'air india', 'vistara', 'akasa', 'makemytrip', 'goibibo', 'redbus', 'fuel', 'petrol', 'hpcl', 'bpcl', 'indian oil', 'fastag', 'parking'],
+    SpendCategory.bills: ['electricity', 'bescom', 'tata power', 'adani', 'jio', 'airtel', 'vodafone', 'vi ', 'bsnl', 'recharge', 'broadband', 'act fibernet', 'gas', 'water', 'insurance', 'lic', 'rent'],
+    SpendCategory.entertainment: ['netflix', 'spotify', 'hotstar', 'prime video', 'bookmyshow', 'pvr', 'inox', 'youtube', 'steam', 'playstation'],
+    SpendCategory.health: ['pharmacy', 'apollo', 'medplus', '1mg', 'pharmeasy', 'netmeds', 'hospital', 'clinic', 'diagnostic', 'lab'],
+  };
+
+  static SpendCategory categorise(String payee, {String? vpa}) {
+    final p = ' ${payee.toLowerCase()} ';
+    for (final e in _keywords.entries) {
+      if (e.value.any(p.contains)) return e.key;
+    }
+    // A personal UPI handle (name@bank) with no merchant keyword is a person.
+    if (vpa != null && !RegExp(r'^(?:paytmqr|q\d|bharatpe|razorpay|payu|pos)', caseSensitive: false).hasMatch(vpa)) {
+      return SpendCategory.people;
+    }
+    return SpendCategory.other;
+  }
+}

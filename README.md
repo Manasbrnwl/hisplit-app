@@ -13,7 +13,7 @@ It combines two ideas that usually live in separate apps:
 
 …and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
 
-> Status: early development (M0). The Home screen and live payment popup run on demo data; SMS capture is next.
+> Status: M1 in progress. SMS capture, the parser and the Ledger are written and unit-tested; the Android side has not yet been compiled or run on a device. Home still runs on demo data.
 
 ## Product decisions
 
@@ -32,14 +32,14 @@ Design references:
 
 ## MVP features
 
-- [ ] SMS auto-capture, parse and categorise (Android)
+- [x] SMS auto-capture, parse and categorise (Android) *(written + parser tests; not yet run on a device)*
 - [x] Live payment popup: Split / Keep as mine / Dismiss *(in-app, demo data; Android overlay next)*
 - [x] Daily budget with over/under state on Home *(demo data)*
-- [ ] Ledger with source SMS on every entry, search and filters
+- [x] Ledger with source SMS on every entry and category filters *(search later)*
 - [ ] Split engine: equal, amounts, shares, %
 - [ ] Settle up + incoming-SMS auto-reconcile
 - [ ] Gmail reminders with UPI pay link
-- [ ] Manual cash entries
+- [x] Manual cash entries
 - [ ] Drive backup / restore, CSV export
 
 ## Tech stack
@@ -64,12 +64,25 @@ lib/
     app_theme.dart              ThemeData built from the tokens
   data/db/database.dart         Drift schema: transactions, people, groups, splits,
                                 settlements, reminders (+ generated database.g.dart)
+  data/ledger_repository.dart   SMS → ledger rows: dedupe by hash, self-transfer pass
+  data/providers.dart           Riverpod providers, SMS permission + sync controller
+  sms/
+    sms_parser.dart             Bank/card/UPI SMS parser (pure Dart, unit-tested)
+    self_transfer.dart          Rules for money moving between the user's own accounts
+    sms_channel.dart            Bridge to the Android receiver and inbox
+    sample_sms.dart             Fictional bank alerts for debug builds
   features/
     shell/                      App shell and the floating pill navbar
     home/                       Home screen and its state (demo data for now)
+    ledger/                     Ledger, SMS access card, transaction detail, cash entry
     payment_popup/              The live payment sheet
+android/app/src/main/kotlin/in/hisplit/app/
+  SmsReceiver.kt                Incoming SMS → bank sender IDs only → queue + live stream
+  SmsBridge.kt                  Pending queue (app-private file), live event sink, sender filter
+  MainActivity.kt               Method/event channels: permission, inbox import, drain
+docs/play-sms-permission.md     Draft Play Console SMS declaration + data-safety answers
   widgets/pressable.dart        Press feedback + primary ink button
-test/                           Money formatting and budget/split logic tests
+test/                           Parser, self-transfer, money and budget/split tests
 ```
 
 ## Getting started
@@ -91,6 +104,12 @@ flutter analyze
 flutter test
 ```
 
+### Testing SMS capture
+
+- **Debug builds** show a flask button on the Ledger that loads fictional bank alerts, so the Ledger can be tried without a phone or permission.
+- **Emulator:** send a fake bank SMS with `adb emu sms send VM-HDFCBK "Sent Rs.250.00 From HDFC Bank A/C *4821 To CHAI POINT On 24/10/26 Ref 429812345600"`. The sender must contain letters; numeric senders are treated as personal texts and ignored.
+- New message formats: add a case to `test/sms_parser_test.dart` first, then adjust `lib/sms/sms_parser.dart`.
+
 ## Design system
 
 The look is light, polished fintech: Inter, a `#F2F2F4` background with white 24–28px cards, black pill buttons, electric blue `#2130E8` for highlights, and green/red reserved strictly for money in/out and under/over budget. The live payment popup is the one dark, glowing moment. Every colour is a semantic token with a light and a dark value; widgets never use raw hex for theme colours.
@@ -102,7 +121,7 @@ Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on
 | Milestone | Scope |
 |---|---|
 | **M0** | Scaffold, design tokens, local DB, Home + live popup on demo data ✅ |
-| M1 | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry |
+| **M1** | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry 🚧 needs on-device testing |
 | M2 | Android overlay popup, daily budget nudges and celebrations |
 | M3 | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile |
 | M4 | Gmail reminders (OAuth on device), share-sheet fallback; start Google OAuth verification |

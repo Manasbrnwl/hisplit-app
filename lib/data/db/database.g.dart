@@ -669,12 +669,50 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant('other'),
   );
-  static const VerificationMeta _accountMeta = const VerificationMeta(
-    'account',
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountMaskMeta = const VerificationMeta(
+    'accountMask',
   );
   @override
-  late final GeneratedColumn<String> account = GeneratedColumn<String>(
-    'account',
+  late final GeneratedColumn<String> accountMask = GeneratedColumn<String>(
+    'account_mask',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _counterpartyMaskMeta = const VerificationMeta(
+    'counterpartyMask',
+  );
+  @override
+  late final GeneratedColumn<String> counterpartyMask = GeneratedColumn<String>(
+    'counterparty_mask',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vpaMeta = const VerificationMeta('vpa');
+  @override
+  late final GeneratedColumn<String> vpa = GeneratedColumn<String>(
+    'vpa',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refNoMeta = const VerificationMeta('refNo');
+  @override
+  late final GeneratedColumn<String> refNo = GeneratedColumn<String>(
+    'ref_no',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -689,6 +727,17 @@ class $TransactionsTable extends Transactions
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<TxnSource>($TransactionsTable.$convertersource);
+  static const VerificationMeta _smsSenderMeta = const VerificationMeta(
+    'smsSender',
+  );
+  @override
+  late final GeneratedColumn<String> smsSender = GeneratedColumn<String>(
+    'sms_sender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _rawSmsMeta = const VerificationMeta('rawSms');
   @override
   late final GeneratedColumn<String> rawSms = GeneratedColumn<String>(
@@ -697,6 +746,18 @@ class $TransactionsTable extends Transactions
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+  );
+  static const VerificationMeta _smsHashMeta = const VerificationMeta(
+    'smsHash',
+  );
+  @override
+  late final GeneratedColumn<String> smsHash = GeneratedColumn<String>(
+    'sms_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   @override
   late final GeneratedColumnWithTypeConverter<TxnExclusion, String> exclusion =
@@ -740,9 +801,15 @@ class $TransactionsTable extends Transactions
     direction,
     payee,
     category,
-    account,
+    bank,
+    accountMask,
+    counterpartyMask,
+    vpa,
+    refNo,
     source,
+    smsSender,
     rawSms,
+    smsHash,
     exclusion,
     occurredAt,
     splitId,
@@ -787,16 +854,58 @@ class $TransactionsTable extends Transactions
         category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
       );
     }
-    if (data.containsKey('account')) {
+    if (data.containsKey('bank')) {
       context.handle(
-        _accountMeta,
-        account.isAcceptableOrUnknown(data['account']!, _accountMeta),
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    }
+    if (data.containsKey('account_mask')) {
+      context.handle(
+        _accountMaskMeta,
+        accountMask.isAcceptableOrUnknown(
+          data['account_mask']!,
+          _accountMaskMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counterparty_mask')) {
+      context.handle(
+        _counterpartyMaskMeta,
+        counterpartyMask.isAcceptableOrUnknown(
+          data['counterparty_mask']!,
+          _counterpartyMaskMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vpa')) {
+      context.handle(
+        _vpaMeta,
+        vpa.isAcceptableOrUnknown(data['vpa']!, _vpaMeta),
+      );
+    }
+    if (data.containsKey('ref_no')) {
+      context.handle(
+        _refNoMeta,
+        refNo.isAcceptableOrUnknown(data['ref_no']!, _refNoMeta),
+      );
+    }
+    if (data.containsKey('sms_sender')) {
+      context.handle(
+        _smsSenderMeta,
+        smsSender.isAcceptableOrUnknown(data['sms_sender']!, _smsSenderMeta),
       );
     }
     if (data.containsKey('raw_sms')) {
       context.handle(
         _rawSmsMeta,
         rawSms.isAcceptableOrUnknown(data['raw_sms']!, _rawSmsMeta),
+      );
+    }
+    if (data.containsKey('sms_hash')) {
+      context.handle(
+        _smsHashMeta,
+        smsHash.isAcceptableOrUnknown(data['sms_hash']!, _smsHashMeta),
       );
     }
     if (data.containsKey('occurred_at')) {
@@ -848,9 +957,25 @@ class $TransactionsTable extends Transactions
             DriftSqlType.string,
             data['${effectivePrefix}category'],
           )!,
-      account: attachedDatabase.typeMapping.read(
+      bank: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}account'],
+        data['${effectivePrefix}bank'],
+      ),
+      accountMask: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_mask'],
+      ),
+      counterpartyMask: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counterparty_mask'],
+      ),
+      vpa: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vpa'],
+      ),
+      refNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref_no'],
       ),
       source: $TransactionsTable.$convertersource.fromSql(
         attachedDatabase.typeMapping.read(
@@ -858,9 +983,17 @@ class $TransactionsTable extends Transactions
           data['${effectivePrefix}source'],
         )!,
       ),
+      smsSender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_sender'],
+      ),
       rawSms: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}raw_sms'],
+      ),
+      smsHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_hash'],
       ),
       exclusion: $TransactionsTable.$converterexclusion.fromSql(
         attachedDatabase.typeMapping.read(
@@ -899,9 +1032,19 @@ class Txn extends DataClass implements Insertable<Txn> {
   final TxnDirection direction;
   final String payee;
   final String category;
-  final String? account;
+  final String? bank;
+  final String? accountMask;
+
+  /// The other side's account digits when money moved between accounts.
+  final String? counterpartyMask;
+  final String? vpa;
+  final String? refNo;
   final TxnSource source;
+  final String? smsSender;
   final String? rawSms;
+
+  /// Stable hash of sender + time + body; the same SMS is never stored twice.
+  final String? smsHash;
   final TxnExclusion exclusion;
   final DateTime occurredAt;
 
@@ -914,9 +1057,15 @@ class Txn extends DataClass implements Insertable<Txn> {
     required this.direction,
     required this.payee,
     required this.category,
-    this.account,
+    this.bank,
+    this.accountMask,
+    this.counterpartyMask,
+    this.vpa,
+    this.refNo,
     required this.source,
+    this.smsSender,
     this.rawSms,
+    this.smsHash,
     required this.exclusion,
     required this.occurredAt,
     this.splitId,
@@ -933,16 +1082,34 @@ class Txn extends DataClass implements Insertable<Txn> {
     }
     map['payee'] = Variable<String>(payee);
     map['category'] = Variable<String>(category);
-    if (!nullToAbsent || account != null) {
-      map['account'] = Variable<String>(account);
+    if (!nullToAbsent || bank != null) {
+      map['bank'] = Variable<String>(bank);
+    }
+    if (!nullToAbsent || accountMask != null) {
+      map['account_mask'] = Variable<String>(accountMask);
+    }
+    if (!nullToAbsent || counterpartyMask != null) {
+      map['counterparty_mask'] = Variable<String>(counterpartyMask);
+    }
+    if (!nullToAbsent || vpa != null) {
+      map['vpa'] = Variable<String>(vpa);
+    }
+    if (!nullToAbsent || refNo != null) {
+      map['ref_no'] = Variable<String>(refNo);
     }
     {
       map['source'] = Variable<String>(
         $TransactionsTable.$convertersource.toSql(source),
       );
     }
+    if (!nullToAbsent || smsSender != null) {
+      map['sms_sender'] = Variable<String>(smsSender);
+    }
     if (!nullToAbsent || rawSms != null) {
       map['raw_sms'] = Variable<String>(rawSms);
+    }
+    if (!nullToAbsent || smsHash != null) {
+      map['sms_hash'] = Variable<String>(smsHash);
     }
     {
       map['exclusion'] = Variable<String>(
@@ -963,13 +1130,29 @@ class Txn extends DataClass implements Insertable<Txn> {
       direction: Value(direction),
       payee: Value(payee),
       category: Value(category),
-      account:
-          account == null && nullToAbsent
+      bank: bank == null && nullToAbsent ? const Value.absent() : Value(bank),
+      accountMask:
+          accountMask == null && nullToAbsent
               ? const Value.absent()
-              : Value(account),
+              : Value(accountMask),
+      counterpartyMask:
+          counterpartyMask == null && nullToAbsent
+              ? const Value.absent()
+              : Value(counterpartyMask),
+      vpa: vpa == null && nullToAbsent ? const Value.absent() : Value(vpa),
+      refNo:
+          refNo == null && nullToAbsent ? const Value.absent() : Value(refNo),
       source: Value(source),
+      smsSender:
+          smsSender == null && nullToAbsent
+              ? const Value.absent()
+              : Value(smsSender),
       rawSms:
           rawSms == null && nullToAbsent ? const Value.absent() : Value(rawSms),
+      smsHash:
+          smsHash == null && nullToAbsent
+              ? const Value.absent()
+              : Value(smsHash),
       exclusion: Value(exclusion),
       occurredAt: Value(occurredAt),
       splitId:
@@ -992,11 +1175,17 @@ class Txn extends DataClass implements Insertable<Txn> {
       ),
       payee: serializer.fromJson<String>(json['payee']),
       category: serializer.fromJson<String>(json['category']),
-      account: serializer.fromJson<String?>(json['account']),
+      bank: serializer.fromJson<String?>(json['bank']),
+      accountMask: serializer.fromJson<String?>(json['accountMask']),
+      counterpartyMask: serializer.fromJson<String?>(json['counterpartyMask']),
+      vpa: serializer.fromJson<String?>(json['vpa']),
+      refNo: serializer.fromJson<String?>(json['refNo']),
       source: $TransactionsTable.$convertersource.fromJson(
         serializer.fromJson<String>(json['source']),
       ),
+      smsSender: serializer.fromJson<String?>(json['smsSender']),
       rawSms: serializer.fromJson<String?>(json['rawSms']),
+      smsHash: serializer.fromJson<String?>(json['smsHash']),
       exclusion: $TransactionsTable.$converterexclusion.fromJson(
         serializer.fromJson<String>(json['exclusion']),
       ),
@@ -1015,11 +1204,17 @@ class Txn extends DataClass implements Insertable<Txn> {
       ),
       'payee': serializer.toJson<String>(payee),
       'category': serializer.toJson<String>(category),
-      'account': serializer.toJson<String?>(account),
+      'bank': serializer.toJson<String?>(bank),
+      'accountMask': serializer.toJson<String?>(accountMask),
+      'counterpartyMask': serializer.toJson<String?>(counterpartyMask),
+      'vpa': serializer.toJson<String?>(vpa),
+      'refNo': serializer.toJson<String?>(refNo),
       'source': serializer.toJson<String>(
         $TransactionsTable.$convertersource.toJson(source),
       ),
+      'smsSender': serializer.toJson<String?>(smsSender),
       'rawSms': serializer.toJson<String?>(rawSms),
+      'smsHash': serializer.toJson<String?>(smsHash),
       'exclusion': serializer.toJson<String>(
         $TransactionsTable.$converterexclusion.toJson(exclusion),
       ),
@@ -1034,9 +1229,15 @@ class Txn extends DataClass implements Insertable<Txn> {
     TxnDirection? direction,
     String? payee,
     String? category,
-    Value<String?> account = const Value.absent(),
+    Value<String?> bank = const Value.absent(),
+    Value<String?> accountMask = const Value.absent(),
+    Value<String?> counterpartyMask = const Value.absent(),
+    Value<String?> vpa = const Value.absent(),
+    Value<String?> refNo = const Value.absent(),
     TxnSource? source,
+    Value<String?> smsSender = const Value.absent(),
     Value<String?> rawSms = const Value.absent(),
+    Value<String?> smsHash = const Value.absent(),
     TxnExclusion? exclusion,
     DateTime? occurredAt,
     Value<int?> splitId = const Value.absent(),
@@ -1046,9 +1247,18 @@ class Txn extends DataClass implements Insertable<Txn> {
     direction: direction ?? this.direction,
     payee: payee ?? this.payee,
     category: category ?? this.category,
-    account: account.present ? account.value : this.account,
+    bank: bank.present ? bank.value : this.bank,
+    accountMask: accountMask.present ? accountMask.value : this.accountMask,
+    counterpartyMask:
+        counterpartyMask.present
+            ? counterpartyMask.value
+            : this.counterpartyMask,
+    vpa: vpa.present ? vpa.value : this.vpa,
+    refNo: refNo.present ? refNo.value : this.refNo,
     source: source ?? this.source,
+    smsSender: smsSender.present ? smsSender.value : this.smsSender,
     rawSms: rawSms.present ? rawSms.value : this.rawSms,
+    smsHash: smsHash.present ? smsHash.value : this.smsHash,
     exclusion: exclusion ?? this.exclusion,
     occurredAt: occurredAt ?? this.occurredAt,
     splitId: splitId.present ? splitId.value : this.splitId,
@@ -1061,9 +1271,19 @@ class Txn extends DataClass implements Insertable<Txn> {
       direction: data.direction.present ? data.direction.value : this.direction,
       payee: data.payee.present ? data.payee.value : this.payee,
       category: data.category.present ? data.category.value : this.category,
-      account: data.account.present ? data.account.value : this.account,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      accountMask:
+          data.accountMask.present ? data.accountMask.value : this.accountMask,
+      counterpartyMask:
+          data.counterpartyMask.present
+              ? data.counterpartyMask.value
+              : this.counterpartyMask,
+      vpa: data.vpa.present ? data.vpa.value : this.vpa,
+      refNo: data.refNo.present ? data.refNo.value : this.refNo,
       source: data.source.present ? data.source.value : this.source,
+      smsSender: data.smsSender.present ? data.smsSender.value : this.smsSender,
       rawSms: data.rawSms.present ? data.rawSms.value : this.rawSms,
+      smsHash: data.smsHash.present ? data.smsHash.value : this.smsHash,
       exclusion: data.exclusion.present ? data.exclusion.value : this.exclusion,
       occurredAt:
           data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
@@ -1079,9 +1299,15 @@ class Txn extends DataClass implements Insertable<Txn> {
           ..write('direction: $direction, ')
           ..write('payee: $payee, ')
           ..write('category: $category, ')
-          ..write('account: $account, ')
+          ..write('bank: $bank, ')
+          ..write('accountMask: $accountMask, ')
+          ..write('counterpartyMask: $counterpartyMask, ')
+          ..write('vpa: $vpa, ')
+          ..write('refNo: $refNo, ')
           ..write('source: $source, ')
+          ..write('smsSender: $smsSender, ')
           ..write('rawSms: $rawSms, ')
+          ..write('smsHash: $smsHash, ')
           ..write('exclusion: $exclusion, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('splitId: $splitId')
@@ -1096,9 +1322,15 @@ class Txn extends DataClass implements Insertable<Txn> {
     direction,
     payee,
     category,
-    account,
+    bank,
+    accountMask,
+    counterpartyMask,
+    vpa,
+    refNo,
     source,
+    smsSender,
     rawSms,
+    smsHash,
     exclusion,
     occurredAt,
     splitId,
@@ -1112,9 +1344,15 @@ class Txn extends DataClass implements Insertable<Txn> {
           other.direction == this.direction &&
           other.payee == this.payee &&
           other.category == this.category &&
-          other.account == this.account &&
+          other.bank == this.bank &&
+          other.accountMask == this.accountMask &&
+          other.counterpartyMask == this.counterpartyMask &&
+          other.vpa == this.vpa &&
+          other.refNo == this.refNo &&
           other.source == this.source &&
+          other.smsSender == this.smsSender &&
           other.rawSms == this.rawSms &&
+          other.smsHash == this.smsHash &&
           other.exclusion == this.exclusion &&
           other.occurredAt == this.occurredAt &&
           other.splitId == this.splitId);
@@ -1126,9 +1364,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
   final Value<TxnDirection> direction;
   final Value<String> payee;
   final Value<String> category;
-  final Value<String?> account;
+  final Value<String?> bank;
+  final Value<String?> accountMask;
+  final Value<String?> counterpartyMask;
+  final Value<String?> vpa;
+  final Value<String?> refNo;
   final Value<TxnSource> source;
+  final Value<String?> smsSender;
   final Value<String?> rawSms;
+  final Value<String?> smsHash;
   final Value<TxnExclusion> exclusion;
   final Value<DateTime> occurredAt;
   final Value<int?> splitId;
@@ -1138,9 +1382,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     this.direction = const Value.absent(),
     this.payee = const Value.absent(),
     this.category = const Value.absent(),
-    this.account = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountMask = const Value.absent(),
+    this.counterpartyMask = const Value.absent(),
+    this.vpa = const Value.absent(),
+    this.refNo = const Value.absent(),
     this.source = const Value.absent(),
+    this.smsSender = const Value.absent(),
     this.rawSms = const Value.absent(),
+    this.smsHash = const Value.absent(),
     this.exclusion = const Value.absent(),
     this.occurredAt = const Value.absent(),
     this.splitId = const Value.absent(),
@@ -1151,9 +1401,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     required TxnDirection direction,
     required String payee,
     this.category = const Value.absent(),
-    this.account = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountMask = const Value.absent(),
+    this.counterpartyMask = const Value.absent(),
+    this.vpa = const Value.absent(),
+    this.refNo = const Value.absent(),
     required TxnSource source,
+    this.smsSender = const Value.absent(),
     this.rawSms = const Value.absent(),
+    this.smsHash = const Value.absent(),
     this.exclusion = const Value.absent(),
     required DateTime occurredAt,
     this.splitId = const Value.absent(),
@@ -1168,9 +1424,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     Expression<String>? direction,
     Expression<String>? payee,
     Expression<String>? category,
-    Expression<String>? account,
+    Expression<String>? bank,
+    Expression<String>? accountMask,
+    Expression<String>? counterpartyMask,
+    Expression<String>? vpa,
+    Expression<String>? refNo,
     Expression<String>? source,
+    Expression<String>? smsSender,
     Expression<String>? rawSms,
+    Expression<String>? smsHash,
     Expression<String>? exclusion,
     Expression<DateTime>? occurredAt,
     Expression<int>? splitId,
@@ -1181,9 +1443,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
       if (direction != null) 'direction': direction,
       if (payee != null) 'payee': payee,
       if (category != null) 'category': category,
-      if (account != null) 'account': account,
+      if (bank != null) 'bank': bank,
+      if (accountMask != null) 'account_mask': accountMask,
+      if (counterpartyMask != null) 'counterparty_mask': counterpartyMask,
+      if (vpa != null) 'vpa': vpa,
+      if (refNo != null) 'ref_no': refNo,
       if (source != null) 'source': source,
+      if (smsSender != null) 'sms_sender': smsSender,
       if (rawSms != null) 'raw_sms': rawSms,
+      if (smsHash != null) 'sms_hash': smsHash,
       if (exclusion != null) 'exclusion': exclusion,
       if (occurredAt != null) 'occurred_at': occurredAt,
       if (splitId != null) 'split_id': splitId,
@@ -1196,9 +1464,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     Value<TxnDirection>? direction,
     Value<String>? payee,
     Value<String>? category,
-    Value<String?>? account,
+    Value<String?>? bank,
+    Value<String?>? accountMask,
+    Value<String?>? counterpartyMask,
+    Value<String?>? vpa,
+    Value<String?>? refNo,
     Value<TxnSource>? source,
+    Value<String?>? smsSender,
     Value<String?>? rawSms,
+    Value<String?>? smsHash,
     Value<TxnExclusion>? exclusion,
     Value<DateTime>? occurredAt,
     Value<int?>? splitId,
@@ -1209,9 +1483,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
       direction: direction ?? this.direction,
       payee: payee ?? this.payee,
       category: category ?? this.category,
-      account: account ?? this.account,
+      bank: bank ?? this.bank,
+      accountMask: accountMask ?? this.accountMask,
+      counterpartyMask: counterpartyMask ?? this.counterpartyMask,
+      vpa: vpa ?? this.vpa,
+      refNo: refNo ?? this.refNo,
       source: source ?? this.source,
+      smsSender: smsSender ?? this.smsSender,
       rawSms: rawSms ?? this.rawSms,
+      smsHash: smsHash ?? this.smsHash,
       exclusion: exclusion ?? this.exclusion,
       occurredAt: occurredAt ?? this.occurredAt,
       splitId: splitId ?? this.splitId,
@@ -1238,16 +1518,34 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     if (category.present) {
       map['category'] = Variable<String>(category.value);
     }
-    if (account.present) {
-      map['account'] = Variable<String>(account.value);
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (accountMask.present) {
+      map['account_mask'] = Variable<String>(accountMask.value);
+    }
+    if (counterpartyMask.present) {
+      map['counterparty_mask'] = Variable<String>(counterpartyMask.value);
+    }
+    if (vpa.present) {
+      map['vpa'] = Variable<String>(vpa.value);
+    }
+    if (refNo.present) {
+      map['ref_no'] = Variable<String>(refNo.value);
     }
     if (source.present) {
       map['source'] = Variable<String>(
         $TransactionsTable.$convertersource.toSql(source.value),
       );
     }
+    if (smsSender.present) {
+      map['sms_sender'] = Variable<String>(smsSender.value);
+    }
     if (rawSms.present) {
       map['raw_sms'] = Variable<String>(rawSms.value);
+    }
+    if (smsHash.present) {
+      map['sms_hash'] = Variable<String>(smsHash.value);
     }
     if (exclusion.present) {
       map['exclusion'] = Variable<String>(
@@ -1271,9 +1569,15 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
           ..write('direction: $direction, ')
           ..write('payee: $payee, ')
           ..write('category: $category, ')
-          ..write('account: $account, ')
+          ..write('bank: $bank, ')
+          ..write('accountMask: $accountMask, ')
+          ..write('counterpartyMask: $counterpartyMask, ')
+          ..write('vpa: $vpa, ')
+          ..write('refNo: $refNo, ')
           ..write('source: $source, ')
+          ..write('smsSender: $smsSender, ')
           ..write('rawSms: $rawSms, ')
+          ..write('smsHash: $smsHash, ')
           ..write('exclusion: $exclusion, ')
           ..write('occurredAt: $occurredAt, ')
           ..write('splitId: $splitId')
@@ -3737,9 +4041,15 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required TxnDirection direction,
       required String payee,
       Value<String> category,
-      Value<String?> account,
+      Value<String?> bank,
+      Value<String?> accountMask,
+      Value<String?> counterpartyMask,
+      Value<String?> vpa,
+      Value<String?> refNo,
       required TxnSource source,
+      Value<String?> smsSender,
       Value<String?> rawSms,
+      Value<String?> smsHash,
       Value<TxnExclusion> exclusion,
       required DateTime occurredAt,
       Value<int?> splitId,
@@ -3751,9 +4061,15 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<TxnDirection> direction,
       Value<String> payee,
       Value<String> category,
-      Value<String?> account,
+      Value<String?> bank,
+      Value<String?> accountMask,
+      Value<String?> counterpartyMask,
+      Value<String?> vpa,
+      Value<String?> refNo,
       Value<TxnSource> source,
+      Value<String?> smsSender,
       Value<String?> rawSms,
+      Value<String?> smsHash,
       Value<TxnExclusion> exclusion,
       Value<DateTime> occurredAt,
       Value<int?> splitId,
@@ -3838,8 +4154,28 @@ class $$TransactionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get account => $composableBuilder(
-    column: $table.account,
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountMask => $composableBuilder(
+    column: $table.accountMask,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get counterpartyMask => $composableBuilder(
+    column: $table.counterpartyMask,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vpa => $composableBuilder(
+    column: $table.vpa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refNo => $composableBuilder(
+    column: $table.refNo,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3849,8 +4185,18 @@ class $$TransactionsTableFilterComposer
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
+  ColumnFilters<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get rawSms => $composableBuilder(
     column: $table.rawSms,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get smsHash => $composableBuilder(
+    column: $table.smsHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3948,8 +4294,28 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get account => $composableBuilder(
-    column: $table.account,
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountMask => $composableBuilder(
+    column: $table.accountMask,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get counterpartyMask => $composableBuilder(
+    column: $table.counterpartyMask,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vpa => $composableBuilder(
+    column: $table.vpa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refNo => $composableBuilder(
+    column: $table.refNo,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3958,8 +4324,18 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get rawSms => $composableBuilder(
     column: $table.rawSms,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get smsHash => $composableBuilder(
+    column: $table.smsHash,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -4023,14 +4399,36 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
 
-  GeneratedColumn<String> get account =>
-      $composableBuilder(column: $table.account, builder: (column) => column);
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get accountMask => $composableBuilder(
+    column: $table.accountMask,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get counterpartyMask => $composableBuilder(
+    column: $table.counterpartyMask,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get vpa =>
+      $composableBuilder(column: $table.vpa, builder: (column) => column);
+
+  GeneratedColumn<String> get refNo =>
+      $composableBuilder(column: $table.refNo, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<TxnSource, String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
+  GeneratedColumn<String> get smsSender =>
+      $composableBuilder(column: $table.smsSender, builder: (column) => column);
+
   GeneratedColumn<String> get rawSms =>
       $composableBuilder(column: $table.rawSms, builder: (column) => column);
+
+  GeneratedColumn<String> get smsHash =>
+      $composableBuilder(column: $table.smsHash, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<TxnExclusion, String> get exclusion =>
       $composableBuilder(column: $table.exclusion, builder: (column) => column);
@@ -4123,9 +4521,15 @@ class $$TransactionsTableTableManager
                 Value<TxnDirection> direction = const Value.absent(),
                 Value<String> payee = const Value.absent(),
                 Value<String> category = const Value.absent(),
-                Value<String?> account = const Value.absent(),
+                Value<String?> bank = const Value.absent(),
+                Value<String?> accountMask = const Value.absent(),
+                Value<String?> counterpartyMask = const Value.absent(),
+                Value<String?> vpa = const Value.absent(),
+                Value<String?> refNo = const Value.absent(),
                 Value<TxnSource> source = const Value.absent(),
+                Value<String?> smsSender = const Value.absent(),
                 Value<String?> rawSms = const Value.absent(),
+                Value<String?> smsHash = const Value.absent(),
                 Value<TxnExclusion> exclusion = const Value.absent(),
                 Value<DateTime> occurredAt = const Value.absent(),
                 Value<int?> splitId = const Value.absent(),
@@ -4135,9 +4539,15 @@ class $$TransactionsTableTableManager
                 direction: direction,
                 payee: payee,
                 category: category,
-                account: account,
+                bank: bank,
+                accountMask: accountMask,
+                counterpartyMask: counterpartyMask,
+                vpa: vpa,
+                refNo: refNo,
                 source: source,
+                smsSender: smsSender,
                 rawSms: rawSms,
+                smsHash: smsHash,
                 exclusion: exclusion,
                 occurredAt: occurredAt,
                 splitId: splitId,
@@ -4149,9 +4559,15 @@ class $$TransactionsTableTableManager
                 required TxnDirection direction,
                 required String payee,
                 Value<String> category = const Value.absent(),
-                Value<String?> account = const Value.absent(),
+                Value<String?> bank = const Value.absent(),
+                Value<String?> accountMask = const Value.absent(),
+                Value<String?> counterpartyMask = const Value.absent(),
+                Value<String?> vpa = const Value.absent(),
+                Value<String?> refNo = const Value.absent(),
                 required TxnSource source,
+                Value<String?> smsSender = const Value.absent(),
                 Value<String?> rawSms = const Value.absent(),
+                Value<String?> smsHash = const Value.absent(),
                 Value<TxnExclusion> exclusion = const Value.absent(),
                 required DateTime occurredAt,
                 Value<int?> splitId = const Value.absent(),
@@ -4161,9 +4577,15 @@ class $$TransactionsTableTableManager
                 direction: direction,
                 payee: payee,
                 category: category,
-                account: account,
+                bank: bank,
+                accountMask: accountMask,
+                counterpartyMask: counterpartyMask,
+                vpa: vpa,
+                refNo: refNo,
                 source: source,
+                smsSender: smsSender,
                 rawSms: rawSms,
+                smsHash: smsHash,
                 exclusion: exclusion,
                 occurredAt: occurredAt,
                 splitId: splitId,

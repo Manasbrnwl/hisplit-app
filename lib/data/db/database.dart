@@ -20,9 +20,17 @@ class Transactions extends Table {
   TextColumn get direction => textEnum<TxnDirection>()();
   TextColumn get payee => text()();
   TextColumn get category => text().withDefault(const Constant('other'))();
-  TextColumn get account => text().nullable()(); // e.g. "HDFC ••4821"
+  TextColumn get bank => text().nullable()(); // "HDFC"
+  TextColumn get accountMask => text().nullable()(); // last digits, e.g. "4821"
+  /// The other side's account digits when money moved between accounts.
+  TextColumn get counterpartyMask => text().nullable()();
+  TextColumn get vpa => text().nullable()(); // UPI ID of the other side
+  TextColumn get refNo => text().nullable()();
   TextColumn get source => textEnum<TxnSource>()();
+  TextColumn get smsSender => text().nullable()();
   TextColumn get rawSms => text().nullable()();
+  /// Stable hash of sender + time + body; the same SMS is never stored twice.
+  TextColumn get smsHash => text().nullable().unique()();
   TextColumn get exclusion => textEnum<TxnExclusion>().withDefault(Constant(TxnExclusion.none.name))();
   DateTimeColumn get occurredAt => dateTime()();
   /// Set once this payment has been split; the user's own spend is then

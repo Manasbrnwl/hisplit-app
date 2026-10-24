@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/money.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
+import '../ledger/add_cash_sheet.dart';
 import '../payment_popup/live_payment_sheet.dart';
 import 'home_state.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.onOpenPeople, required this.onOpenInsights});
+  const HomeScreen({super.key, required this.onOpenPeople, required this.onOpenLedger});
 
   final VoidCallback onOpenPeople;
-  final VoidCallback onOpenInsights;
+  final VoidCallback onOpenLedger;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,7 +56,7 @@ class HomeScreen extends ConsumerWidget {
           ]),
         ),
         const SizedBox(height: Space.sm),
-        _ActivitySheet(items: s.activity, onViewAll: onOpenInsights),
+        _ActivitySheet(items: s.activity, onViewAll: onOpenLedger),
       ],
     );
   }
@@ -174,7 +175,7 @@ class _BudgetCard extends StatelessWidget {
         Row(children: [
           Expanded(child: InkButton(label: 'Split a bill', trailing: const Icon(Icons.call_split_rounded), onTap: () {})),
           const SizedBox(width: Space.sm),
-          Expanded(child: InkButton(label: 'Add cash', trailing: const Icon(Icons.add_circle_rounded), onTap: () {})),
+          Expanded(child: InkButton(label: 'Add cash', trailing: const Icon(Icons.add_circle_rounded), onTap: () => showAddCashSheet(context))),
         ]),
       ]),
     );

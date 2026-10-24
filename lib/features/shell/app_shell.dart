@@ -1,27 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../home/home_screen.dart';
+import '../ledger/add_cash_sheet.dart';
+import '../ledger/ledger_screen.dart';
 import 'pill_nav_bar.dart';
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
 
   void _go(int i) => setState(() => _index = i);
 
   @override
   Widget build(BuildContext context) {
+    // Keeps SMS sync alive for the whole session: drains messages that came in
+    // while the app was closed and listens for new ones.
+    ref.watch(smsSyncProvider);
+
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _index, children: [
-        HomeScreen(onOpenPeople: () => _go(2), onOpenInsights: () => _go(1)),
+        HomeScreen(
+          onOpenPeople: () => _go(2),
+          onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen())),
+        ),
         const _ComingNext(title: 'Insights', note: 'Monthly donut, category tiles and the "not counted" total land here next.'),
         const _ComingNext(title: 'People', note: 'Balances, friend ledgers, settle up and Gmail reminders land here next.'),
       ]),
@@ -31,7 +42,7 @@ class _AppShellState extends State<AppShell> {
           labels: const ['Home', 'Insights', 'People'],
           index: _index,
           onSelect: _go,
-          onAdd: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cash entry is coming next'))),
+          onAdd: () => showAddCashSheet(context),
         ),
       ),
     );

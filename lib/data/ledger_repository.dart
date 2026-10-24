@@ -1,0 +1,117 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../core/categories.dart';
+import '../core/money.dart';
+import '../sms/self_transfer.dart';
+import '../sms/sms_channel.dart';
+import '../sms/sms_parser.dart';
+import 'db/database.dart';
+
+/// Turns raw SMS into ledger rows and serves the ledger back to the UI.
+class LedgerRepository {
+  LedgerRepository(this._db);
+  final AppDatabase _db;
+
+  /// Parses, dedupes and stores [messages]; returns how many new transactions
+  /// were added. Re-running on the same messages adds nothing.
+  Future<int> ingest(List<RawSms> messages) async {
+    var added = 0;
+    final hints = <int, bool>{}; // row id → SMS said "own account"
+    await _db.transaction(() async {
+      for (final m in messages) {
+        final p = SmsParser.parse(m.sender, m.body);
+        if (p == null) continue;
+        final id = await _db.into(_db.transactions).insert(
+              TransactionsCompanion.insert(
+                amountPaise: p.amount,
+                direction: p.direction,
+                payee: p.payee,
+                category: Value(p.category.name),
+                bank: Value(p.bank),
+                accountMask: Value(p.accountMask),
+                counterpartyMask: Value(p.counterpartyMask),
+                vpa: Value(p.vpa),
+                refNo: Value(p.refNo),
+                source: TxnSource.sms,
+                smsSender: Value(m.sender),
+                rawSms: Value(m.body),
+                smsHash: Value(smsHash(m)),
+                exclusion: Value(p.cardBillPayment ? TxnExclusion.cardBillPayment : TxnExclusion.none),
+                occurredAt: m.at,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+        if (id > 0) {
+          added++;
+          if (p.ownAccountHint) hints[id] = true;
+        }
+      }
+    });
+    if (added > 0) await _reclassifyTransfers(hints);
+    return added;
+  }
+
+  Future<void> addManual({required Paise amount, required String payee, required SpendCategory category, DateTime? at}) {
+    return _db.into(_db.transactions).insert(TransactionsCompanion.insert(
+          amountPaise: amount,
+          direction: TxnDirection.debit,
+          payee: payee.trim().isEmpty ? 'Cash' : payee.trim(),
+          category: Value(category.name),
+          source: TxnSource.manual,
+          occurredAt: at ?? DateTime.now(),
+        ));
+  }
+
+  Stream<List<Txn>> watchRange(DateTime from, DateTime to) {
+    final q = _db.select(_db.transactions)
+      ..where((t) => t.occurredAt.isBiggerOrEqualValue(from) & t.occurredAt.isSmallerThanValue(to))
+      ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]);
+    return q.watch();
+  }
+
+  Future<void> setCategory(int id, SpendCategory category) =>
+      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(category: Value(category.name)));
+
+  /// The user overrides the automatic decision either way.
+  Future<void> setCounted(int id, {required bool counted}) =>
+      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(exclusion: Value(counted ? TxnExclusion.none : TxnExclusion.selfTransfer)),
+      );
+
+  /// Re-runs the self-transfer rules over the last 45 days, so a credit that
+  /// arrives a minute after its matching debit still gets paired.
+  Future<void> _reclassifyTransfers(Map<int, bool> ownHints) async {
+    final since = DateTime.now().subtract(const Duration(days: 45));
+    final rows = await (_db.select(_db.transactions)
+          ..where((t) => t.source.equalsValue(TxnSource.sms) & t.occurredAt.isBiggerOrEqualValue(since) & t.exclusion.equalsValue(TxnExclusion.none)))
+        .get();
+    final ids = findSelfTransfers([
+      for (final r in rows)
+        TransferCandidate(
+          id: r.id,
+          amount: r.amountPaise,
+          direction: r.direction,
+          at: r.occurredAt,
+          accountMask: r.accountMask,
+          counterpartyMask: r.counterpartyMask,
+          ownAccountHint: ownHints[r.id] ?? false,
+        ),
+    ]);
+    if (ids.isEmpty) return;
+    await (_db.update(_db.transactions)..where((t) => t.id.isIn(ids))).write(const TransactionsCompanion(exclusion: Value(TxnExclusion.selfTransfer)));
+  }
+}
+
+/// FNV-1a 64-bit over sender, timestamp and body. Stable across app runs,
+/// unlike String.hashCode. Native 64-bit ints wrap on overflow, as FNV expects.
+String smsHash(RawSms m) {
+  const prime = 0x100000001b3;
+  var hash = 0xcbf29ce484222325;
+  for (final b in utf8.encode('${m.sender}|${m.at.millisecondsSinceEpoch}|${m.body}')) {
+    hash ^= b;
+    hash *= prime;
+  }
+  return hash.toUnsigned(64).toRadixString(16);
+}

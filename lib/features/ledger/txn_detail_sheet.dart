@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/categories.dart';
+import '../../core/money.dart';
+import '../../data/db/database.dart';
+import '../../data/providers.dart';
+import '../../theme/tokens.dart';
+
+Future<void> showTxnDetailSheet(BuildContext context, Txn txn) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: context.colors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
+    builder: (_) => _TxnDetail(txn: txn),
+  );
+}
+
+class _TxnDetail extends ConsumerStatefulWidget {
+  const _TxnDetail({required this.txn});
+  final Txn txn;
+
+  @override
+  ConsumerState<_TxnDetail> createState() => _TxnDetailState();
+}
+
+class _TxnDetailState extends ConsumerState<_TxnDetail> {
+  late SpendCategory _category = SpendCategory.fromId(widget.txn.category);
+  late bool _counted = widget.txn.exclusion == TxnExclusion.none;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final x = widget.txn;
+    final repo = ref.read(ledgerRepositoryProvider);
+    final isCredit = x.direction == TxnDirection.credit;
+    final why = switch (x.exclusion) {
+      TxnExclusion.cardBillPayment => 'This is a credit-card bill payment. The card spends were already counted one by one.',
+      TxnExclusion.selfTransfer => 'This looks like money moving between your own accounts.',
+      TxnExclusion.none => null,
+    };
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: .72,
+      maxChildSize: .94,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(Space.screenPad, 10, Space.screenPad, 32),
+        children: [
+          Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: c.borderSubtle, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 18),
+          Text(isCredit ? 'Received from' : 'Paid to', style: t.bodySmall),
+          Text(x.payee, style: t.titleMedium?.copyWith(fontSize: 20)),
+          const SizedBox(height: 6),
+          Text(formatInr(isCredit ? x.amountPaise : -x.amountPaise, signed: true), style: t.displaySmall?.copyWith(color: isCredit ? c.good : c.text)),
+          const SizedBox(height: 16),
+          _Meta(k: 'When', v: DateFormat('EEE, d MMM · h:mm a').format(x.occurredAt)),
+          if (x.source == TxnSource.manual) const _Meta(k: 'Source', v: 'Added by you (cash)'),
+          if (x.bank != null || x.accountMask != null) _Meta(k: 'Account', v: [if (x.bank != null) x.bank!, if (x.accountMask != null) '••${x.accountMask}'].join(' ')),
+          if (x.vpa != null) _Meta(k: 'UPI ID', v: x.vpa!),
+          if (x.refNo != null) _Meta(k: 'Reference', v: x.refNo!),
+          const SizedBox(height: 18),
+          Text('Category', style: t.bodyLarge),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final cat in SpendCategory.values)
+              ChoiceChip(
+                label: Text(cat.label),
+                selected: _category == cat,
+                showCheckmark: false,
+                labelStyle: TextStyle(color: _category == cat ? c.onInk : c.text, fontWeight: FontWeight.w600),
+                selectedColor: c.ink,
+                backgroundColor: c.surfaceMuted,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                onSelected: (_) {
+                  setState(() => _category = cat);
+                  repo.setCategory(x.id, cat);
+                },
+              ),
+          ]),
+          const SizedBox(height: 14),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Count in my spending', style: t.bodyLarge),
+            subtitle: why != null && !_counted ? Text(why, style: t.bodySmall) : null,
+            value: _counted,
+            onChanged: (v) {
+              setState(() => _counted = v);
+              repo.setCounted(x.id, counted: v);
+            },
+          ),
+          if (x.rawSms != null) ...[
+            const SizedBox(height: 14),
+            Text('The SMS this came from', style: t.bodyLarge),
+            const SizedBox(height: 4),
+            Text('From ${x.smsSender} · read on this phone, never uploaded', style: t.bodySmall),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(16)),
+              child: Text.rich(_highlightAmount(x.rawSms!, c), style: t.bodyMedium?.copyWith(fontSize: 14, height: 1.5)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Bolds the amount inside the original message so the user can check it.
+  TextSpan _highlightAmount(String sms, HisplitColors c) {
+    final m = RegExp(r'(?:rs\.?|inr|₹)\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?|(?<=by\s)[0-9][0-9,]*(?:\.[0-9]{1,2})?', caseSensitive: false).firstMatch(sms);
+    if (m == null) return TextSpan(text: sms);
+    return TextSpan(children: [
+      TextSpan(text: sms.substring(0, m.start)),
+      TextSpan(text: m.group(0), style: TextStyle(fontWeight: FontWeight.w700, color: c.text, backgroundColor: c.brandSoft)),
+      TextSpan(text: sms.substring(m.end)),
+    ]);
+  }
+}
+
+class _Meta extends StatelessWidget {
+  const _Meta({required this.k, required this.v});
+  final String k;
+  final String v;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.colors.borderSubtle))),
+      child: Row(children: [
+        Expanded(child: Text(k, style: t.bodySmall?.copyWith(fontSize: 14))),
+        Flexible(child: Text(v, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 14), textAlign: TextAlign.right)),
+      ]),
+    );
+  }
+}
