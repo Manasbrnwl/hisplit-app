@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../core/insights.dart';
 import '../core/today.dart';
 import '../platform/alerts_channel.dart';
 import '../platform/gmail_sender.dart';
@@ -70,6 +71,13 @@ final monthLedgerProvider = StreamProvider.family<List<Txn>, DateTime>((ref, mon
   return ref.watch(ledgerRepositoryProvider).watchRange(from, to);
 });
 
+/// Rows for an Insights period, plus the earlier stretch it is compared with.
+final insightsRowsProvider = StreamProvider.family<List<Txn>, InsightsPeriod>((ref, period) {
+  final now = DateTime.now();
+  final from = period.previous(now)?.$1 ?? period.start(now);
+  return ref.watch(ledgerRepositoryProvider).watchRange(from, DateTime(now.year, now.month, now.day + 1));
+});
+
 /// Today's rows. Re-keyed by date so the day rolls over at midnight on rebuild.
 final todayLedgerProvider = StreamProvider<List<Txn>>((ref) {
   final now = DateTime.now();
@@ -126,6 +134,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
   }
 
   Future<void> _start() async {
+    await _reparseIfParserChanged();
     if (!_channel.isSupported) {
       state = state.copyWith(access: SmsAccess.unsupported);
       return;
@@ -134,6 +143,20 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     state = state.copyWith(access: granted ? SmsAccess.granted : SmsAccess.notGranted);
     if (granted) await _listen();
   }
+
+  /// Once per parser upgrade, fix rows stored by an older parser.
+  Future<void> _reparseIfParserChanged() async {
+    final settings = ref.read(settingsRepositoryProvider);
+    final stored = int.tryParse(await settings.watchValue(_parserVersionKey).first ?? '') ?? 1;
+    if (stored >= LedgerRepository.parserVersion) return;
+    try {
+      await _repo.reparseStored();
+    } finally {
+      await settings.setValue(_parserVersionKey, '${LedgerRepository.parserVersion}');
+    }
+  }
+
+  static const _parserVersionKey = 'parser_version';
 
   /// Store messages, then settle any repayments among them.
   Future<List<int>> _ingest(List<RawSms> messages) async {

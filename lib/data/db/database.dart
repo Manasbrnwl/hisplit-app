@@ -45,6 +45,8 @@ class Transactions extends Table {
   /// After a split, the user's own share; spend totals use this instead of
   /// the full amount.
   IntColumn get mySharePaise => integer().nullable()();
+  /// The user picked this category; parser upgrades must not change it.
+  BoolColumn get categoryByUser => boolean().withDefault(const Constant(false))();
 }
 
 /// Small key/value settings (daily budget, alert preferences).
@@ -125,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,6 +141,7 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(splits, splits.payerPersonId);
             await m.addColumn(splits, splits.title);
           }
+          if (from < 4) await m.addColumn(transactions, transactions.categoryByUser);
         },
       );
 }

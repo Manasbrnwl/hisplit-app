@@ -53,6 +53,51 @@ class LedgerRepository {
     return added;
   }
 
+  /// Bump when the parser changes in a way that should fix rows already stored.
+  static const parserVersion = 6;
+
+  /// Re-reads every stored bank SMS with the current parser. Fixes payees,
+  /// account digits, automatic categories and card-bill payments, drops rows
+  /// that turn out not to be money (ads, reward points, merchant receipts),
+  /// then pairs self-transfers again. Leaves alone anything split, settled,
+  /// or recategorised by the user. Returns how many rows changed.
+  Future<int> reparseStored() async {
+    final changed = await _db.transaction(() async {
+        var changed = 0;
+        final matched = {for (final s in await _db.select(_db.settlements).get()) if (s.matchedTxnId != null) s.matchedTxnId!};
+        final rows = await (_db.select(_db.transactions)..where((t) => t.source.equalsValue(TxnSource.sms) & t.rawSms.isNotNull())).get();
+        for (final t in rows) {
+          if (t.splitId != null || matched.contains(t.id)) continue;
+          final p = SmsParser.parse(t.smsSender ?? '', t.rawSms!);
+          if (p == null) {
+            await (_db.delete(_db.transactions)..where((x) => x.id.equals(t.id))).go();
+            changed++;
+            continue;
+          }
+          // Only an automatic category follows the new parser; a user's choice stays.
+          final category = t.categoryByUser ? t.category : p.category.name;
+          final exclusion = switch (t.exclusion) {
+            TxnExclusion.none when p.cardBillPayment => TxnExclusion.cardBillPayment,
+            // An older parser called a card purchase a bill payment.
+            TxnExclusion.cardBillPayment when !p.cardBillPayment => TxnExclusion.none,
+            final e => e,
+          };
+          final mask = p.accountMask ?? t.accountMask;
+          if (p.payee == t.payee && category == t.category && exclusion == t.exclusion && mask == t.accountMask) continue;
+          await (_db.update(_db.transactions)..where((x) => x.id.equals(t.id))).write(TransactionsCompanion(
+            payee: Value(p.payee),
+            category: Value(category),
+            exclusion: Value(exclusion),
+            accountMask: Value(mask),
+          ));
+          changed++;
+        }
+        return changed;
+      });
+    await _reclassifyTransfers(const {});
+    return changed;
+  }
+
   Future<void> addManual({required Paise amount, required String payee, required SpendCategory category, DateTime? at}) {
     return _db.into(_db.transactions).insert(TransactionsCompanion.insert(
           amountPaise: amount,
@@ -84,7 +129,7 @@ class LedgerRepository {
       (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(splitState: Value(state)));
 
   Future<void> setCategory(int id, SpendCategory category) =>
-      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(category: Value(category.name)));
+      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(category: Value(category.name), categoryByUser: const Value(true)));
 
   /// The user overrides the automatic decision either way.
   Future<void> setCounted(int id, {required bool counted}) =>

@@ -1267,6 +1267,21 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _categoryByUserMeta = const VerificationMeta(
+    'categoryByUser',
+  );
+  @override
+  late final GeneratedColumn<bool> categoryByUser = GeneratedColumn<bool>(
+    'category_by_user',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("category_by_user" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1288,6 +1303,7 @@ class $TransactionsTable extends Transactions
     splitId,
     splitState,
     mySharePaise,
+    categoryByUser,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1406,6 +1422,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('category_by_user')) {
+      context.handle(
+        _categoryByUserMeta,
+        categoryByUser.isAcceptableOrUnknown(
+          data['category_by_user']!,
+          _categoryByUserMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1504,6 +1529,11 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}my_share_paise'],
       ),
+      categoryByUser:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}category_by_user'],
+          )!,
     );
   }
 
@@ -1552,6 +1582,9 @@ class Txn extends DataClass implements Insertable<Txn> {
   /// After a split, the user's own share; spend totals use this instead of
   /// the full amount.
   final int? mySharePaise;
+
+  /// The user picked this category; parser upgrades must not change it.
+  final bool categoryByUser;
   const Txn({
     required this.id,
     required this.amountPaise,
@@ -1572,6 +1605,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     this.splitId,
     required this.splitState,
     this.mySharePaise,
+    required this.categoryByUser,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1631,6 +1665,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     if (!nullToAbsent || mySharePaise != null) {
       map['my_share_paise'] = Variable<int>(mySharePaise);
     }
+    map['category_by_user'] = Variable<bool>(categoryByUser);
     return map;
   }
 
@@ -1675,6 +1710,7 @@ class Txn extends DataClass implements Insertable<Txn> {
           mySharePaise == null && nullToAbsent
               ? const Value.absent()
               : Value(mySharePaise),
+      categoryByUser: Value(categoryByUser),
     );
   }
 
@@ -1711,6 +1747,7 @@ class Txn extends DataClass implements Insertable<Txn> {
         serializer.fromJson<String>(json['splitState']),
       ),
       mySharePaise: serializer.fromJson<int?>(json['mySharePaise']),
+      categoryByUser: serializer.fromJson<bool>(json['categoryByUser']),
     );
   }
   @override
@@ -1744,6 +1781,7 @@ class Txn extends DataClass implements Insertable<Txn> {
         $TransactionsTable.$convertersplitState.toJson(splitState),
       ),
       'mySharePaise': serializer.toJson<int?>(mySharePaise),
+      'categoryByUser': serializer.toJson<bool>(categoryByUser),
     };
   }
 
@@ -1767,6 +1805,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     Value<int?> splitId = const Value.absent(),
     SplitState? splitState,
     Value<int?> mySharePaise = const Value.absent(),
+    bool? categoryByUser,
   }) => Txn(
     id: id ?? this.id,
     amountPaise: amountPaise ?? this.amountPaise,
@@ -1790,6 +1829,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     splitId: splitId.present ? splitId.value : this.splitId,
     splitState: splitState ?? this.splitState,
     mySharePaise: mySharePaise.present ? mySharePaise.value : this.mySharePaise,
+    categoryByUser: categoryByUser ?? this.categoryByUser,
   );
   Txn copyWithCompanion(TransactionsCompanion data) {
     return Txn(
@@ -1822,6 +1862,10 @@ class Txn extends DataClass implements Insertable<Txn> {
           data.mySharePaise.present
               ? data.mySharePaise.value
               : this.mySharePaise,
+      categoryByUser:
+          data.categoryByUser.present
+              ? data.categoryByUser.value
+              : this.categoryByUser,
     );
   }
 
@@ -1846,7 +1890,8 @@ class Txn extends DataClass implements Insertable<Txn> {
           ..write('occurredAt: $occurredAt, ')
           ..write('splitId: $splitId, ')
           ..write('splitState: $splitState, ')
-          ..write('mySharePaise: $mySharePaise')
+          ..write('mySharePaise: $mySharePaise, ')
+          ..write('categoryByUser: $categoryByUser')
           ..write(')'))
         .toString();
   }
@@ -1872,6 +1917,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     splitId,
     splitState,
     mySharePaise,
+    categoryByUser,
   );
   @override
   bool operator ==(Object other) =>
@@ -1895,7 +1941,8 @@ class Txn extends DataClass implements Insertable<Txn> {
           other.occurredAt == this.occurredAt &&
           other.splitId == this.splitId &&
           other.splitState == this.splitState &&
-          other.mySharePaise == this.mySharePaise);
+          other.mySharePaise == this.mySharePaise &&
+          other.categoryByUser == this.categoryByUser);
 }
 
 class TransactionsCompanion extends UpdateCompanion<Txn> {
@@ -1918,6 +1965,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
   final Value<int?> splitId;
   final Value<SplitState> splitState;
   final Value<int?> mySharePaise;
+  final Value<bool> categoryByUser;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.amountPaise = const Value.absent(),
@@ -1938,6 +1986,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     this.splitId = const Value.absent(),
     this.splitState = const Value.absent(),
     this.mySharePaise = const Value.absent(),
+    this.categoryByUser = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -1959,6 +2008,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     this.splitId = const Value.absent(),
     this.splitState = const Value.absent(),
     this.mySharePaise = const Value.absent(),
+    this.categoryByUser = const Value.absent(),
   }) : amountPaise = Value(amountPaise),
        direction = Value(direction),
        payee = Value(payee),
@@ -1984,6 +2034,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     Expression<int>? splitId,
     Expression<String>? splitState,
     Expression<int>? mySharePaise,
+    Expression<bool>? categoryByUser,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2005,6 +2056,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
       if (splitId != null) 'split_id': splitId,
       if (splitState != null) 'split_state': splitState,
       if (mySharePaise != null) 'my_share_paise': mySharePaise,
+      if (categoryByUser != null) 'category_by_user': categoryByUser,
     });
   }
 
@@ -2028,6 +2080,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     Value<int?>? splitId,
     Value<SplitState>? splitState,
     Value<int?>? mySharePaise,
+    Value<bool>? categoryByUser,
   }) {
     return TransactionsCompanion(
       id: id ?? this.id,
@@ -2049,6 +2102,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
       splitId: splitId ?? this.splitId,
       splitState: splitState ?? this.splitState,
       mySharePaise: mySharePaise ?? this.mySharePaise,
+      categoryByUser: categoryByUser ?? this.categoryByUser,
     );
   }
 
@@ -2120,6 +2174,9 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     if (mySharePaise.present) {
       map['my_share_paise'] = Variable<int>(mySharePaise.value);
     }
+    if (categoryByUser.present) {
+      map['category_by_user'] = Variable<bool>(categoryByUser.value);
+    }
     return map;
   }
 
@@ -2144,7 +2201,8 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
           ..write('occurredAt: $occurredAt, ')
           ..write('splitId: $splitId, ')
           ..write('splitState: $splitState, ')
-          ..write('mySharePaise: $mySharePaise')
+          ..write('mySharePaise: $mySharePaise, ')
+          ..write('categoryByUser: $categoryByUser')
           ..write(')'))
         .toString();
   }
@@ -5298,6 +5356,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<int?> splitId,
       Value<SplitState> splitState,
       Value<int?> mySharePaise,
+      Value<bool> categoryByUser,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
     TransactionsCompanion Function({
@@ -5320,6 +5379,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<int?> splitId,
       Value<SplitState> splitState,
       Value<int?> mySharePaise,
+      Value<bool> categoryByUser,
     });
 
 final class $$TransactionsTableReferences
@@ -5466,6 +5526,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get mySharePaise => $composableBuilder(
     column: $table.mySharePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get categoryByUser => $composableBuilder(
+    column: $table.categoryByUser,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5617,6 +5682,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get categoryByUser => $composableBuilder(
+    column: $table.categoryByUser,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SplitsTableOrderingComposer get splitId {
     final $$SplitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5717,6 +5787,11 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get categoryByUser => $composableBuilder(
+    column: $table.categoryByUser,
+    builder: (column) => column,
+  );
+
   $$SplitsTableAnnotationComposer get splitId {
     final $$SplitsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -5814,6 +5889,7 @@ class $$TransactionsTableTableManager
                 Value<int?> splitId = const Value.absent(),
                 Value<SplitState> splitState = const Value.absent(),
                 Value<int?> mySharePaise = const Value.absent(),
+                Value<bool> categoryByUser = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
                 amountPaise: amountPaise,
@@ -5834,6 +5910,7 @@ class $$TransactionsTableTableManager
                 splitId: splitId,
                 splitState: splitState,
                 mySharePaise: mySharePaise,
+                categoryByUser: categoryByUser,
               ),
           createCompanionCallback:
               ({
@@ -5856,6 +5933,7 @@ class $$TransactionsTableTableManager
                 Value<int?> splitId = const Value.absent(),
                 Value<SplitState> splitState = const Value.absent(),
                 Value<int?> mySharePaise = const Value.absent(),
+                Value<bool> categoryByUser = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
                 amountPaise: amountPaise,
@@ -5876,6 +5954,7 @@ class $$TransactionsTableTableManager
                 splitId: splitId,
                 splitState: splitState,
                 mySharePaise: mySharePaise,
+                categoryByUser: categoryByUser,
               ),
           withReferenceMapper:
               (p0) =>

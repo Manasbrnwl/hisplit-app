@@ -20,6 +20,7 @@ Txn _txn(int id, int rupeesAmount, {
       exclusion: exclusion,
       occurredAt: DateTime(2026, 10, 24, 12, id),
       splitState: splitState,
+      categoryByUser: false,
     );
 
 void main() {

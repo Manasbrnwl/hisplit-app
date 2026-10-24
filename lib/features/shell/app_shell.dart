@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
-import '../../theme/tokens.dart';
 import '../home/home_screen.dart';
+import '../insights/insights_screen.dart';
 import '../ledger/add_cash_sheet.dart';
 import '../ledger/ledger_screen.dart';
 import '../../core/money.dart';
@@ -106,7 +106,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen())),
           onOpenPeople: () => _go(2),
         ),
-        const _ComingNext(title: 'Insights', note: 'Monthly donut, category tiles and the "not counted" total land here next.'),
+        const InsightsScreen(),
         const PeopleScreen(),
       ]),
       bottomNavigationBar: SafeArea(
@@ -117,27 +117,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           onSelect: _go,
           onAdd: () => showAddCashSheet(context),
         ),
-      ),
-    );
-  }
-}
-
-class _ComingNext extends StatelessWidget {
-  const _ComingNext({required this.title, required this.note});
-  final String title;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.screenPad, 18, Space.screenPad, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: t.headlineMedium),
-          const SizedBox(height: Space.md),
-          Text(note, style: t.bodyMedium?.copyWith(color: context.colors.textSecondary)),
-        ]),
       ),
     );
   }

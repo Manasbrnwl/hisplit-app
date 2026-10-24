@@ -13,6 +13,8 @@ It combines two ideas that usually live in separate apps:
 
 …and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
 
+<img src="docs/icon-preview.png" width="480" alt="Hisplit icon: a coin split in two">
+
 > Status: M4 built. Track spending from SMS, split bills with friends and groups, see repayments settle themselves, and send friends a reminder with a UPI pay button. Gmail sending needs the one-time Google Cloud setup in [docs/gmail-setup.md](docs/gmail-setup.md); the share fallback works without it.
 
 <p>
@@ -26,6 +28,7 @@ It combines two ideas that usually live in separate apps:
   <img src="docs/screenshots/people.png" width="240" alt="People: balances, an auto-settled repayment, groups">
   <img src="docs/screenshots/person.png" width="240" alt="A friend's ledger: reminder card, last reminded, history">
   <img src="docs/screenshots/reminder.png" width="240" alt="Review the reminder email before it goes: itemised, UPI pay button">
+  <img src="docs/screenshots/insights.png" width="240" alt="Insights on a real phone: spend by category, filter by account">
   <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises">
   <img src="docs/screenshots/ledger.png" width="240" alt="Ledger after import: real spend, not-counted card bill, categories">
 </p>
