@@ -12,6 +12,7 @@ import '../platform/gmail_sender.dart';
 import '../sms/sample_sms.dart';
 import '../sms/sms_channel.dart';
 import 'bills_repository.dart';
+import 'learning_repository.dart';
 import 'db/database.dart';
 import 'ledger_repository.dart';
 import 'settings_repository.dart';
@@ -30,6 +31,11 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) => LedgerRepos
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(databaseProvider)));
 
 final settingsProvider = StreamProvider<AlertSettings>((ref) => ref.watch(settingsRepositoryProvider).watch());
+
+final learningRepositoryProvider = Provider<LearningRepository>(
+  (ref) => LearningRepository(ref.watch(databaseProvider), ref.watch(settingsRepositoryProvider), ref.watch(ledgerRepositoryProvider)),
+);
+final learningStatsProvider = StreamProvider<LearningStats>((ref) => ref.watch(learningRepositoryProvider).watchStats());
 
 final billsRepositoryProvider = Provider<BillsRepository>((ref) => BillsRepository(ref.watch(databaseProvider)));
 final billsProvider = StreamProvider<List<Bill>>((ref) => ref.watch(billsRepositoryProvider).watch());
@@ -160,7 +166,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     final stored = int.tryParse(await settings.watchValue(_parserVersionKey).first ?? '') ?? 1;
     if (stored >= LedgerRepository.parserVersion) return;
     try {
-      await _repo.reparseStored();
+      await _repo.reparseStored(learner: await ref.read(learningRepositoryProvider).load());
     } finally {
       await settings.setValue(_parserVersionKey, '${LedgerRepository.parserVersion}');
     }
@@ -187,7 +193,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
 
   /// Store messages, then settle any repayments among them.
   Future<List<int>> _ingest(List<RawSms> messages) async {
-    final ids = await _repo.ingest(messages);
+    final ids = await _repo.ingest(messages, learner: await ref.read(learningRepositoryProvider).load());
     // Payment reminders become upcoming bills; new payments may settle them.
     final bills = ref.read(billsRepositoryProvider);
     await bills.ingest(messages);

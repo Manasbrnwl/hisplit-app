@@ -6,6 +6,7 @@ import '../core/categories.dart';
 import '../core/money.dart';
 import '../sms/self_transfer.dart';
 import '../sms/sms_channel.dart';
+import '../core/sms_learning.dart';
 import '../sms/sms_parser.dart';
 import 'db/database.dart';
 
@@ -16,19 +17,21 @@ class LedgerRepository {
 
   /// Parses, dedupes and stores [messages]; returns the ids of the new
   /// transactions. Re-running on the same messages adds nothing.
-  Future<List<int>> ingest(List<RawSms> messages) async {
+  /// What the user has taught ([learner]) comes first: formats marked "not a
+  /// payment" are skipped, taught formats are read with the learned rule.
+  Future<List<int>> ingest(List<RawSms> messages, {SmsLearner? learner}) async {
     final added = <int>[];
     final hints = <int, bool>{}; // row id → SMS said "own account"
     await _db.transaction(() async {
       for (final m in messages) {
-        final p = SmsParser.parse(m.sender, m.body);
+        final p = _read(m.sender, m.body, learner);
         if (p == null) continue;
         final id = await _db.into(_db.transactions).insert(
               TransactionsCompanion.insert(
                 amountPaise: p.amount,
                 direction: p.direction,
                 payee: p.payee,
-                category: Value(p.category.name),
+                category: Value((learner?.categoryFor(p.payee) ?? p.category).name),
                 bank: Value(p.bank),
                 accountMask: Value(p.accountMask),
                 counterpartyMask: Value(p.counterpartyMask),
@@ -53,6 +56,43 @@ class LedgerRepository {
     return added;
   }
 
+  static ParsedSms? _read(String sender, String body, SmsLearner? learner) {
+    final rules = SmsParser.parse(sender, body);
+    return switch (learner?.decide(sender, body, byRules: rules)) {
+      NotAPayment() => null,
+      ReadWithLearning(:final parsed) => parsed,
+      _ => rules,
+    };
+  }
+
+  Future<void> delete(int id) => (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+
+  /// A message the rules skipped, added with the values the user confirmed.
+  Future<int> addTaught({required RawSms sms, required Paise amount, required String payee, required TxnDirection direction, required SpendCategory category}) =>
+      _db.into(_db.transactions).insert(
+            TransactionsCompanion.insert(
+              amountPaise: amount,
+              direction: direction,
+              payee: payee.trim(),
+              category: Value(category.name),
+              categoryByUser: const Value(true),
+              bank: Value(SmsParser.bankFrom(sms.sender, sms.body)),
+              source: TxnSource.sms,
+              smsSender: Value(sms.sender),
+              rawSms: Value(sms.body),
+              smsHash: Value(smsHash(sms)),
+              occurredAt: sms.at,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+
+  Future<void> fixValues(int id, {required Paise amount, required String payee}) =>
+      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(amountPaise: Value(amount), payee: Value(payee.trim())));
+
+  /// Which of these SMS are already in the ledger (by content hash).
+  Future<Set<String>> knownHashes() async =>
+      {for (final r in await (_db.selectOnly(_db.transactions)..addColumns([_db.transactions.smsHash])).get()) if (r.read(_db.transactions.smsHash) != null) r.read(_db.transactions.smsHash)!};
+
   /// Bump when the parser changes in a way that should fix rows already stored.
   static const parserVersion = 8;
 
@@ -61,7 +101,7 @@ class LedgerRepository {
   /// that turn out not to be money (ads, reward points, merchant receipts),
   /// then pairs self-transfers again. Leaves alone anything split, settled,
   /// or recategorised by the user. Returns how many rows changed.
-  Future<int> reparseStored() async {
+  Future<int> reparseStored({SmsLearner? learner}) async {
     final hints = <int, bool>{};
     final changed = await _db.transaction(() async {
         var changed = 0;
@@ -69,7 +109,7 @@ class LedgerRepository {
         final rows = await (_db.select(_db.transactions)..where((t) => t.source.equalsValue(TxnSource.sms) & t.rawSms.isNotNull())).get();
         for (final t in rows) {
           if (t.splitId != null || matched.contains(t.id)) continue;
-          final p = SmsParser.parse(t.smsSender ?? '', t.rawSms!);
+          final p = _read(t.smsSender ?? '', t.rawSms!, learner);
           if (p == null) {
             await (_db.delete(_db.transactions)..where((x) => x.id.equals(t.id))).go();
             changed++;

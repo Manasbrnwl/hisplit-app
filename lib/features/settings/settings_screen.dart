@@ -14,6 +14,7 @@ import '../../theme/tokens.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/pressable.dart';
 import '../alerts/alerts_sheet.dart';
+import '../learning/missed_payments_screen.dart';
 import '../privacy/privacy_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -39,6 +40,8 @@ class SettingsScreen extends ConsumerWidget {
           const _BackupCard(),
           const SizedBox(height: Space.md),
           const _ExportCard(),
+          const SizedBox(height: Space.md),
+          const _TeachCard(),
           const SizedBox(height: Space.md),
           _Row(icon: Icons.notifications_none_rounded, label: 'Budget & alerts', onTap: () => showAlertsSheet(context)),
           const SizedBox(height: Space.sm),
@@ -320,6 +323,74 @@ class _Row extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// What Hisplit has learned from the user's corrections, and the way to teach more.
+class _TeachCard extends ConsumerWidget {
+  const _TeachCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final s = ref.watch(learningStatsProvider).value;
+    final learned = s == null || s.isEmpty
+        ? 'Nothing yet. Fix an entry, or tell Hisplit about a payment it missed.'
+        : [
+            if (s.payments > 0) '${s.payments} payment ${s.payments == 1 ? 'format' : 'formats'}',
+            if (s.notPayments > 0) '${s.notPayments} to skip',
+            if (s.merchants > 0) '${s.merchants} ${s.merchants == 1 ? 'merchant' : 'merchants'}',
+          ].join(' · ');
+    return _Card(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: c.brandSoft, shape: BoxShape.circle),
+            child: Icon(Icons.auto_awesome_outlined, size: 20, color: c.brand),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Teach Hisplit', style: t.titleMedium),
+              Text(learned, style: t.bodySmall),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Text('Hisplit learns from your corrections on this phone: which messages to skip, how to read new formats, and which category each merchant belongs to.', style: t.bodySmall),
+        const SizedBox(height: 14),
+        _Button(
+          label: 'Review missed payments',
+          ink: true,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MissedPaymentsScreen())),
+        ),
+        if (s != null && !s.isEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 44), foregroundColor: c.textSecondary),
+              onPressed: () async {
+                final yes = await showDialog<bool>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: const Text('Forget what Hisplit learned?'),
+                    content: const Text('Your ledger stays as it is. New messages are read with the built-in rules only.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                      TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Forget')),
+                    ],
+                  ),
+                );
+                if (yes == true) await ref.read(learningRepositoryProvider).forgetAll();
+              },
+              child: const Text('Forget what it learned'),
+            ),
+          ),
+      ]),
     );
   }
 }

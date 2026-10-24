@@ -105,9 +105,14 @@ class _TxnDetailState extends ConsumerState<_TxnDetail> {
                 side: BorderSide.none,
                 shape: const StadiumBorder(),
                 materialTapTargetSize: MaterialTapTargetSize.padded,
-                onSelected: (_) {
+                onSelected: (_) async {
                   setState(() => _category = cat);
-                  repo.setCategory(x.id, cat);
+                  await repo.setCategory(x.id, cat);
+                  // Learn the merchant: its other entries (not set by hand) follow.
+                  final others = await ref.read(learningRepositoryProvider).teachCategory(x, cat);
+                  if (others > 0 && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Also moved $others other ${x.payee} ${others == 1 ? 'entry' : 'entries'} to ${cat.label}.')));
+                  }
                 },
               ),
           ]),
@@ -123,6 +128,16 @@ class _TxnDetailState extends ConsumerState<_TxnDetail> {
             },
           ),
           if (x.rawSms != null) ...[
+            const SizedBox(height: 18),
+            Text('Did Hisplit read this right?', style: t.bodyLarge),
+            const SizedBox(height: 4),
+            Text('Corrections teach Hisplit how to read messages like this, on this phone.', style: t.bodySmall),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: _TeachButton(label: 'Fix details', icon: Icons.edit_outlined, onTap: () => _fix(context, x))),
+              const SizedBox(width: Space.sm),
+              Expanded(child: _TeachButton(label: 'Not a payment', icon: Icons.block_rounded, danger: true, onTap: () => _notPayment(context, x))),
+            ]),
             const SizedBox(height: 14),
             Text('The SMS this came from', style: t.bodyLarge),
             const SizedBox(height: 4),
@@ -137,6 +152,56 @@ class _TxnDetailState extends ConsumerState<_TxnDetail> {
         ],
       ),
     );
+  }
+
+  Future<void> _notPayment(BuildContext context, Txn x) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Not a payment?'),
+        content: const Text('Hisplit removes this entry and skips messages like it from now on, including any already in your ledger.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final n = await ref.read(learningRepositoryProvider).teachNotPayment(x);
+    if (context.mounted) Navigator.of(context).pop();
+    messenger.showSnackBar(SnackBar(content: Text(n > 1 ? 'Removed $n entries like this. Hisplit will skip them from now on.' : 'Removed. Hisplit will skip messages like this from now on.')));
+  }
+
+  Future<void> _fix(BuildContext context, Txn x) async {
+    final amount = TextEditingController(text: (x.amountPaise / 100).toStringAsFixed(x.amountPaise % 100 == 0 ? 0 : 2));
+    final payee = TextEditingController(text: x.payee);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Fix details'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount', prefixText: '₹ ')),
+          const SizedBox(height: 8),
+          TextField(
+            controller: payee,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Name', helperText: 'As written in the message', helperMaxLines: 2),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    final v = double.tryParse(amount.text.replaceAll(',', ''));
+    if (saved == true && v != null && v > 0 && payee.text.trim().isNotEmpty) {
+      await ref.read(learningRepositoryProvider).teachFix(x, amount: rupees(v), payee: payee.text);
+      if (context.mounted) Navigator.of(context).pop();
+    }
+    amount.dispose();
+    payee.dispose();
   }
 
   /// Bolds the amount inside the original message so the user can check it.
@@ -166,6 +231,33 @@ class _Meta extends StatelessWidget {
         Expanded(child: Text(k, style: t.bodySmall?.copyWith(fontSize: 14))),
         Flexible(child: Text(v, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 14), textAlign: TextAlign.right)),
       ]),
+    );
+  }
+}
+
+class _TeachButton extends StatelessWidget {
+  const _TeachButton({required this.label, required this.icon, required this.onTap, this.danger = false});
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fg = danger ? c.bad : c.text;
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Container(
+        height: 46,
+        decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(Radii.button)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, size: 17, color: fg),
+          const SizedBox(width: 6),
+          Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 14)),
+        ]),
+      ),
     );
   }
 }
