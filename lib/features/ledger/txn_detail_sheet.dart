@@ -7,6 +7,8 @@ import '../../core/money.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/pressable.dart';
+import '../split/split_screen.dart';
 
 Future<void> showTxnDetailSheet(BuildContext context, Txn txn) {
   return showModalBottomSheet<void>(
@@ -41,6 +43,7 @@ class _TxnDetailState extends ConsumerState<_TxnDetail> {
     final why = switch (x.exclusion) {
       TxnExclusion.cardBillPayment => 'This is a credit-card bill payment. The card spends were already counted one by one.',
       TxnExclusion.selfTransfer => 'This looks like money moving between your own accounts.',
+      TxnExclusion.repayment => 'A friend paying you back. It settles their balance, so it isn\'t counted as income.',
       TxnExclusion.none => null,
     };
 
@@ -58,6 +61,29 @@ class _TxnDetailState extends ConsumerState<_TxnDetail> {
           Text(x.payee, style: t.titleMedium?.copyWith(fontSize: 20)),
           const SizedBox(height: 6),
           Text(formatInr(isCredit ? x.amountPaise : -x.amountPaise, signed: true), style: t.displaySmall?.copyWith(color: isCredit ? c.good : c.text)),
+          if (x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none && x.splitId == null) ...[
+            const SizedBox(height: 14),
+            Pressable(
+              onTap: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.push(MaterialPageRoute<void>(builder: (_) => SplitScreen(txn: x)));
+              },
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(Radii.button)),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.call_split_rounded, color: c.onInk, size: 18),
+                  const SizedBox(width: 8),
+                  Text('Split this payment', style: TextStyle(color: c.onInk, fontWeight: FontWeight.w600, fontSize: 15)),
+                ]),
+              ),
+            ),
+          ],
+          if (x.mySharePaise != null) ...[
+            const SizedBox(height: 8),
+            Text('Split · your share ${formatInr(x.mySharePaise!)} of ${formatInr(x.amountPaise)}', style: t.bodySmall?.copyWith(color: c.brand, fontWeight: FontWeight.w600)),
+          ],
           const SizedBox(height: 16),
           _Meta(k: 'When', v: DateFormat('EEE, d MMM · h:mm a').format(x.occurredAt)),
           if (x.source == TxnSource.manual) const _Meta(k: 'Source', v: 'Added by you (cash)'),

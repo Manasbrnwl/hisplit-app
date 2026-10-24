@@ -189,1456 +189,6 @@ class GroupsCompanion extends UpdateCompanion<Group> {
   }
 }
 
-class $SplitsTable extends Splits with TableInfo<$SplitsTable, Split> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $SplitsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _groupIdMeta = const VerificationMeta(
-    'groupId',
-  );
-  @override
-  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
-    'group_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES "groups" (id)',
-    ),
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<SplitMethod, String> method =
-      GeneratedColumn<String>(
-        'method',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<SplitMethod>($SplitsTable.$convertermethod);
-  static const VerificationMeta _totalPaiseMeta = const VerificationMeta(
-    'totalPaise',
-  );
-  @override
-  late final GeneratedColumn<int> totalPaise = GeneratedColumn<int>(
-    'total_paise',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _mySharePaiseMeta = const VerificationMeta(
-    'mySharePaise',
-  );
-  @override
-  late final GeneratedColumn<int> mySharePaise = GeneratedColumn<int>(
-    'my_share_paise',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    groupId,
-    method,
-    totalPaise,
-    mySharePaise,
-    createdAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'splits';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<Split> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('group_id')) {
-      context.handle(
-        _groupIdMeta,
-        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
-      );
-    }
-    if (data.containsKey('total_paise')) {
-      context.handle(
-        _totalPaiseMeta,
-        totalPaise.isAcceptableOrUnknown(data['total_paise']!, _totalPaiseMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_totalPaiseMeta);
-    }
-    if (data.containsKey('my_share_paise')) {
-      context.handle(
-        _mySharePaiseMeta,
-        mySharePaise.isAcceptableOrUnknown(
-          data['my_share_paise']!,
-          _mySharePaiseMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_mySharePaiseMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Split map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Split(
-      id:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}id'],
-          )!,
-      groupId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}group_id'],
-      ),
-      method: $SplitsTable.$convertermethod.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}method'],
-        )!,
-      ),
-      totalPaise:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}total_paise'],
-          )!,
-      mySharePaise:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}my_share_paise'],
-          )!,
-      createdAt:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.dateTime,
-            data['${effectivePrefix}created_at'],
-          )!,
-    );
-  }
-
-  @override
-  $SplitsTable createAlias(String alias) {
-    return $SplitsTable(attachedDatabase, alias);
-  }
-
-  static JsonTypeConverter2<SplitMethod, String, String> $convertermethod =
-      const EnumNameConverter<SplitMethod>(SplitMethod.values);
-}
-
-class Split extends DataClass implements Insertable<Split> {
-  final int id;
-  final int? groupId;
-  final SplitMethod method;
-  final int totalPaise;
-  final int mySharePaise;
-  final DateTime createdAt;
-  const Split({
-    required this.id,
-    this.groupId,
-    required this.method,
-    required this.totalPaise,
-    required this.mySharePaise,
-    required this.createdAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    if (!nullToAbsent || groupId != null) {
-      map['group_id'] = Variable<int>(groupId);
-    }
-    {
-      map['method'] = Variable<String>(
-        $SplitsTable.$convertermethod.toSql(method),
-      );
-    }
-    map['total_paise'] = Variable<int>(totalPaise);
-    map['my_share_paise'] = Variable<int>(mySharePaise);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    return map;
-  }
-
-  SplitsCompanion toCompanion(bool nullToAbsent) {
-    return SplitsCompanion(
-      id: Value(id),
-      groupId:
-          groupId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(groupId),
-      method: Value(method),
-      totalPaise: Value(totalPaise),
-      mySharePaise: Value(mySharePaise),
-      createdAt: Value(createdAt),
-    );
-  }
-
-  factory Split.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Split(
-      id: serializer.fromJson<int>(json['id']),
-      groupId: serializer.fromJson<int?>(json['groupId']),
-      method: $SplitsTable.$convertermethod.fromJson(
-        serializer.fromJson<String>(json['method']),
-      ),
-      totalPaise: serializer.fromJson<int>(json['totalPaise']),
-      mySharePaise: serializer.fromJson<int>(json['mySharePaise']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'groupId': serializer.toJson<int?>(groupId),
-      'method': serializer.toJson<String>(
-        $SplitsTable.$convertermethod.toJson(method),
-      ),
-      'totalPaise': serializer.toJson<int>(totalPaise),
-      'mySharePaise': serializer.toJson<int>(mySharePaise),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-    };
-  }
-
-  Split copyWith({
-    int? id,
-    Value<int?> groupId = const Value.absent(),
-    SplitMethod? method,
-    int? totalPaise,
-    int? mySharePaise,
-    DateTime? createdAt,
-  }) => Split(
-    id: id ?? this.id,
-    groupId: groupId.present ? groupId.value : this.groupId,
-    method: method ?? this.method,
-    totalPaise: totalPaise ?? this.totalPaise,
-    mySharePaise: mySharePaise ?? this.mySharePaise,
-    createdAt: createdAt ?? this.createdAt,
-  );
-  Split copyWithCompanion(SplitsCompanion data) {
-    return Split(
-      id: data.id.present ? data.id.value : this.id,
-      groupId: data.groupId.present ? data.groupId.value : this.groupId,
-      method: data.method.present ? data.method.value : this.method,
-      totalPaise:
-          data.totalPaise.present ? data.totalPaise.value : this.totalPaise,
-      mySharePaise:
-          data.mySharePaise.present
-              ? data.mySharePaise.value
-              : this.mySharePaise,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('Split(')
-          ..write('id: $id, ')
-          ..write('groupId: $groupId, ')
-          ..write('method: $method, ')
-          ..write('totalPaise: $totalPaise, ')
-          ..write('mySharePaise: $mySharePaise, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(id, groupId, method, totalPaise, mySharePaise, createdAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Split &&
-          other.id == this.id &&
-          other.groupId == this.groupId &&
-          other.method == this.method &&
-          other.totalPaise == this.totalPaise &&
-          other.mySharePaise == this.mySharePaise &&
-          other.createdAt == this.createdAt);
-}
-
-class SplitsCompanion extends UpdateCompanion<Split> {
-  final Value<int> id;
-  final Value<int?> groupId;
-  final Value<SplitMethod> method;
-  final Value<int> totalPaise;
-  final Value<int> mySharePaise;
-  final Value<DateTime> createdAt;
-  const SplitsCompanion({
-    this.id = const Value.absent(),
-    this.groupId = const Value.absent(),
-    this.method = const Value.absent(),
-    this.totalPaise = const Value.absent(),
-    this.mySharePaise = const Value.absent(),
-    this.createdAt = const Value.absent(),
-  });
-  SplitsCompanion.insert({
-    this.id = const Value.absent(),
-    this.groupId = const Value.absent(),
-    required SplitMethod method,
-    required int totalPaise,
-    required int mySharePaise,
-    required DateTime createdAt,
-  }) : method = Value(method),
-       totalPaise = Value(totalPaise),
-       mySharePaise = Value(mySharePaise),
-       createdAt = Value(createdAt);
-  static Insertable<Split> custom({
-    Expression<int>? id,
-    Expression<int>? groupId,
-    Expression<String>? method,
-    Expression<int>? totalPaise,
-    Expression<int>? mySharePaise,
-    Expression<DateTime>? createdAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (groupId != null) 'group_id': groupId,
-      if (method != null) 'method': method,
-      if (totalPaise != null) 'total_paise': totalPaise,
-      if (mySharePaise != null) 'my_share_paise': mySharePaise,
-      if (createdAt != null) 'created_at': createdAt,
-    });
-  }
-
-  SplitsCompanion copyWith({
-    Value<int>? id,
-    Value<int?>? groupId,
-    Value<SplitMethod>? method,
-    Value<int>? totalPaise,
-    Value<int>? mySharePaise,
-    Value<DateTime>? createdAt,
-  }) {
-    return SplitsCompanion(
-      id: id ?? this.id,
-      groupId: groupId ?? this.groupId,
-      method: method ?? this.method,
-      totalPaise: totalPaise ?? this.totalPaise,
-      mySharePaise: mySharePaise ?? this.mySharePaise,
-      createdAt: createdAt ?? this.createdAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (groupId.present) {
-      map['group_id'] = Variable<int>(groupId.value);
-    }
-    if (method.present) {
-      map['method'] = Variable<String>(
-        $SplitsTable.$convertermethod.toSql(method.value),
-      );
-    }
-    if (totalPaise.present) {
-      map['total_paise'] = Variable<int>(totalPaise.value);
-    }
-    if (mySharePaise.present) {
-      map['my_share_paise'] = Variable<int>(mySharePaise.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SplitsCompanion(')
-          ..write('id: $id, ')
-          ..write('groupId: $groupId, ')
-          ..write('method: $method, ')
-          ..write('totalPaise: $totalPaise, ')
-          ..write('mySharePaise: $mySharePaise, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $TransactionsTable extends Transactions
-    with TableInfo<$TransactionsTable, Txn> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $TransactionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
-    'amountPaise',
-  );
-  @override
-  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
-    'amount_paise',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<TxnDirection, String> direction =
-      GeneratedColumn<String>(
-        'direction',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<TxnDirection>($TransactionsTable.$converterdirection);
-  static const VerificationMeta _payeeMeta = const VerificationMeta('payee');
-  @override
-  late final GeneratedColumn<String> payee = GeneratedColumn<String>(
-    'payee',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryMeta = const VerificationMeta(
-    'category',
-  );
-  @override
-  late final GeneratedColumn<String> category = GeneratedColumn<String>(
-    'category',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('other'),
-  );
-  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
-  @override
-  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
-    'bank',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _accountMaskMeta = const VerificationMeta(
-    'accountMask',
-  );
-  @override
-  late final GeneratedColumn<String> accountMask = GeneratedColumn<String>(
-    'account_mask',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _counterpartyMaskMeta = const VerificationMeta(
-    'counterpartyMask',
-  );
-  @override
-  late final GeneratedColumn<String> counterpartyMask = GeneratedColumn<String>(
-    'counterparty_mask',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _vpaMeta = const VerificationMeta('vpa');
-  @override
-  late final GeneratedColumn<String> vpa = GeneratedColumn<String>(
-    'vpa',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _refNoMeta = const VerificationMeta('refNo');
-  @override
-  late final GeneratedColumn<String> refNo = GeneratedColumn<String>(
-    'ref_no',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<TxnSource, String> source =
-      GeneratedColumn<String>(
-        'source',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<TxnSource>($TransactionsTable.$convertersource);
-  static const VerificationMeta _smsSenderMeta = const VerificationMeta(
-    'smsSender',
-  );
-  @override
-  late final GeneratedColumn<String> smsSender = GeneratedColumn<String>(
-    'sms_sender',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _rawSmsMeta = const VerificationMeta('rawSms');
-  @override
-  late final GeneratedColumn<String> rawSms = GeneratedColumn<String>(
-    'raw_sms',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _smsHashMeta = const VerificationMeta(
-    'smsHash',
-  );
-  @override
-  late final GeneratedColumn<String> smsHash = GeneratedColumn<String>(
-    'sms_hash',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<TxnExclusion, String> exclusion =
-      GeneratedColumn<String>(
-        'exclusion',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: Constant(TxnExclusion.none.name),
-      ).withConverter<TxnExclusion>($TransactionsTable.$converterexclusion);
-  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
-    'occurredAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
-    'occurred_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _splitIdMeta = const VerificationMeta(
-    'splitId',
-  );
-  @override
-  late final GeneratedColumn<int> splitId = GeneratedColumn<int>(
-    'split_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES splits (id)',
-    ),
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<SplitState, String> splitState =
-      GeneratedColumn<String>(
-        'split_state',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: Constant(SplitState.none.name),
-      ).withConverter<SplitState>($TransactionsTable.$convertersplitState);
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    amountPaise,
-    direction,
-    payee,
-    category,
-    bank,
-    accountMask,
-    counterpartyMask,
-    vpa,
-    refNo,
-    source,
-    smsSender,
-    rawSms,
-    smsHash,
-    exclusion,
-    occurredAt,
-    splitId,
-    splitState,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'transactions';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<Txn> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('amount_paise')) {
-      context.handle(
-        _amountPaiseMeta,
-        amountPaise.isAcceptableOrUnknown(
-          data['amount_paise']!,
-          _amountPaiseMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_amountPaiseMeta);
-    }
-    if (data.containsKey('payee')) {
-      context.handle(
-        _payeeMeta,
-        payee.isAcceptableOrUnknown(data['payee']!, _payeeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_payeeMeta);
-    }
-    if (data.containsKey('category')) {
-      context.handle(
-        _categoryMeta,
-        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
-      );
-    }
-    if (data.containsKey('bank')) {
-      context.handle(
-        _bankMeta,
-        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
-      );
-    }
-    if (data.containsKey('account_mask')) {
-      context.handle(
-        _accountMaskMeta,
-        accountMask.isAcceptableOrUnknown(
-          data['account_mask']!,
-          _accountMaskMeta,
-        ),
-      );
-    }
-    if (data.containsKey('counterparty_mask')) {
-      context.handle(
-        _counterpartyMaskMeta,
-        counterpartyMask.isAcceptableOrUnknown(
-          data['counterparty_mask']!,
-          _counterpartyMaskMeta,
-        ),
-      );
-    }
-    if (data.containsKey('vpa')) {
-      context.handle(
-        _vpaMeta,
-        vpa.isAcceptableOrUnknown(data['vpa']!, _vpaMeta),
-      );
-    }
-    if (data.containsKey('ref_no')) {
-      context.handle(
-        _refNoMeta,
-        refNo.isAcceptableOrUnknown(data['ref_no']!, _refNoMeta),
-      );
-    }
-    if (data.containsKey('sms_sender')) {
-      context.handle(
-        _smsSenderMeta,
-        smsSender.isAcceptableOrUnknown(data['sms_sender']!, _smsSenderMeta),
-      );
-    }
-    if (data.containsKey('raw_sms')) {
-      context.handle(
-        _rawSmsMeta,
-        rawSms.isAcceptableOrUnknown(data['raw_sms']!, _rawSmsMeta),
-      );
-    }
-    if (data.containsKey('sms_hash')) {
-      context.handle(
-        _smsHashMeta,
-        smsHash.isAcceptableOrUnknown(data['sms_hash']!, _smsHashMeta),
-      );
-    }
-    if (data.containsKey('occurred_at')) {
-      context.handle(
-        _occurredAtMeta,
-        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_occurredAtMeta);
-    }
-    if (data.containsKey('split_id')) {
-      context.handle(
-        _splitIdMeta,
-        splitId.isAcceptableOrUnknown(data['split_id']!, _splitIdMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Txn map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Txn(
-      id:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}id'],
-          )!,
-      amountPaise:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}amount_paise'],
-          )!,
-      direction: $TransactionsTable.$converterdirection.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}direction'],
-        )!,
-      ),
-      payee:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}payee'],
-          )!,
-      category:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}category'],
-          )!,
-      bank: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}bank'],
-      ),
-      accountMask: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}account_mask'],
-      ),
-      counterpartyMask: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}counterparty_mask'],
-      ),
-      vpa: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}vpa'],
-      ),
-      refNo: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}ref_no'],
-      ),
-      source: $TransactionsTable.$convertersource.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}source'],
-        )!,
-      ),
-      smsSender: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sms_sender'],
-      ),
-      rawSms: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}raw_sms'],
-      ),
-      smsHash: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sms_hash'],
-      ),
-      exclusion: $TransactionsTable.$converterexclusion.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}exclusion'],
-        )!,
-      ),
-      occurredAt:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.dateTime,
-            data['${effectivePrefix}occurred_at'],
-          )!,
-      splitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}split_id'],
-      ),
-      splitState: $TransactionsTable.$convertersplitState.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}split_state'],
-        )!,
-      ),
-    );
-  }
-
-  @override
-  $TransactionsTable createAlias(String alias) {
-    return $TransactionsTable(attachedDatabase, alias);
-  }
-
-  static JsonTypeConverter2<TxnDirection, String, String> $converterdirection =
-      const EnumNameConverter<TxnDirection>(TxnDirection.values);
-  static JsonTypeConverter2<TxnSource, String, String> $convertersource =
-      const EnumNameConverter<TxnSource>(TxnSource.values);
-  static JsonTypeConverter2<TxnExclusion, String, String> $converterexclusion =
-      const EnumNameConverter<TxnExclusion>(TxnExclusion.values);
-  static JsonTypeConverter2<SplitState, String, String> $convertersplitState =
-      const EnumNameConverter<SplitState>(SplitState.values);
-}
-
-class Txn extends DataClass implements Insertable<Txn> {
-  final int id;
-  final int amountPaise;
-  final TxnDirection direction;
-  final String payee;
-  final String category;
-  final String? bank;
-  final String? accountMask;
-
-  /// The other side's account digits when money moved between accounts.
-  final String? counterpartyMask;
-  final String? vpa;
-  final String? refNo;
-  final TxnSource source;
-  final String? smsSender;
-  final String? rawSms;
-
-  /// Stable hash of sender + time + body; the same SMS is never stored twice.
-  final String? smsHash;
-  final TxnExclusion exclusion;
-  final DateTime occurredAt;
-
-  /// Set once this payment has been split; the user's own spend is then
-  /// their share, not the full amount.
-  final int? splitId;
-  final SplitState splitState;
-  const Txn({
-    required this.id,
-    required this.amountPaise,
-    required this.direction,
-    required this.payee,
-    required this.category,
-    this.bank,
-    this.accountMask,
-    this.counterpartyMask,
-    this.vpa,
-    this.refNo,
-    required this.source,
-    this.smsSender,
-    this.rawSms,
-    this.smsHash,
-    required this.exclusion,
-    required this.occurredAt,
-    this.splitId,
-    required this.splitState,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['amount_paise'] = Variable<int>(amountPaise);
-    {
-      map['direction'] = Variable<String>(
-        $TransactionsTable.$converterdirection.toSql(direction),
-      );
-    }
-    map['payee'] = Variable<String>(payee);
-    map['category'] = Variable<String>(category);
-    if (!nullToAbsent || bank != null) {
-      map['bank'] = Variable<String>(bank);
-    }
-    if (!nullToAbsent || accountMask != null) {
-      map['account_mask'] = Variable<String>(accountMask);
-    }
-    if (!nullToAbsent || counterpartyMask != null) {
-      map['counterparty_mask'] = Variable<String>(counterpartyMask);
-    }
-    if (!nullToAbsent || vpa != null) {
-      map['vpa'] = Variable<String>(vpa);
-    }
-    if (!nullToAbsent || refNo != null) {
-      map['ref_no'] = Variable<String>(refNo);
-    }
-    {
-      map['source'] = Variable<String>(
-        $TransactionsTable.$convertersource.toSql(source),
-      );
-    }
-    if (!nullToAbsent || smsSender != null) {
-      map['sms_sender'] = Variable<String>(smsSender);
-    }
-    if (!nullToAbsent || rawSms != null) {
-      map['raw_sms'] = Variable<String>(rawSms);
-    }
-    if (!nullToAbsent || smsHash != null) {
-      map['sms_hash'] = Variable<String>(smsHash);
-    }
-    {
-      map['exclusion'] = Variable<String>(
-        $TransactionsTable.$converterexclusion.toSql(exclusion),
-      );
-    }
-    map['occurred_at'] = Variable<DateTime>(occurredAt);
-    if (!nullToAbsent || splitId != null) {
-      map['split_id'] = Variable<int>(splitId);
-    }
-    {
-      map['split_state'] = Variable<String>(
-        $TransactionsTable.$convertersplitState.toSql(splitState),
-      );
-    }
-    return map;
-  }
-
-  TransactionsCompanion toCompanion(bool nullToAbsent) {
-    return TransactionsCompanion(
-      id: Value(id),
-      amountPaise: Value(amountPaise),
-      direction: Value(direction),
-      payee: Value(payee),
-      category: Value(category),
-      bank: bank == null && nullToAbsent ? const Value.absent() : Value(bank),
-      accountMask:
-          accountMask == null && nullToAbsent
-              ? const Value.absent()
-              : Value(accountMask),
-      counterpartyMask:
-          counterpartyMask == null && nullToAbsent
-              ? const Value.absent()
-              : Value(counterpartyMask),
-      vpa: vpa == null && nullToAbsent ? const Value.absent() : Value(vpa),
-      refNo:
-          refNo == null && nullToAbsent ? const Value.absent() : Value(refNo),
-      source: Value(source),
-      smsSender:
-          smsSender == null && nullToAbsent
-              ? const Value.absent()
-              : Value(smsSender),
-      rawSms:
-          rawSms == null && nullToAbsent ? const Value.absent() : Value(rawSms),
-      smsHash:
-          smsHash == null && nullToAbsent
-              ? const Value.absent()
-              : Value(smsHash),
-      exclusion: Value(exclusion),
-      occurredAt: Value(occurredAt),
-      splitId:
-          splitId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(splitId),
-      splitState: Value(splitState),
-    );
-  }
-
-  factory Txn.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Txn(
-      id: serializer.fromJson<int>(json['id']),
-      amountPaise: serializer.fromJson<int>(json['amountPaise']),
-      direction: $TransactionsTable.$converterdirection.fromJson(
-        serializer.fromJson<String>(json['direction']),
-      ),
-      payee: serializer.fromJson<String>(json['payee']),
-      category: serializer.fromJson<String>(json['category']),
-      bank: serializer.fromJson<String?>(json['bank']),
-      accountMask: serializer.fromJson<String?>(json['accountMask']),
-      counterpartyMask: serializer.fromJson<String?>(json['counterpartyMask']),
-      vpa: serializer.fromJson<String?>(json['vpa']),
-      refNo: serializer.fromJson<String?>(json['refNo']),
-      source: $TransactionsTable.$convertersource.fromJson(
-        serializer.fromJson<String>(json['source']),
-      ),
-      smsSender: serializer.fromJson<String?>(json['smsSender']),
-      rawSms: serializer.fromJson<String?>(json['rawSms']),
-      smsHash: serializer.fromJson<String?>(json['smsHash']),
-      exclusion: $TransactionsTable.$converterexclusion.fromJson(
-        serializer.fromJson<String>(json['exclusion']),
-      ),
-      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
-      splitId: serializer.fromJson<int?>(json['splitId']),
-      splitState: $TransactionsTable.$convertersplitState.fromJson(
-        serializer.fromJson<String>(json['splitState']),
-      ),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'amountPaise': serializer.toJson<int>(amountPaise),
-      'direction': serializer.toJson<String>(
-        $TransactionsTable.$converterdirection.toJson(direction),
-      ),
-      'payee': serializer.toJson<String>(payee),
-      'category': serializer.toJson<String>(category),
-      'bank': serializer.toJson<String?>(bank),
-      'accountMask': serializer.toJson<String?>(accountMask),
-      'counterpartyMask': serializer.toJson<String?>(counterpartyMask),
-      'vpa': serializer.toJson<String?>(vpa),
-      'refNo': serializer.toJson<String?>(refNo),
-      'source': serializer.toJson<String>(
-        $TransactionsTable.$convertersource.toJson(source),
-      ),
-      'smsSender': serializer.toJson<String?>(smsSender),
-      'rawSms': serializer.toJson<String?>(rawSms),
-      'smsHash': serializer.toJson<String?>(smsHash),
-      'exclusion': serializer.toJson<String>(
-        $TransactionsTable.$converterexclusion.toJson(exclusion),
-      ),
-      'occurredAt': serializer.toJson<DateTime>(occurredAt),
-      'splitId': serializer.toJson<int?>(splitId),
-      'splitState': serializer.toJson<String>(
-        $TransactionsTable.$convertersplitState.toJson(splitState),
-      ),
-    };
-  }
-
-  Txn copyWith({
-    int? id,
-    int? amountPaise,
-    TxnDirection? direction,
-    String? payee,
-    String? category,
-    Value<String?> bank = const Value.absent(),
-    Value<String?> accountMask = const Value.absent(),
-    Value<String?> counterpartyMask = const Value.absent(),
-    Value<String?> vpa = const Value.absent(),
-    Value<String?> refNo = const Value.absent(),
-    TxnSource? source,
-    Value<String?> smsSender = const Value.absent(),
-    Value<String?> rawSms = const Value.absent(),
-    Value<String?> smsHash = const Value.absent(),
-    TxnExclusion? exclusion,
-    DateTime? occurredAt,
-    Value<int?> splitId = const Value.absent(),
-    SplitState? splitState,
-  }) => Txn(
-    id: id ?? this.id,
-    amountPaise: amountPaise ?? this.amountPaise,
-    direction: direction ?? this.direction,
-    payee: payee ?? this.payee,
-    category: category ?? this.category,
-    bank: bank.present ? bank.value : this.bank,
-    accountMask: accountMask.present ? accountMask.value : this.accountMask,
-    counterpartyMask:
-        counterpartyMask.present
-            ? counterpartyMask.value
-            : this.counterpartyMask,
-    vpa: vpa.present ? vpa.value : this.vpa,
-    refNo: refNo.present ? refNo.value : this.refNo,
-    source: source ?? this.source,
-    smsSender: smsSender.present ? smsSender.value : this.smsSender,
-    rawSms: rawSms.present ? rawSms.value : this.rawSms,
-    smsHash: smsHash.present ? smsHash.value : this.smsHash,
-    exclusion: exclusion ?? this.exclusion,
-    occurredAt: occurredAt ?? this.occurredAt,
-    splitId: splitId.present ? splitId.value : this.splitId,
-    splitState: splitState ?? this.splitState,
-  );
-  Txn copyWithCompanion(TransactionsCompanion data) {
-    return Txn(
-      id: data.id.present ? data.id.value : this.id,
-      amountPaise:
-          data.amountPaise.present ? data.amountPaise.value : this.amountPaise,
-      direction: data.direction.present ? data.direction.value : this.direction,
-      payee: data.payee.present ? data.payee.value : this.payee,
-      category: data.category.present ? data.category.value : this.category,
-      bank: data.bank.present ? data.bank.value : this.bank,
-      accountMask:
-          data.accountMask.present ? data.accountMask.value : this.accountMask,
-      counterpartyMask:
-          data.counterpartyMask.present
-              ? data.counterpartyMask.value
-              : this.counterpartyMask,
-      vpa: data.vpa.present ? data.vpa.value : this.vpa,
-      refNo: data.refNo.present ? data.refNo.value : this.refNo,
-      source: data.source.present ? data.source.value : this.source,
-      smsSender: data.smsSender.present ? data.smsSender.value : this.smsSender,
-      rawSms: data.rawSms.present ? data.rawSms.value : this.rawSms,
-      smsHash: data.smsHash.present ? data.smsHash.value : this.smsHash,
-      exclusion: data.exclusion.present ? data.exclusion.value : this.exclusion,
-      occurredAt:
-          data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
-      splitId: data.splitId.present ? data.splitId.value : this.splitId,
-      splitState:
-          data.splitState.present ? data.splitState.value : this.splitState,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('Txn(')
-          ..write('id: $id, ')
-          ..write('amountPaise: $amountPaise, ')
-          ..write('direction: $direction, ')
-          ..write('payee: $payee, ')
-          ..write('category: $category, ')
-          ..write('bank: $bank, ')
-          ..write('accountMask: $accountMask, ')
-          ..write('counterpartyMask: $counterpartyMask, ')
-          ..write('vpa: $vpa, ')
-          ..write('refNo: $refNo, ')
-          ..write('source: $source, ')
-          ..write('smsSender: $smsSender, ')
-          ..write('rawSms: $rawSms, ')
-          ..write('smsHash: $smsHash, ')
-          ..write('exclusion: $exclusion, ')
-          ..write('occurredAt: $occurredAt, ')
-          ..write('splitId: $splitId, ')
-          ..write('splitState: $splitState')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    amountPaise,
-    direction,
-    payee,
-    category,
-    bank,
-    accountMask,
-    counterpartyMask,
-    vpa,
-    refNo,
-    source,
-    smsSender,
-    rawSms,
-    smsHash,
-    exclusion,
-    occurredAt,
-    splitId,
-    splitState,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Txn &&
-          other.id == this.id &&
-          other.amountPaise == this.amountPaise &&
-          other.direction == this.direction &&
-          other.payee == this.payee &&
-          other.category == this.category &&
-          other.bank == this.bank &&
-          other.accountMask == this.accountMask &&
-          other.counterpartyMask == this.counterpartyMask &&
-          other.vpa == this.vpa &&
-          other.refNo == this.refNo &&
-          other.source == this.source &&
-          other.smsSender == this.smsSender &&
-          other.rawSms == this.rawSms &&
-          other.smsHash == this.smsHash &&
-          other.exclusion == this.exclusion &&
-          other.occurredAt == this.occurredAt &&
-          other.splitId == this.splitId &&
-          other.splitState == this.splitState);
-}
-
-class TransactionsCompanion extends UpdateCompanion<Txn> {
-  final Value<int> id;
-  final Value<int> amountPaise;
-  final Value<TxnDirection> direction;
-  final Value<String> payee;
-  final Value<String> category;
-  final Value<String?> bank;
-  final Value<String?> accountMask;
-  final Value<String?> counterpartyMask;
-  final Value<String?> vpa;
-  final Value<String?> refNo;
-  final Value<TxnSource> source;
-  final Value<String?> smsSender;
-  final Value<String?> rawSms;
-  final Value<String?> smsHash;
-  final Value<TxnExclusion> exclusion;
-  final Value<DateTime> occurredAt;
-  final Value<int?> splitId;
-  final Value<SplitState> splitState;
-  const TransactionsCompanion({
-    this.id = const Value.absent(),
-    this.amountPaise = const Value.absent(),
-    this.direction = const Value.absent(),
-    this.payee = const Value.absent(),
-    this.category = const Value.absent(),
-    this.bank = const Value.absent(),
-    this.accountMask = const Value.absent(),
-    this.counterpartyMask = const Value.absent(),
-    this.vpa = const Value.absent(),
-    this.refNo = const Value.absent(),
-    this.source = const Value.absent(),
-    this.smsSender = const Value.absent(),
-    this.rawSms = const Value.absent(),
-    this.smsHash = const Value.absent(),
-    this.exclusion = const Value.absent(),
-    this.occurredAt = const Value.absent(),
-    this.splitId = const Value.absent(),
-    this.splitState = const Value.absent(),
-  });
-  TransactionsCompanion.insert({
-    this.id = const Value.absent(),
-    required int amountPaise,
-    required TxnDirection direction,
-    required String payee,
-    this.category = const Value.absent(),
-    this.bank = const Value.absent(),
-    this.accountMask = const Value.absent(),
-    this.counterpartyMask = const Value.absent(),
-    this.vpa = const Value.absent(),
-    this.refNo = const Value.absent(),
-    required TxnSource source,
-    this.smsSender = const Value.absent(),
-    this.rawSms = const Value.absent(),
-    this.smsHash = const Value.absent(),
-    this.exclusion = const Value.absent(),
-    required DateTime occurredAt,
-    this.splitId = const Value.absent(),
-    this.splitState = const Value.absent(),
-  }) : amountPaise = Value(amountPaise),
-       direction = Value(direction),
-       payee = Value(payee),
-       source = Value(source),
-       occurredAt = Value(occurredAt);
-  static Insertable<Txn> custom({
-    Expression<int>? id,
-    Expression<int>? amountPaise,
-    Expression<String>? direction,
-    Expression<String>? payee,
-    Expression<String>? category,
-    Expression<String>? bank,
-    Expression<String>? accountMask,
-    Expression<String>? counterpartyMask,
-    Expression<String>? vpa,
-    Expression<String>? refNo,
-    Expression<String>? source,
-    Expression<String>? smsSender,
-    Expression<String>? rawSms,
-    Expression<String>? smsHash,
-    Expression<String>? exclusion,
-    Expression<DateTime>? occurredAt,
-    Expression<int>? splitId,
-    Expression<String>? splitState,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (amountPaise != null) 'amount_paise': amountPaise,
-      if (direction != null) 'direction': direction,
-      if (payee != null) 'payee': payee,
-      if (category != null) 'category': category,
-      if (bank != null) 'bank': bank,
-      if (accountMask != null) 'account_mask': accountMask,
-      if (counterpartyMask != null) 'counterparty_mask': counterpartyMask,
-      if (vpa != null) 'vpa': vpa,
-      if (refNo != null) 'ref_no': refNo,
-      if (source != null) 'source': source,
-      if (smsSender != null) 'sms_sender': smsSender,
-      if (rawSms != null) 'raw_sms': rawSms,
-      if (smsHash != null) 'sms_hash': smsHash,
-      if (exclusion != null) 'exclusion': exclusion,
-      if (occurredAt != null) 'occurred_at': occurredAt,
-      if (splitId != null) 'split_id': splitId,
-      if (splitState != null) 'split_state': splitState,
-    });
-  }
-
-  TransactionsCompanion copyWith({
-    Value<int>? id,
-    Value<int>? amountPaise,
-    Value<TxnDirection>? direction,
-    Value<String>? payee,
-    Value<String>? category,
-    Value<String?>? bank,
-    Value<String?>? accountMask,
-    Value<String?>? counterpartyMask,
-    Value<String?>? vpa,
-    Value<String?>? refNo,
-    Value<TxnSource>? source,
-    Value<String?>? smsSender,
-    Value<String?>? rawSms,
-    Value<String?>? smsHash,
-    Value<TxnExclusion>? exclusion,
-    Value<DateTime>? occurredAt,
-    Value<int?>? splitId,
-    Value<SplitState>? splitState,
-  }) {
-    return TransactionsCompanion(
-      id: id ?? this.id,
-      amountPaise: amountPaise ?? this.amountPaise,
-      direction: direction ?? this.direction,
-      payee: payee ?? this.payee,
-      category: category ?? this.category,
-      bank: bank ?? this.bank,
-      accountMask: accountMask ?? this.accountMask,
-      counterpartyMask: counterpartyMask ?? this.counterpartyMask,
-      vpa: vpa ?? this.vpa,
-      refNo: refNo ?? this.refNo,
-      source: source ?? this.source,
-      smsSender: smsSender ?? this.smsSender,
-      rawSms: rawSms ?? this.rawSms,
-      smsHash: smsHash ?? this.smsHash,
-      exclusion: exclusion ?? this.exclusion,
-      occurredAt: occurredAt ?? this.occurredAt,
-      splitId: splitId ?? this.splitId,
-      splitState: splitState ?? this.splitState,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (amountPaise.present) {
-      map['amount_paise'] = Variable<int>(amountPaise.value);
-    }
-    if (direction.present) {
-      map['direction'] = Variable<String>(
-        $TransactionsTable.$converterdirection.toSql(direction.value),
-      );
-    }
-    if (payee.present) {
-      map['payee'] = Variable<String>(payee.value);
-    }
-    if (category.present) {
-      map['category'] = Variable<String>(category.value);
-    }
-    if (bank.present) {
-      map['bank'] = Variable<String>(bank.value);
-    }
-    if (accountMask.present) {
-      map['account_mask'] = Variable<String>(accountMask.value);
-    }
-    if (counterpartyMask.present) {
-      map['counterparty_mask'] = Variable<String>(counterpartyMask.value);
-    }
-    if (vpa.present) {
-      map['vpa'] = Variable<String>(vpa.value);
-    }
-    if (refNo.present) {
-      map['ref_no'] = Variable<String>(refNo.value);
-    }
-    if (source.present) {
-      map['source'] = Variable<String>(
-        $TransactionsTable.$convertersource.toSql(source.value),
-      );
-    }
-    if (smsSender.present) {
-      map['sms_sender'] = Variable<String>(smsSender.value);
-    }
-    if (rawSms.present) {
-      map['raw_sms'] = Variable<String>(rawSms.value);
-    }
-    if (smsHash.present) {
-      map['sms_hash'] = Variable<String>(smsHash.value);
-    }
-    if (exclusion.present) {
-      map['exclusion'] = Variable<String>(
-        $TransactionsTable.$converterexclusion.toSql(exclusion.value),
-      );
-    }
-    if (occurredAt.present) {
-      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
-    }
-    if (splitId.present) {
-      map['split_id'] = Variable<int>(splitId.value);
-    }
-    if (splitState.present) {
-      map['split_state'] = Variable<String>(
-        $TransactionsTable.$convertersplitState.toSql(splitState.value),
-      );
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('TransactionsCompanion(')
-          ..write('id: $id, ')
-          ..write('amountPaise: $amountPaise, ')
-          ..write('direction: $direction, ')
-          ..write('payee: $payee, ')
-          ..write('category: $category, ')
-          ..write('bank: $bank, ')
-          ..write('accountMask: $accountMask, ')
-          ..write('counterpartyMask: $counterpartyMask, ')
-          ..write('vpa: $vpa, ')
-          ..write('refNo: $refNo, ')
-          ..write('source: $source, ')
-          ..write('smsSender: $smsSender, ')
-          ..write('rawSms: $rawSms, ')
-          ..write('smsHash: $smsHash, ')
-          ..write('exclusion: $exclusion, ')
-          ..write('occurredAt: $occurredAt, ')
-          ..write('splitId: $splitId, ')
-          ..write('splitState: $splitState')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $PeopleTable extends People with TableInfo<$PeopleTable, PeopleData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1973,6 +523,1628 @@ class PeopleCompanion extends UpdateCompanion<PeopleData> {
           ..write('email: $email, ')
           ..write('upiId: $upiId, ')
           ..write('phone: $phone')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SplitsTable extends Splits with TableInfo<$SplitsTable, Split> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SplitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<int> groupId = GeneratedColumn<int>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "groups" (id)',
+    ),
+  );
+  static const VerificationMeta _payerPersonIdMeta = const VerificationMeta(
+    'payerPersonId',
+  );
+  @override
+  late final GeneratedColumn<int> payerPersonId = GeneratedColumn<int>(
+    'payer_person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES people (id)',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SplitMethod, String> method =
+      GeneratedColumn<String>(
+        'method',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SplitMethod>($SplitsTable.$convertermethod);
+  static const VerificationMeta _totalPaiseMeta = const VerificationMeta(
+    'totalPaise',
+  );
+  @override
+  late final GeneratedColumn<int> totalPaise = GeneratedColumn<int>(
+    'total_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mySharePaiseMeta = const VerificationMeta(
+    'mySharePaise',
+  );
+  @override
+  late final GeneratedColumn<int> mySharePaise = GeneratedColumn<int>(
+    'my_share_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    groupId,
+    payerPersonId,
+    title,
+    method,
+    totalPaise,
+    mySharePaise,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'splits';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Split> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('payer_person_id')) {
+      context.handle(
+        _payerPersonIdMeta,
+        payerPersonId.isAcceptableOrUnknown(
+          data['payer_person_id']!,
+          _payerPersonIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('total_paise')) {
+      context.handle(
+        _totalPaiseMeta,
+        totalPaise.isAcceptableOrUnknown(data['total_paise']!, _totalPaiseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalPaiseMeta);
+    }
+    if (data.containsKey('my_share_paise')) {
+      context.handle(
+        _mySharePaiseMeta,
+        mySharePaise.isAcceptableOrUnknown(
+          data['my_share_paise']!,
+          _mySharePaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mySharePaiseMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Split map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Split(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}group_id'],
+      ),
+      payerPersonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payer_person_id'],
+      ),
+      title:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}title'],
+          )!,
+      method: $SplitsTable.$convertermethod.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}method'],
+        )!,
+      ),
+      totalPaise:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}total_paise'],
+          )!,
+      mySharePaise:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}my_share_paise'],
+          )!,
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $SplitsTable createAlias(String alias) {
+    return $SplitsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SplitMethod, String, String> $convertermethod =
+      const EnumNameConverter<SplitMethod>(SplitMethod.values);
+}
+
+class Split extends DataClass implements Insertable<Split> {
+  final int id;
+  final int? groupId;
+
+  /// Who paid the bill. Null: the user.
+  final int? payerPersonId;
+  final String title;
+  final SplitMethod method;
+  final int totalPaise;
+  final int mySharePaise;
+  final DateTime createdAt;
+  const Split({
+    required this.id,
+    this.groupId,
+    this.payerPersonId,
+    required this.title,
+    required this.method,
+    required this.totalPaise,
+    required this.mySharePaise,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<int>(groupId);
+    }
+    if (!nullToAbsent || payerPersonId != null) {
+      map['payer_person_id'] = Variable<int>(payerPersonId);
+    }
+    map['title'] = Variable<String>(title);
+    {
+      map['method'] = Variable<String>(
+        $SplitsTable.$convertermethod.toSql(method),
+      );
+    }
+    map['total_paise'] = Variable<int>(totalPaise);
+    map['my_share_paise'] = Variable<int>(mySharePaise);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SplitsCompanion toCompanion(bool nullToAbsent) {
+    return SplitsCompanion(
+      id: Value(id),
+      groupId:
+          groupId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(groupId),
+      payerPersonId:
+          payerPersonId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(payerPersonId),
+      title: Value(title),
+      method: Value(method),
+      totalPaise: Value(totalPaise),
+      mySharePaise: Value(mySharePaise),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Split.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Split(
+      id: serializer.fromJson<int>(json['id']),
+      groupId: serializer.fromJson<int?>(json['groupId']),
+      payerPersonId: serializer.fromJson<int?>(json['payerPersonId']),
+      title: serializer.fromJson<String>(json['title']),
+      method: $SplitsTable.$convertermethod.fromJson(
+        serializer.fromJson<String>(json['method']),
+      ),
+      totalPaise: serializer.fromJson<int>(json['totalPaise']),
+      mySharePaise: serializer.fromJson<int>(json['mySharePaise']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'groupId': serializer.toJson<int?>(groupId),
+      'payerPersonId': serializer.toJson<int?>(payerPersonId),
+      'title': serializer.toJson<String>(title),
+      'method': serializer.toJson<String>(
+        $SplitsTable.$convertermethod.toJson(method),
+      ),
+      'totalPaise': serializer.toJson<int>(totalPaise),
+      'mySharePaise': serializer.toJson<int>(mySharePaise),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Split copyWith({
+    int? id,
+    Value<int?> groupId = const Value.absent(),
+    Value<int?> payerPersonId = const Value.absent(),
+    String? title,
+    SplitMethod? method,
+    int? totalPaise,
+    int? mySharePaise,
+    DateTime? createdAt,
+  }) => Split(
+    id: id ?? this.id,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    payerPersonId:
+        payerPersonId.present ? payerPersonId.value : this.payerPersonId,
+    title: title ?? this.title,
+    method: method ?? this.method,
+    totalPaise: totalPaise ?? this.totalPaise,
+    mySharePaise: mySharePaise ?? this.mySharePaise,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  Split copyWithCompanion(SplitsCompanion data) {
+    return Split(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      payerPersonId:
+          data.payerPersonId.present
+              ? data.payerPersonId.value
+              : this.payerPersonId,
+      title: data.title.present ? data.title.value : this.title,
+      method: data.method.present ? data.method.value : this.method,
+      totalPaise:
+          data.totalPaise.present ? data.totalPaise.value : this.totalPaise,
+      mySharePaise:
+          data.mySharePaise.present
+              ? data.mySharePaise.value
+              : this.mySharePaise,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Split(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('payerPersonId: $payerPersonId, ')
+          ..write('title: $title, ')
+          ..write('method: $method, ')
+          ..write('totalPaise: $totalPaise, ')
+          ..write('mySharePaise: $mySharePaise, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    payerPersonId,
+    title,
+    method,
+    totalPaise,
+    mySharePaise,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Split &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.payerPersonId == this.payerPersonId &&
+          other.title == this.title &&
+          other.method == this.method &&
+          other.totalPaise == this.totalPaise &&
+          other.mySharePaise == this.mySharePaise &&
+          other.createdAt == this.createdAt);
+}
+
+class SplitsCompanion extends UpdateCompanion<Split> {
+  final Value<int> id;
+  final Value<int?> groupId;
+  final Value<int?> payerPersonId;
+  final Value<String> title;
+  final Value<SplitMethod> method;
+  final Value<int> totalPaise;
+  final Value<int> mySharePaise;
+  final Value<DateTime> createdAt;
+  const SplitsCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.payerPersonId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.method = const Value.absent(),
+    this.totalPaise = const Value.absent(),
+    this.mySharePaise = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SplitsCompanion.insert({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.payerPersonId = const Value.absent(),
+    this.title = const Value.absent(),
+    required SplitMethod method,
+    required int totalPaise,
+    required int mySharePaise,
+    required DateTime createdAt,
+  }) : method = Value(method),
+       totalPaise = Value(totalPaise),
+       mySharePaise = Value(mySharePaise),
+       createdAt = Value(createdAt);
+  static Insertable<Split> custom({
+    Expression<int>? id,
+    Expression<int>? groupId,
+    Expression<int>? payerPersonId,
+    Expression<String>? title,
+    Expression<String>? method,
+    Expression<int>? totalPaise,
+    Expression<int>? mySharePaise,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (payerPersonId != null) 'payer_person_id': payerPersonId,
+      if (title != null) 'title': title,
+      if (method != null) 'method': method,
+      if (totalPaise != null) 'total_paise': totalPaise,
+      if (mySharePaise != null) 'my_share_paise': mySharePaise,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SplitsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? groupId,
+    Value<int?>? payerPersonId,
+    Value<String>? title,
+    Value<SplitMethod>? method,
+    Value<int>? totalPaise,
+    Value<int>? mySharePaise,
+    Value<DateTime>? createdAt,
+  }) {
+    return SplitsCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      payerPersonId: payerPersonId ?? this.payerPersonId,
+      title: title ?? this.title,
+      method: method ?? this.method,
+      totalPaise: totalPaise ?? this.totalPaise,
+      mySharePaise: mySharePaise ?? this.mySharePaise,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<int>(groupId.value);
+    }
+    if (payerPersonId.present) {
+      map['payer_person_id'] = Variable<int>(payerPersonId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (method.present) {
+      map['method'] = Variable<String>(
+        $SplitsTable.$convertermethod.toSql(method.value),
+      );
+    }
+    if (totalPaise.present) {
+      map['total_paise'] = Variable<int>(totalPaise.value);
+    }
+    if (mySharePaise.present) {
+      map['my_share_paise'] = Variable<int>(mySharePaise.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SplitsCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('payerPersonId: $payerPersonId, ')
+          ..write('title: $title, ')
+          ..write('method: $method, ')
+          ..write('totalPaise: $totalPaise, ')
+          ..write('mySharePaise: $mySharePaise, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TransactionsTable extends Transactions
+    with TableInfo<$TransactionsTable, Txn> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransactionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
+    'amountPaise',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+    'amount_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TxnDirection, String> direction =
+      GeneratedColumn<String>(
+        'direction',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TxnDirection>($TransactionsTable.$converterdirection);
+  static const VerificationMeta _payeeMeta = const VerificationMeta('payee');
+  @override
+  late final GeneratedColumn<String> payee = GeneratedColumn<String>(
+    'payee',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('other'),
+  );
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountMaskMeta = const VerificationMeta(
+    'accountMask',
+  );
+  @override
+  late final GeneratedColumn<String> accountMask = GeneratedColumn<String>(
+    'account_mask',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _counterpartyMaskMeta = const VerificationMeta(
+    'counterpartyMask',
+  );
+  @override
+  late final GeneratedColumn<String> counterpartyMask = GeneratedColumn<String>(
+    'counterparty_mask',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vpaMeta = const VerificationMeta('vpa');
+  @override
+  late final GeneratedColumn<String> vpa = GeneratedColumn<String>(
+    'vpa',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refNoMeta = const VerificationMeta('refNo');
+  @override
+  late final GeneratedColumn<String> refNo = GeneratedColumn<String>(
+    'ref_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TxnSource, String> source =
+      GeneratedColumn<String>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TxnSource>($TransactionsTable.$convertersource);
+  static const VerificationMeta _smsSenderMeta = const VerificationMeta(
+    'smsSender',
+  );
+  @override
+  late final GeneratedColumn<String> smsSender = GeneratedColumn<String>(
+    'sms_sender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rawSmsMeta = const VerificationMeta('rawSms');
+  @override
+  late final GeneratedColumn<String> rawSms = GeneratedColumn<String>(
+    'raw_sms',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _smsHashMeta = const VerificationMeta(
+    'smsHash',
+  );
+  @override
+  late final GeneratedColumn<String> smsHash = GeneratedColumn<String>(
+    'sms_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TxnExclusion, String> exclusion =
+      GeneratedColumn<String>(
+        'exclusion',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(TxnExclusion.none.name),
+      ).withConverter<TxnExclusion>($TransactionsTable.$converterexclusion);
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _splitIdMeta = const VerificationMeta(
+    'splitId',
+  );
+  @override
+  late final GeneratedColumn<int> splitId = GeneratedColumn<int>(
+    'split_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES splits (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SplitState, String> splitState =
+      GeneratedColumn<String>(
+        'split_state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(SplitState.none.name),
+      ).withConverter<SplitState>($TransactionsTable.$convertersplitState);
+  static const VerificationMeta _mySharePaiseMeta = const VerificationMeta(
+    'mySharePaise',
+  );
+  @override
+  late final GeneratedColumn<int> mySharePaise = GeneratedColumn<int>(
+    'my_share_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    amountPaise,
+    direction,
+    payee,
+    category,
+    bank,
+    accountMask,
+    counterpartyMask,
+    vpa,
+    refNo,
+    source,
+    smsSender,
+    rawSms,
+    smsHash,
+    exclusion,
+    occurredAt,
+    splitId,
+    splitState,
+    mySharePaise,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transactions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Txn> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+        _amountPaiseMeta,
+        amountPaise.isAcceptableOrUnknown(
+          data['amount_paise']!,
+          _amountPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('payee')) {
+      context.handle(
+        _payeeMeta,
+        payee.isAcceptableOrUnknown(data['payee']!, _payeeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payeeMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    }
+    if (data.containsKey('account_mask')) {
+      context.handle(
+        _accountMaskMeta,
+        accountMask.isAcceptableOrUnknown(
+          data['account_mask']!,
+          _accountMaskMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counterparty_mask')) {
+      context.handle(
+        _counterpartyMaskMeta,
+        counterpartyMask.isAcceptableOrUnknown(
+          data['counterparty_mask']!,
+          _counterpartyMaskMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vpa')) {
+      context.handle(
+        _vpaMeta,
+        vpa.isAcceptableOrUnknown(data['vpa']!, _vpaMeta),
+      );
+    }
+    if (data.containsKey('ref_no')) {
+      context.handle(
+        _refNoMeta,
+        refNo.isAcceptableOrUnknown(data['ref_no']!, _refNoMeta),
+      );
+    }
+    if (data.containsKey('sms_sender')) {
+      context.handle(
+        _smsSenderMeta,
+        smsSender.isAcceptableOrUnknown(data['sms_sender']!, _smsSenderMeta),
+      );
+    }
+    if (data.containsKey('raw_sms')) {
+      context.handle(
+        _rawSmsMeta,
+        rawSms.isAcceptableOrUnknown(data['raw_sms']!, _rawSmsMeta),
+      );
+    }
+    if (data.containsKey('sms_hash')) {
+      context.handle(
+        _smsHashMeta,
+        smsHash.isAcceptableOrUnknown(data['sms_hash']!, _smsHashMeta),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('split_id')) {
+      context.handle(
+        _splitIdMeta,
+        splitId.isAcceptableOrUnknown(data['split_id']!, _splitIdMeta),
+      );
+    }
+    if (data.containsKey('my_share_paise')) {
+      context.handle(
+        _mySharePaiseMeta,
+        mySharePaise.isAcceptableOrUnknown(
+          data['my_share_paise']!,
+          _mySharePaiseMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Txn map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Txn(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      amountPaise:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}amount_paise'],
+          )!,
+      direction: $TransactionsTable.$converterdirection.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}direction'],
+        )!,
+      ),
+      payee:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}payee'],
+          )!,
+      category:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}category'],
+          )!,
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      ),
+      accountMask: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_mask'],
+      ),
+      counterpartyMask: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}counterparty_mask'],
+      ),
+      vpa: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vpa'],
+      ),
+      refNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref_no'],
+      ),
+      source: $TransactionsTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      smsSender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_sender'],
+      ),
+      rawSms: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}raw_sms'],
+      ),
+      smsHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_hash'],
+      ),
+      exclusion: $TransactionsTable.$converterexclusion.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}exclusion'],
+        )!,
+      ),
+      occurredAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}occurred_at'],
+          )!,
+      splitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}split_id'],
+      ),
+      splitState: $TransactionsTable.$convertersplitState.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}split_state'],
+        )!,
+      ),
+      mySharePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}my_share_paise'],
+      ),
+    );
+  }
+
+  @override
+  $TransactionsTable createAlias(String alias) {
+    return $TransactionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TxnDirection, String, String> $converterdirection =
+      const EnumNameConverter<TxnDirection>(TxnDirection.values);
+  static JsonTypeConverter2<TxnSource, String, String> $convertersource =
+      const EnumNameConverter<TxnSource>(TxnSource.values);
+  static JsonTypeConverter2<TxnExclusion, String, String> $converterexclusion =
+      const EnumNameConverter<TxnExclusion>(TxnExclusion.values);
+  static JsonTypeConverter2<SplitState, String, String> $convertersplitState =
+      const EnumNameConverter<SplitState>(SplitState.values);
+}
+
+class Txn extends DataClass implements Insertable<Txn> {
+  final int id;
+  final int amountPaise;
+  final TxnDirection direction;
+  final String payee;
+  final String category;
+  final String? bank;
+  final String? accountMask;
+
+  /// The other side's account digits when money moved between accounts.
+  final String? counterpartyMask;
+  final String? vpa;
+  final String? refNo;
+  final TxnSource source;
+  final String? smsSender;
+  final String? rawSms;
+
+  /// Stable hash of sender + time + body; the same SMS is never stored twice.
+  final String? smsHash;
+  final TxnExclusion exclusion;
+  final DateTime occurredAt;
+
+  /// Set once this payment has been split; the user's own spend is then
+  /// their share, not the full amount.
+  final int? splitId;
+  final SplitState splitState;
+
+  /// After a split, the user's own share; spend totals use this instead of
+  /// the full amount.
+  final int? mySharePaise;
+  const Txn({
+    required this.id,
+    required this.amountPaise,
+    required this.direction,
+    required this.payee,
+    required this.category,
+    this.bank,
+    this.accountMask,
+    this.counterpartyMask,
+    this.vpa,
+    this.refNo,
+    required this.source,
+    this.smsSender,
+    this.rawSms,
+    this.smsHash,
+    required this.exclusion,
+    required this.occurredAt,
+    this.splitId,
+    required this.splitState,
+    this.mySharePaise,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['amount_paise'] = Variable<int>(amountPaise);
+    {
+      map['direction'] = Variable<String>(
+        $TransactionsTable.$converterdirection.toSql(direction),
+      );
+    }
+    map['payee'] = Variable<String>(payee);
+    map['category'] = Variable<String>(category);
+    if (!nullToAbsent || bank != null) {
+      map['bank'] = Variable<String>(bank);
+    }
+    if (!nullToAbsent || accountMask != null) {
+      map['account_mask'] = Variable<String>(accountMask);
+    }
+    if (!nullToAbsent || counterpartyMask != null) {
+      map['counterparty_mask'] = Variable<String>(counterpartyMask);
+    }
+    if (!nullToAbsent || vpa != null) {
+      map['vpa'] = Variable<String>(vpa);
+    }
+    if (!nullToAbsent || refNo != null) {
+      map['ref_no'] = Variable<String>(refNo);
+    }
+    {
+      map['source'] = Variable<String>(
+        $TransactionsTable.$convertersource.toSql(source),
+      );
+    }
+    if (!nullToAbsent || smsSender != null) {
+      map['sms_sender'] = Variable<String>(smsSender);
+    }
+    if (!nullToAbsent || rawSms != null) {
+      map['raw_sms'] = Variable<String>(rawSms);
+    }
+    if (!nullToAbsent || smsHash != null) {
+      map['sms_hash'] = Variable<String>(smsHash);
+    }
+    {
+      map['exclusion'] = Variable<String>(
+        $TransactionsTable.$converterexclusion.toSql(exclusion),
+      );
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    if (!nullToAbsent || splitId != null) {
+      map['split_id'] = Variable<int>(splitId);
+    }
+    {
+      map['split_state'] = Variable<String>(
+        $TransactionsTable.$convertersplitState.toSql(splitState),
+      );
+    }
+    if (!nullToAbsent || mySharePaise != null) {
+      map['my_share_paise'] = Variable<int>(mySharePaise);
+    }
+    return map;
+  }
+
+  TransactionsCompanion toCompanion(bool nullToAbsent) {
+    return TransactionsCompanion(
+      id: Value(id),
+      amountPaise: Value(amountPaise),
+      direction: Value(direction),
+      payee: Value(payee),
+      category: Value(category),
+      bank: bank == null && nullToAbsent ? const Value.absent() : Value(bank),
+      accountMask:
+          accountMask == null && nullToAbsent
+              ? const Value.absent()
+              : Value(accountMask),
+      counterpartyMask:
+          counterpartyMask == null && nullToAbsent
+              ? const Value.absent()
+              : Value(counterpartyMask),
+      vpa: vpa == null && nullToAbsent ? const Value.absent() : Value(vpa),
+      refNo:
+          refNo == null && nullToAbsent ? const Value.absent() : Value(refNo),
+      source: Value(source),
+      smsSender:
+          smsSender == null && nullToAbsent
+              ? const Value.absent()
+              : Value(smsSender),
+      rawSms:
+          rawSms == null && nullToAbsent ? const Value.absent() : Value(rawSms),
+      smsHash:
+          smsHash == null && nullToAbsent
+              ? const Value.absent()
+              : Value(smsHash),
+      exclusion: Value(exclusion),
+      occurredAt: Value(occurredAt),
+      splitId:
+          splitId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(splitId),
+      splitState: Value(splitState),
+      mySharePaise:
+          mySharePaise == null && nullToAbsent
+              ? const Value.absent()
+              : Value(mySharePaise),
+    );
+  }
+
+  factory Txn.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Txn(
+      id: serializer.fromJson<int>(json['id']),
+      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      direction: $TransactionsTable.$converterdirection.fromJson(
+        serializer.fromJson<String>(json['direction']),
+      ),
+      payee: serializer.fromJson<String>(json['payee']),
+      category: serializer.fromJson<String>(json['category']),
+      bank: serializer.fromJson<String?>(json['bank']),
+      accountMask: serializer.fromJson<String?>(json['accountMask']),
+      counterpartyMask: serializer.fromJson<String?>(json['counterpartyMask']),
+      vpa: serializer.fromJson<String?>(json['vpa']),
+      refNo: serializer.fromJson<String?>(json['refNo']),
+      source: $TransactionsTable.$convertersource.fromJson(
+        serializer.fromJson<String>(json['source']),
+      ),
+      smsSender: serializer.fromJson<String?>(json['smsSender']),
+      rawSms: serializer.fromJson<String?>(json['rawSms']),
+      smsHash: serializer.fromJson<String?>(json['smsHash']),
+      exclusion: $TransactionsTable.$converterexclusion.fromJson(
+        serializer.fromJson<String>(json['exclusion']),
+      ),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      splitId: serializer.fromJson<int?>(json['splitId']),
+      splitState: $TransactionsTable.$convertersplitState.fromJson(
+        serializer.fromJson<String>(json['splitState']),
+      ),
+      mySharePaise: serializer.fromJson<int?>(json['mySharePaise']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'amountPaise': serializer.toJson<int>(amountPaise),
+      'direction': serializer.toJson<String>(
+        $TransactionsTable.$converterdirection.toJson(direction),
+      ),
+      'payee': serializer.toJson<String>(payee),
+      'category': serializer.toJson<String>(category),
+      'bank': serializer.toJson<String?>(bank),
+      'accountMask': serializer.toJson<String?>(accountMask),
+      'counterpartyMask': serializer.toJson<String?>(counterpartyMask),
+      'vpa': serializer.toJson<String?>(vpa),
+      'refNo': serializer.toJson<String?>(refNo),
+      'source': serializer.toJson<String>(
+        $TransactionsTable.$convertersource.toJson(source),
+      ),
+      'smsSender': serializer.toJson<String?>(smsSender),
+      'rawSms': serializer.toJson<String?>(rawSms),
+      'smsHash': serializer.toJson<String?>(smsHash),
+      'exclusion': serializer.toJson<String>(
+        $TransactionsTable.$converterexclusion.toJson(exclusion),
+      ),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'splitId': serializer.toJson<int?>(splitId),
+      'splitState': serializer.toJson<String>(
+        $TransactionsTable.$convertersplitState.toJson(splitState),
+      ),
+      'mySharePaise': serializer.toJson<int?>(mySharePaise),
+    };
+  }
+
+  Txn copyWith({
+    int? id,
+    int? amountPaise,
+    TxnDirection? direction,
+    String? payee,
+    String? category,
+    Value<String?> bank = const Value.absent(),
+    Value<String?> accountMask = const Value.absent(),
+    Value<String?> counterpartyMask = const Value.absent(),
+    Value<String?> vpa = const Value.absent(),
+    Value<String?> refNo = const Value.absent(),
+    TxnSource? source,
+    Value<String?> smsSender = const Value.absent(),
+    Value<String?> rawSms = const Value.absent(),
+    Value<String?> smsHash = const Value.absent(),
+    TxnExclusion? exclusion,
+    DateTime? occurredAt,
+    Value<int?> splitId = const Value.absent(),
+    SplitState? splitState,
+    Value<int?> mySharePaise = const Value.absent(),
+  }) => Txn(
+    id: id ?? this.id,
+    amountPaise: amountPaise ?? this.amountPaise,
+    direction: direction ?? this.direction,
+    payee: payee ?? this.payee,
+    category: category ?? this.category,
+    bank: bank.present ? bank.value : this.bank,
+    accountMask: accountMask.present ? accountMask.value : this.accountMask,
+    counterpartyMask:
+        counterpartyMask.present
+            ? counterpartyMask.value
+            : this.counterpartyMask,
+    vpa: vpa.present ? vpa.value : this.vpa,
+    refNo: refNo.present ? refNo.value : this.refNo,
+    source: source ?? this.source,
+    smsSender: smsSender.present ? smsSender.value : this.smsSender,
+    rawSms: rawSms.present ? rawSms.value : this.rawSms,
+    smsHash: smsHash.present ? smsHash.value : this.smsHash,
+    exclusion: exclusion ?? this.exclusion,
+    occurredAt: occurredAt ?? this.occurredAt,
+    splitId: splitId.present ? splitId.value : this.splitId,
+    splitState: splitState ?? this.splitState,
+    mySharePaise: mySharePaise.present ? mySharePaise.value : this.mySharePaise,
+  );
+  Txn copyWithCompanion(TransactionsCompanion data) {
+    return Txn(
+      id: data.id.present ? data.id.value : this.id,
+      amountPaise:
+          data.amountPaise.present ? data.amountPaise.value : this.amountPaise,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      payee: data.payee.present ? data.payee.value : this.payee,
+      category: data.category.present ? data.category.value : this.category,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      accountMask:
+          data.accountMask.present ? data.accountMask.value : this.accountMask,
+      counterpartyMask:
+          data.counterpartyMask.present
+              ? data.counterpartyMask.value
+              : this.counterpartyMask,
+      vpa: data.vpa.present ? data.vpa.value : this.vpa,
+      refNo: data.refNo.present ? data.refNo.value : this.refNo,
+      source: data.source.present ? data.source.value : this.source,
+      smsSender: data.smsSender.present ? data.smsSender.value : this.smsSender,
+      rawSms: data.rawSms.present ? data.rawSms.value : this.rawSms,
+      smsHash: data.smsHash.present ? data.smsHash.value : this.smsHash,
+      exclusion: data.exclusion.present ? data.exclusion.value : this.exclusion,
+      occurredAt:
+          data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
+      splitId: data.splitId.present ? data.splitId.value : this.splitId,
+      splitState:
+          data.splitState.present ? data.splitState.value : this.splitState,
+      mySharePaise:
+          data.mySharePaise.present
+              ? data.mySharePaise.value
+              : this.mySharePaise,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Txn(')
+          ..write('id: $id, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('direction: $direction, ')
+          ..write('payee: $payee, ')
+          ..write('category: $category, ')
+          ..write('bank: $bank, ')
+          ..write('accountMask: $accountMask, ')
+          ..write('counterpartyMask: $counterpartyMask, ')
+          ..write('vpa: $vpa, ')
+          ..write('refNo: $refNo, ')
+          ..write('source: $source, ')
+          ..write('smsSender: $smsSender, ')
+          ..write('rawSms: $rawSms, ')
+          ..write('smsHash: $smsHash, ')
+          ..write('exclusion: $exclusion, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('splitId: $splitId, ')
+          ..write('splitState: $splitState, ')
+          ..write('mySharePaise: $mySharePaise')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    amountPaise,
+    direction,
+    payee,
+    category,
+    bank,
+    accountMask,
+    counterpartyMask,
+    vpa,
+    refNo,
+    source,
+    smsSender,
+    rawSms,
+    smsHash,
+    exclusion,
+    occurredAt,
+    splitId,
+    splitState,
+    mySharePaise,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Txn &&
+          other.id == this.id &&
+          other.amountPaise == this.amountPaise &&
+          other.direction == this.direction &&
+          other.payee == this.payee &&
+          other.category == this.category &&
+          other.bank == this.bank &&
+          other.accountMask == this.accountMask &&
+          other.counterpartyMask == this.counterpartyMask &&
+          other.vpa == this.vpa &&
+          other.refNo == this.refNo &&
+          other.source == this.source &&
+          other.smsSender == this.smsSender &&
+          other.rawSms == this.rawSms &&
+          other.smsHash == this.smsHash &&
+          other.exclusion == this.exclusion &&
+          other.occurredAt == this.occurredAt &&
+          other.splitId == this.splitId &&
+          other.splitState == this.splitState &&
+          other.mySharePaise == this.mySharePaise);
+}
+
+class TransactionsCompanion extends UpdateCompanion<Txn> {
+  final Value<int> id;
+  final Value<int> amountPaise;
+  final Value<TxnDirection> direction;
+  final Value<String> payee;
+  final Value<String> category;
+  final Value<String?> bank;
+  final Value<String?> accountMask;
+  final Value<String?> counterpartyMask;
+  final Value<String?> vpa;
+  final Value<String?> refNo;
+  final Value<TxnSource> source;
+  final Value<String?> smsSender;
+  final Value<String?> rawSms;
+  final Value<String?> smsHash;
+  final Value<TxnExclusion> exclusion;
+  final Value<DateTime> occurredAt;
+  final Value<int?> splitId;
+  final Value<SplitState> splitState;
+  final Value<int?> mySharePaise;
+  const TransactionsCompanion({
+    this.id = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.payee = const Value.absent(),
+    this.category = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountMask = const Value.absent(),
+    this.counterpartyMask = const Value.absent(),
+    this.vpa = const Value.absent(),
+    this.refNo = const Value.absent(),
+    this.source = const Value.absent(),
+    this.smsSender = const Value.absent(),
+    this.rawSms = const Value.absent(),
+    this.smsHash = const Value.absent(),
+    this.exclusion = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.splitId = const Value.absent(),
+    this.splitState = const Value.absent(),
+    this.mySharePaise = const Value.absent(),
+  });
+  TransactionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int amountPaise,
+    required TxnDirection direction,
+    required String payee,
+    this.category = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.accountMask = const Value.absent(),
+    this.counterpartyMask = const Value.absent(),
+    this.vpa = const Value.absent(),
+    this.refNo = const Value.absent(),
+    required TxnSource source,
+    this.smsSender = const Value.absent(),
+    this.rawSms = const Value.absent(),
+    this.smsHash = const Value.absent(),
+    this.exclusion = const Value.absent(),
+    required DateTime occurredAt,
+    this.splitId = const Value.absent(),
+    this.splitState = const Value.absent(),
+    this.mySharePaise = const Value.absent(),
+  }) : amountPaise = Value(amountPaise),
+       direction = Value(direction),
+       payee = Value(payee),
+       source = Value(source),
+       occurredAt = Value(occurredAt);
+  static Insertable<Txn> custom({
+    Expression<int>? id,
+    Expression<int>? amountPaise,
+    Expression<String>? direction,
+    Expression<String>? payee,
+    Expression<String>? category,
+    Expression<String>? bank,
+    Expression<String>? accountMask,
+    Expression<String>? counterpartyMask,
+    Expression<String>? vpa,
+    Expression<String>? refNo,
+    Expression<String>? source,
+    Expression<String>? smsSender,
+    Expression<String>? rawSms,
+    Expression<String>? smsHash,
+    Expression<String>? exclusion,
+    Expression<DateTime>? occurredAt,
+    Expression<int>? splitId,
+    Expression<String>? splitState,
+    Expression<int>? mySharePaise,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (direction != null) 'direction': direction,
+      if (payee != null) 'payee': payee,
+      if (category != null) 'category': category,
+      if (bank != null) 'bank': bank,
+      if (accountMask != null) 'account_mask': accountMask,
+      if (counterpartyMask != null) 'counterparty_mask': counterpartyMask,
+      if (vpa != null) 'vpa': vpa,
+      if (refNo != null) 'ref_no': refNo,
+      if (source != null) 'source': source,
+      if (smsSender != null) 'sms_sender': smsSender,
+      if (rawSms != null) 'raw_sms': rawSms,
+      if (smsHash != null) 'sms_hash': smsHash,
+      if (exclusion != null) 'exclusion': exclusion,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (splitId != null) 'split_id': splitId,
+      if (splitState != null) 'split_state': splitState,
+      if (mySharePaise != null) 'my_share_paise': mySharePaise,
+    });
+  }
+
+  TransactionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? amountPaise,
+    Value<TxnDirection>? direction,
+    Value<String>? payee,
+    Value<String>? category,
+    Value<String?>? bank,
+    Value<String?>? accountMask,
+    Value<String?>? counterpartyMask,
+    Value<String?>? vpa,
+    Value<String?>? refNo,
+    Value<TxnSource>? source,
+    Value<String?>? smsSender,
+    Value<String?>? rawSms,
+    Value<String?>? smsHash,
+    Value<TxnExclusion>? exclusion,
+    Value<DateTime>? occurredAt,
+    Value<int?>? splitId,
+    Value<SplitState>? splitState,
+    Value<int?>? mySharePaise,
+  }) {
+    return TransactionsCompanion(
+      id: id ?? this.id,
+      amountPaise: amountPaise ?? this.amountPaise,
+      direction: direction ?? this.direction,
+      payee: payee ?? this.payee,
+      category: category ?? this.category,
+      bank: bank ?? this.bank,
+      accountMask: accountMask ?? this.accountMask,
+      counterpartyMask: counterpartyMask ?? this.counterpartyMask,
+      vpa: vpa ?? this.vpa,
+      refNo: refNo ?? this.refNo,
+      source: source ?? this.source,
+      smsSender: smsSender ?? this.smsSender,
+      rawSms: rawSms ?? this.rawSms,
+      smsHash: smsHash ?? this.smsHash,
+      exclusion: exclusion ?? this.exclusion,
+      occurredAt: occurredAt ?? this.occurredAt,
+      splitId: splitId ?? this.splitId,
+      splitState: splitState ?? this.splitState,
+      mySharePaise: mySharePaise ?? this.mySharePaise,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(
+        $TransactionsTable.$converterdirection.toSql(direction.value),
+      );
+    }
+    if (payee.present) {
+      map['payee'] = Variable<String>(payee.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (accountMask.present) {
+      map['account_mask'] = Variable<String>(accountMask.value);
+    }
+    if (counterpartyMask.present) {
+      map['counterparty_mask'] = Variable<String>(counterpartyMask.value);
+    }
+    if (vpa.present) {
+      map['vpa'] = Variable<String>(vpa.value);
+    }
+    if (refNo.present) {
+      map['ref_no'] = Variable<String>(refNo.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(
+        $TransactionsTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (smsSender.present) {
+      map['sms_sender'] = Variable<String>(smsSender.value);
+    }
+    if (rawSms.present) {
+      map['raw_sms'] = Variable<String>(rawSms.value);
+    }
+    if (smsHash.present) {
+      map['sms_hash'] = Variable<String>(smsHash.value);
+    }
+    if (exclusion.present) {
+      map['exclusion'] = Variable<String>(
+        $TransactionsTable.$converterexclusion.toSql(exclusion.value),
+      );
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (splitId.present) {
+      map['split_id'] = Variable<int>(splitId.value);
+    }
+    if (splitState.present) {
+      map['split_state'] = Variable<String>(
+        $TransactionsTable.$convertersplitState.toSql(splitState.value),
+      );
+    }
+    if (mySharePaise.present) {
+      map['my_share_paise'] = Variable<int>(mySharePaise.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionsCompanion(')
+          ..write('id: $id, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('direction: $direction, ')
+          ..write('payee: $payee, ')
+          ..write('category: $category, ')
+          ..write('bank: $bank, ')
+          ..write('accountMask: $accountMask, ')
+          ..write('counterpartyMask: $counterpartyMask, ')
+          ..write('vpa: $vpa, ')
+          ..write('refNo: $refNo, ')
+          ..write('source: $source, ')
+          ..write('smsSender: $smsSender, ')
+          ..write('rawSms: $rawSms, ')
+          ..write('smsHash: $smsHash, ')
+          ..write('exclusion: $exclusion, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('splitId: $splitId, ')
+          ..write('splitState: $splitState, ')
+          ..write('mySharePaise: $mySharePaise')
           ..write(')'))
         .toString();
   }
@@ -3435,9 +3607,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $GroupsTable groups = $GroupsTable(this);
+  late final $PeopleTable people = $PeopleTable(this);
   late final $SplitsTable splits = $SplitsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
-  late final $PeopleTable people = $PeopleTable(this);
   late final $GroupMembersTable groupMembers = $GroupMembersTable(this);
   late final $SplitSharesTable splitShares = $SplitSharesTable(this);
   late final $SettlementsTable settlements = $SettlementsTable(this);
@@ -3449,9 +3621,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     groups,
+    people,
     splits,
     transactions,
-    people,
     groupMembers,
     splitShares,
     settlements,
@@ -3775,1201 +3947,6 @@ typedef $$GroupsTableProcessedTableManager =
       Group,
       PrefetchHooks Function({bool splitsRefs, bool groupMembersRefs})
     >;
-typedef $$SplitsTableCreateCompanionBuilder =
-    SplitsCompanion Function({
-      Value<int> id,
-      Value<int?> groupId,
-      required SplitMethod method,
-      required int totalPaise,
-      required int mySharePaise,
-      required DateTime createdAt,
-    });
-typedef $$SplitsTableUpdateCompanionBuilder =
-    SplitsCompanion Function({
-      Value<int> id,
-      Value<int?> groupId,
-      Value<SplitMethod> method,
-      Value<int> totalPaise,
-      Value<int> mySharePaise,
-      Value<DateTime> createdAt,
-    });
-
-final class $$SplitsTableReferences
-    extends BaseReferences<_$AppDatabase, $SplitsTable, Split> {
-  $$SplitsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $GroupsTable _groupIdTable(_$AppDatabase db) => db.groups.createAlias(
-    $_aliasNameGenerator(db.splits.groupId, db.groups.id),
-  );
-
-  $$GroupsTableProcessedTableManager? get groupId {
-    final $_column = $_itemColumn<int>('group_id');
-    if ($_column == null) return null;
-    final manager = $$GroupsTableTableManager(
-      $_db,
-      $_db.groups,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static MultiTypedResultKey<$TransactionsTable, List<Txn>>
-  _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.transactions,
-    aliasName: $_aliasNameGenerator(db.splits.id, db.transactions.splitId),
-  );
-
-  $$TransactionsTableProcessedTableManager get transactionsRefs {
-    final manager = $$TransactionsTableTableManager(
-      $_db,
-      $_db.transactions,
-    ).filter((f) => f.splitId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$SplitSharesTable, List<SplitShare>>
-  _splitSharesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.splitShares,
-    aliasName: $_aliasNameGenerator(db.splits.id, db.splitShares.splitId),
-  );
-
-  $$SplitSharesTableProcessedTableManager get splitSharesRefs {
-    final manager = $$SplitSharesTableTableManager(
-      $_db,
-      $_db.splitShares,
-    ).filter((f) => f.splitId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_splitSharesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$SplitsTableFilterComposer
-    extends Composer<_$AppDatabase, $SplitsTable> {
-  $$SplitsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<SplitMethod, SplitMethod, String> get method =>
-      $composableBuilder(
-        column: $table.method,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<int> get totalPaise => $composableBuilder(
-    column: $table.totalPaise,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get mySharePaise => $composableBuilder(
-    column: $table.mySharePaise,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$GroupsTableFilterComposer get groupId {
-    final $$GroupsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.groupId,
-      referencedTable: $db.groups,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroupsTableFilterComposer(
-            $db: $db,
-            $table: $db.groups,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<bool> transactionsRefs(
-    Expression<bool> Function($$TransactionsTableFilterComposer f) f,
-  ) {
-    final $$TransactionsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactions,
-      getReferencedColumn: (t) => t.splitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableFilterComposer(
-            $db: $db,
-            $table: $db.transactions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> splitSharesRefs(
-    Expression<bool> Function($$SplitSharesTableFilterComposer f) f,
-  ) {
-    final $$SplitSharesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.splitShares,
-      getReferencedColumn: (t) => t.splitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SplitSharesTableFilterComposer(
-            $db: $db,
-            $table: $db.splitShares,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$SplitsTableOrderingComposer
-    extends Composer<_$AppDatabase, $SplitsTable> {
-  $$SplitsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get method => $composableBuilder(
-    column: $table.method,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get totalPaise => $composableBuilder(
-    column: $table.totalPaise,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get mySharePaise => $composableBuilder(
-    column: $table.mySharePaise,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$GroupsTableOrderingComposer get groupId {
-    final $$GroupsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.groupId,
-      referencedTable: $db.groups,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroupsTableOrderingComposer(
-            $db: $db,
-            $table: $db.groups,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$SplitsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SplitsTable> {
-  $$SplitsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<SplitMethod, String> get method =>
-      $composableBuilder(column: $table.method, builder: (column) => column);
-
-  GeneratedColumn<int> get totalPaise => $composableBuilder(
-    column: $table.totalPaise,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get mySharePaise => $composableBuilder(
-    column: $table.mySharePaise,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  $$GroupsTableAnnotationComposer get groupId {
-    final $$GroupsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.groupId,
-      referencedTable: $db.groups,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$GroupsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.groups,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<T> transactionsRefs<T extends Object>(
-    Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
-  ) {
-    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactions,
-      getReferencedColumn: (t) => t.splitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.transactions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> splitSharesRefs<T extends Object>(
-    Expression<T> Function($$SplitSharesTableAnnotationComposer a) f,
-  ) {
-    final $$SplitSharesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.splitShares,
-      getReferencedColumn: (t) => t.splitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SplitSharesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.splitShares,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$SplitsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $SplitsTable,
-          Split,
-          $$SplitsTableFilterComposer,
-          $$SplitsTableOrderingComposer,
-          $$SplitsTableAnnotationComposer,
-          $$SplitsTableCreateCompanionBuilder,
-          $$SplitsTableUpdateCompanionBuilder,
-          (Split, $$SplitsTableReferences),
-          Split,
-          PrefetchHooks Function({
-            bool groupId,
-            bool transactionsRefs,
-            bool splitSharesRefs,
-          })
-        > {
-  $$SplitsTableTableManager(_$AppDatabase db, $SplitsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer:
-              () => $$SplitsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$SplitsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$SplitsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int?> groupId = const Value.absent(),
-                Value<SplitMethod> method = const Value.absent(),
-                Value<int> totalPaise = const Value.absent(),
-                Value<int> mySharePaise = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-              }) => SplitsCompanion(
-                id: id,
-                groupId: groupId,
-                method: method,
-                totalPaise: totalPaise,
-                mySharePaise: mySharePaise,
-                createdAt: createdAt,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int?> groupId = const Value.absent(),
-                required SplitMethod method,
-                required int totalPaise,
-                required int mySharePaise,
-                required DateTime createdAt,
-              }) => SplitsCompanion.insert(
-                id: id,
-                groupId: groupId,
-                method: method,
-                totalPaise: totalPaise,
-                mySharePaise: mySharePaise,
-                createdAt: createdAt,
-              ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable(table),
-                          $$SplitsTableReferences(db, table, e),
-                        ),
-                      )
-                      .toList(),
-          prefetchHooksCallback: ({
-            groupId = false,
-            transactionsRefs = false,
-            splitSharesRefs = false,
-          }) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (transactionsRefs) db.transactions,
-                if (splitSharesRefs) db.splitShares,
-              ],
-              addJoins: <
-                T extends TableManagerState<
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic
-                >
-              >(state) {
-                if (groupId) {
-                  state =
-                      state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.groupId,
-                            referencedTable: $$SplitsTableReferences
-                                ._groupIdTable(db),
-                            referencedColumn:
-                                $$SplitsTableReferences._groupIdTable(db).id,
-                          )
-                          as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (transactionsRefs)
-                    await $_getPrefetchedData<Split, $SplitsTable, Txn>(
-                      currentTable: table,
-                      referencedTable: $$SplitsTableReferences
-                          ._transactionsRefsTable(db),
-                      managerFromTypedResult:
-                          (p0) =>
-                              $$SplitsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).transactionsRefs,
-                      referencedItemsForCurrentItem:
-                          (item, referencedItems) => referencedItems.where(
-                            (e) => e.splitId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                  if (splitSharesRefs)
-                    await $_getPrefetchedData<Split, $SplitsTable, SplitShare>(
-                      currentTable: table,
-                      referencedTable: $$SplitsTableReferences
-                          ._splitSharesRefsTable(db),
-                      managerFromTypedResult:
-                          (p0) =>
-                              $$SplitsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).splitSharesRefs,
-                      referencedItemsForCurrentItem:
-                          (item, referencedItems) => referencedItems.where(
-                            (e) => e.splitId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$SplitsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $SplitsTable,
-      Split,
-      $$SplitsTableFilterComposer,
-      $$SplitsTableOrderingComposer,
-      $$SplitsTableAnnotationComposer,
-      $$SplitsTableCreateCompanionBuilder,
-      $$SplitsTableUpdateCompanionBuilder,
-      (Split, $$SplitsTableReferences),
-      Split,
-      PrefetchHooks Function({
-        bool groupId,
-        bool transactionsRefs,
-        bool splitSharesRefs,
-      })
-    >;
-typedef $$TransactionsTableCreateCompanionBuilder =
-    TransactionsCompanion Function({
-      Value<int> id,
-      required int amountPaise,
-      required TxnDirection direction,
-      required String payee,
-      Value<String> category,
-      Value<String?> bank,
-      Value<String?> accountMask,
-      Value<String?> counterpartyMask,
-      Value<String?> vpa,
-      Value<String?> refNo,
-      required TxnSource source,
-      Value<String?> smsSender,
-      Value<String?> rawSms,
-      Value<String?> smsHash,
-      Value<TxnExclusion> exclusion,
-      required DateTime occurredAt,
-      Value<int?> splitId,
-      Value<SplitState> splitState,
-    });
-typedef $$TransactionsTableUpdateCompanionBuilder =
-    TransactionsCompanion Function({
-      Value<int> id,
-      Value<int> amountPaise,
-      Value<TxnDirection> direction,
-      Value<String> payee,
-      Value<String> category,
-      Value<String?> bank,
-      Value<String?> accountMask,
-      Value<String?> counterpartyMask,
-      Value<String?> vpa,
-      Value<String?> refNo,
-      Value<TxnSource> source,
-      Value<String?> smsSender,
-      Value<String?> rawSms,
-      Value<String?> smsHash,
-      Value<TxnExclusion> exclusion,
-      Value<DateTime> occurredAt,
-      Value<int?> splitId,
-      Value<SplitState> splitState,
-    });
-
-final class $$TransactionsTableReferences
-    extends BaseReferences<_$AppDatabase, $TransactionsTable, Txn> {
-  $$TransactionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $SplitsTable _splitIdTable(_$AppDatabase db) => db.splits.createAlias(
-    $_aliasNameGenerator(db.transactions.splitId, db.splits.id),
-  );
-
-  $$SplitsTableProcessedTableManager? get splitId {
-    final $_column = $_itemColumn<int>('split_id');
-    if ($_column == null) return null;
-    final manager = $$SplitsTableTableManager(
-      $_db,
-      $_db.splits,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_splitIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static MultiTypedResultKey<$SettlementsTable, List<Settlement>>
-  _settlementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.settlements,
-    aliasName: $_aliasNameGenerator(
-      db.transactions.id,
-      db.settlements.matchedTxnId,
-    ),
-  );
-
-  $$SettlementsTableProcessedTableManager get settlementsRefs {
-    final manager = $$SettlementsTableTableManager(
-      $_db,
-      $_db.settlements,
-    ).filter((f) => f.matchedTxnId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_settlementsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$TransactionsTableFilterComposer
-    extends Composer<_$AppDatabase, $TransactionsTable> {
-  $$TransactionsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get amountPaise => $composableBuilder(
-    column: $table.amountPaise,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<TxnDirection, TxnDirection, String>
-  get direction => $composableBuilder(
-    column: $table.direction,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnFilters<String> get payee => $composableBuilder(
-    column: $table.payee,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get bank => $composableBuilder(
-    column: $table.bank,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get accountMask => $composableBuilder(
-    column: $table.accountMask,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get counterpartyMask => $composableBuilder(
-    column: $table.counterpartyMask,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get vpa => $composableBuilder(
-    column: $table.vpa,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get refNo => $composableBuilder(
-    column: $table.refNo,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<TxnSource, TxnSource, String> get source =>
-      $composableBuilder(
-        column: $table.source,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnFilters<String> get smsSender => $composableBuilder(
-    column: $table.smsSender,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get rawSms => $composableBuilder(
-    column: $table.rawSms,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get smsHash => $composableBuilder(
-    column: $table.smsHash,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<TxnExclusion, TxnExclusion, String>
-  get exclusion => $composableBuilder(
-    column: $table.exclusion,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<SplitState, SplitState, String>
-  get splitState => $composableBuilder(
-    column: $table.splitState,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  $$SplitsTableFilterComposer get splitId {
-    final $$SplitsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.splitId,
-      referencedTable: $db.splits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SplitsTableFilterComposer(
-            $db: $db,
-            $table: $db.splits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<bool> settlementsRefs(
-    Expression<bool> Function($$SettlementsTableFilterComposer f) f,
-  ) {
-    final $$SettlementsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.settlements,
-      getReferencedColumn: (t) => t.matchedTxnId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SettlementsTableFilterComposer(
-            $db: $db,
-            $table: $db.settlements,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$TransactionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $TransactionsTable> {
-  $$TransactionsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get amountPaise => $composableBuilder(
-    column: $table.amountPaise,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get direction => $composableBuilder(
-    column: $table.direction,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get payee => $composableBuilder(
-    column: $table.payee,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get bank => $composableBuilder(
-    column: $table.bank,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get accountMask => $composableBuilder(
-    column: $table.accountMask,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get counterpartyMask => $composableBuilder(
-    column: $table.counterpartyMask,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get vpa => $composableBuilder(
-    column: $table.vpa,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get refNo => $composableBuilder(
-    column: $table.refNo,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get source => $composableBuilder(
-    column: $table.source,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get smsSender => $composableBuilder(
-    column: $table.smsSender,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get rawSms => $composableBuilder(
-    column: $table.rawSms,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get smsHash => $composableBuilder(
-    column: $table.smsHash,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get exclusion => $composableBuilder(
-    column: $table.exclusion,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get splitState => $composableBuilder(
-    column: $table.splitState,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$SplitsTableOrderingComposer get splitId {
-    final $$SplitsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.splitId,
-      referencedTable: $db.splits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SplitsTableOrderingComposer(
-            $db: $db,
-            $table: $db.splits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$TransactionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $TransactionsTable> {
-  $$TransactionsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<int> get amountPaise => $composableBuilder(
-    column: $table.amountPaise,
-    builder: (column) => column,
-  );
-
-  GeneratedColumnWithTypeConverter<TxnDirection, String> get direction =>
-      $composableBuilder(column: $table.direction, builder: (column) => column);
-
-  GeneratedColumn<String> get payee =>
-      $composableBuilder(column: $table.payee, builder: (column) => column);
-
-  GeneratedColumn<String> get category =>
-      $composableBuilder(column: $table.category, builder: (column) => column);
-
-  GeneratedColumn<String> get bank =>
-      $composableBuilder(column: $table.bank, builder: (column) => column);
-
-  GeneratedColumn<String> get accountMask => $composableBuilder(
-    column: $table.accountMask,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get counterpartyMask => $composableBuilder(
-    column: $table.counterpartyMask,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get vpa =>
-      $composableBuilder(column: $table.vpa, builder: (column) => column);
-
-  GeneratedColumn<String> get refNo =>
-      $composableBuilder(column: $table.refNo, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<TxnSource, String> get source =>
-      $composableBuilder(column: $table.source, builder: (column) => column);
-
-  GeneratedColumn<String> get smsSender =>
-      $composableBuilder(column: $table.smsSender, builder: (column) => column);
-
-  GeneratedColumn<String> get rawSms =>
-      $composableBuilder(column: $table.rawSms, builder: (column) => column);
-
-  GeneratedColumn<String> get smsHash =>
-      $composableBuilder(column: $table.smsHash, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<TxnExclusion, String> get exclusion =>
-      $composableBuilder(column: $table.exclusion, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
-    column: $table.occurredAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumnWithTypeConverter<SplitState, String> get splitState =>
-      $composableBuilder(
-        column: $table.splitState,
-        builder: (column) => column,
-      );
-
-  $$SplitsTableAnnotationComposer get splitId {
-    final $$SplitsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.splitId,
-      referencedTable: $db.splits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SplitsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.splits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<T> settlementsRefs<T extends Object>(
-    Expression<T> Function($$SettlementsTableAnnotationComposer a) f,
-  ) {
-    final $$SettlementsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.settlements,
-      getReferencedColumn: (t) => t.matchedTxnId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SettlementsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.settlements,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$TransactionsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $TransactionsTable,
-          Txn,
-          $$TransactionsTableFilterComposer,
-          $$TransactionsTableOrderingComposer,
-          $$TransactionsTableAnnotationComposer,
-          $$TransactionsTableCreateCompanionBuilder,
-          $$TransactionsTableUpdateCompanionBuilder,
-          (Txn, $$TransactionsTableReferences),
-          Txn,
-          PrefetchHooks Function({bool splitId, bool settlementsRefs})
-        > {
-  $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer:
-              () => $$TransactionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$TransactionsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () =>
-                  $$TransactionsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int> amountPaise = const Value.absent(),
-                Value<TxnDirection> direction = const Value.absent(),
-                Value<String> payee = const Value.absent(),
-                Value<String> category = const Value.absent(),
-                Value<String?> bank = const Value.absent(),
-                Value<String?> accountMask = const Value.absent(),
-                Value<String?> counterpartyMask = const Value.absent(),
-                Value<String?> vpa = const Value.absent(),
-                Value<String?> refNo = const Value.absent(),
-                Value<TxnSource> source = const Value.absent(),
-                Value<String?> smsSender = const Value.absent(),
-                Value<String?> rawSms = const Value.absent(),
-                Value<String?> smsHash = const Value.absent(),
-                Value<TxnExclusion> exclusion = const Value.absent(),
-                Value<DateTime> occurredAt = const Value.absent(),
-                Value<int?> splitId = const Value.absent(),
-                Value<SplitState> splitState = const Value.absent(),
-              }) => TransactionsCompanion(
-                id: id,
-                amountPaise: amountPaise,
-                direction: direction,
-                payee: payee,
-                category: category,
-                bank: bank,
-                accountMask: accountMask,
-                counterpartyMask: counterpartyMask,
-                vpa: vpa,
-                refNo: refNo,
-                source: source,
-                smsSender: smsSender,
-                rawSms: rawSms,
-                smsHash: smsHash,
-                exclusion: exclusion,
-                occurredAt: occurredAt,
-                splitId: splitId,
-                splitState: splitState,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required int amountPaise,
-                required TxnDirection direction,
-                required String payee,
-                Value<String> category = const Value.absent(),
-                Value<String?> bank = const Value.absent(),
-                Value<String?> accountMask = const Value.absent(),
-                Value<String?> counterpartyMask = const Value.absent(),
-                Value<String?> vpa = const Value.absent(),
-                Value<String?> refNo = const Value.absent(),
-                required TxnSource source,
-                Value<String?> smsSender = const Value.absent(),
-                Value<String?> rawSms = const Value.absent(),
-                Value<String?> smsHash = const Value.absent(),
-                Value<TxnExclusion> exclusion = const Value.absent(),
-                required DateTime occurredAt,
-                Value<int?> splitId = const Value.absent(),
-                Value<SplitState> splitState = const Value.absent(),
-              }) => TransactionsCompanion.insert(
-                id: id,
-                amountPaise: amountPaise,
-                direction: direction,
-                payee: payee,
-                category: category,
-                bank: bank,
-                accountMask: accountMask,
-                counterpartyMask: counterpartyMask,
-                vpa: vpa,
-                refNo: refNo,
-                source: source,
-                smsSender: smsSender,
-                rawSms: rawSms,
-                smsHash: smsHash,
-                exclusion: exclusion,
-                occurredAt: occurredAt,
-                splitId: splitId,
-                splitState: splitState,
-              ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable(table),
-                          $$TransactionsTableReferences(db, table, e),
-                        ),
-                      )
-                      .toList(),
-          prefetchHooksCallback: ({splitId = false, settlementsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (settlementsRefs) db.settlements],
-              addJoins: <
-                T extends TableManagerState<
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic,
-                  dynamic
-                >
-              >(state) {
-                if (splitId) {
-                  state =
-                      state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.splitId,
-                            referencedTable: $$TransactionsTableReferences
-                                ._splitIdTable(db),
-                            referencedColumn:
-                                $$TransactionsTableReferences
-                                    ._splitIdTable(db)
-                                    .id,
-                          )
-                          as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (settlementsRefs)
-                    await $_getPrefetchedData<
-                      Txn,
-                      $TransactionsTable,
-                      Settlement
-                    >(
-                      currentTable: table,
-                      referencedTable: $$TransactionsTableReferences
-                          ._settlementsRefsTable(db),
-                      managerFromTypedResult:
-                          (p0) =>
-                              $$TransactionsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).settlementsRefs,
-                      referencedItemsForCurrentItem:
-                          (item, referencedItems) => referencedItems.where(
-                            (e) => e.matchedTxnId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$TransactionsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $TransactionsTable,
-      Txn,
-      $$TransactionsTableFilterComposer,
-      $$TransactionsTableOrderingComposer,
-      $$TransactionsTableAnnotationComposer,
-      $$TransactionsTableCreateCompanionBuilder,
-      $$TransactionsTableUpdateCompanionBuilder,
-      (Txn, $$TransactionsTableReferences),
-      Txn,
-      PrefetchHooks Function({bool splitId, bool settlementsRefs})
-    >;
 typedef $$PeopleTableCreateCompanionBuilder =
     PeopleCompanion Function({
       Value<int> id,
@@ -4990,6 +3967,25 @@ typedef $$PeopleTableUpdateCompanionBuilder =
 final class $$PeopleTableReferences
     extends BaseReferences<_$AppDatabase, $PeopleTable, PeopleData> {
   $$PeopleTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SplitsTable, List<Split>> _splitsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.splits,
+    aliasName: $_aliasNameGenerator(db.people.id, db.splits.payerPersonId),
+  );
+
+  $$SplitsTableProcessedTableManager get splitsRefs {
+    final manager = $$SplitsTableTableManager(
+      $_db,
+      $_db.splits,
+    ).filter((f) => f.payerPersonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_splitsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$GroupMembersTable, List<GroupMember>>
   _groupMembersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -5097,6 +4093,31 @@ class $$PeopleTableFilterComposer
     column: $table.phone,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> splitsRefs(
+    Expression<bool> Function($$SplitsTableFilterComposer f) f,
+  ) {
+    final $$SplitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.splits,
+      getReferencedColumn: (t) => t.payerPersonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitsTableFilterComposer(
+            $db: $db,
+            $table: $db.splits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> groupMembersRefs(
     Expression<bool> Function($$GroupMembersTableFilterComposer f) f,
@@ -5258,6 +4279,31 @@ class $$PeopleTableAnnotationComposer
   GeneratedColumn<String> get phone =>
       $composableBuilder(column: $table.phone, builder: (column) => column);
 
+  Expression<T> splitsRefs<T extends Object>(
+    Expression<T> Function($$SplitsTableAnnotationComposer a) f,
+  ) {
+    final $$SplitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.splits,
+      getReferencedColumn: (t) => t.payerPersonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.splits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> groupMembersRefs<T extends Object>(
     Expression<T> Function($$GroupMembersTableAnnotationComposer a) f,
   ) {
@@ -5373,6 +4419,7 @@ class $$PeopleTableTableManager
           (PeopleData, $$PeopleTableReferences),
           PeopleData,
           PrefetchHooks Function({
+            bool splitsRefs,
             bool groupMembersRefs,
             bool splitSharesRefs,
             bool settlementsRefs,
@@ -5429,6 +4476,7 @@ class $$PeopleTableTableManager
                       )
                       .toList(),
           prefetchHooksCallback: ({
+            splitsRefs = false,
             groupMembersRefs = false,
             splitSharesRefs = false,
             settlementsRefs = false,
@@ -5437,6 +4485,7 @@ class $$PeopleTableTableManager
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
+                if (splitsRefs) db.splits,
                 if (groupMembersRefs) db.groupMembers,
                 if (splitSharesRefs) db.splitShares,
                 if (settlementsRefs) db.settlements,
@@ -5445,6 +4494,21 @@ class $$PeopleTableTableManager
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
+                  if (splitsRefs)
+                    await $_getPrefetchedData<PeopleData, $PeopleTable, Split>(
+                      currentTable: table,
+                      referencedTable: $$PeopleTableReferences._splitsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$PeopleTableReferences(db, table, p0).splitsRefs,
+                      referencedItemsForCurrentItem:
+                          (item, referencedItems) => referencedItems.where(
+                            (e) => e.payerPersonId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
                   if (groupMembersRefs)
                     await $_getPrefetchedData<
                       PeopleData,
@@ -5554,11 +4618,1356 @@ typedef $$PeopleTableProcessedTableManager =
       (PeopleData, $$PeopleTableReferences),
       PeopleData,
       PrefetchHooks Function({
+        bool splitsRefs,
         bool groupMembersRefs,
         bool splitSharesRefs,
         bool settlementsRefs,
         bool remindersRefs,
       })
+    >;
+typedef $$SplitsTableCreateCompanionBuilder =
+    SplitsCompanion Function({
+      Value<int> id,
+      Value<int?> groupId,
+      Value<int?> payerPersonId,
+      Value<String> title,
+      required SplitMethod method,
+      required int totalPaise,
+      required int mySharePaise,
+      required DateTime createdAt,
+    });
+typedef $$SplitsTableUpdateCompanionBuilder =
+    SplitsCompanion Function({
+      Value<int> id,
+      Value<int?> groupId,
+      Value<int?> payerPersonId,
+      Value<String> title,
+      Value<SplitMethod> method,
+      Value<int> totalPaise,
+      Value<int> mySharePaise,
+      Value<DateTime> createdAt,
+    });
+
+final class $$SplitsTableReferences
+    extends BaseReferences<_$AppDatabase, $SplitsTable, Split> {
+  $$SplitsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $GroupsTable _groupIdTable(_$AppDatabase db) => db.groups.createAlias(
+    $_aliasNameGenerator(db.splits.groupId, db.groups.id),
+  );
+
+  $$GroupsTableProcessedTableManager? get groupId {
+    final $_column = $_itemColumn<int>('group_id');
+    if ($_column == null) return null;
+    final manager = $$GroupsTableTableManager(
+      $_db,
+      $_db.groups,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PeopleTable _payerPersonIdTable(_$AppDatabase db) => db.people
+      .createAlias($_aliasNameGenerator(db.splits.payerPersonId, db.people.id));
+
+  $$PeopleTableProcessedTableManager? get payerPersonId {
+    final $_column = $_itemColumn<int>('payer_person_id');
+    if ($_column == null) return null;
+    final manager = $$PeopleTableTableManager(
+      $_db,
+      $_db.people,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_payerPersonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TransactionsTable, List<Txn>>
+  _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transactions,
+    aliasName: $_aliasNameGenerator(db.splits.id, db.transactions.splitId),
+  );
+
+  $$TransactionsTableProcessedTableManager get transactionsRefs {
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.splitId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SplitSharesTable, List<SplitShare>>
+  _splitSharesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.splitShares,
+    aliasName: $_aliasNameGenerator(db.splits.id, db.splitShares.splitId),
+  );
+
+  $$SplitSharesTableProcessedTableManager get splitSharesRefs {
+    final manager = $$SplitSharesTableTableManager(
+      $_db,
+      $_db.splitShares,
+    ).filter((f) => f.splitId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_splitSharesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SplitsTableFilterComposer
+    extends Composer<_$AppDatabase, $SplitsTable> {
+  $$SplitsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SplitMethod, SplitMethod, String> get method =>
+      $composableBuilder(
+        column: $table.method,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get totalPaise => $composableBuilder(
+    column: $table.totalPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mySharePaise => $composableBuilder(
+    column: $table.mySharePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GroupsTableFilterComposer get groupId {
+    final $$GroupsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableFilterComposer(
+            $db: $db,
+            $table: $db.groups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableFilterComposer get payerPersonId {
+    final $$PeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payerPersonId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> transactionsRefs(
+    Expression<bool> Function($$TransactionsTableFilterComposer f) f,
+  ) {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.splitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> splitSharesRefs(
+    Expression<bool> Function($$SplitSharesTableFilterComposer f) f,
+  ) {
+    final $$SplitSharesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.splitShares,
+      getReferencedColumn: (t) => t.splitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitSharesTableFilterComposer(
+            $db: $db,
+            $table: $db.splitShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SplitsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SplitsTable> {
+  $$SplitsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalPaise => $composableBuilder(
+    column: $table.totalPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mySharePaise => $composableBuilder(
+    column: $table.mySharePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GroupsTableOrderingComposer get groupId {
+    final $$GroupsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableOrderingComposer(
+            $db: $db,
+            $table: $db.groups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableOrderingComposer get payerPersonId {
+    final $$PeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payerPersonId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SplitsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SplitsTable> {
+  $$SplitsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SplitMethod, String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
+  GeneratedColumn<int> get totalPaise => $composableBuilder(
+    column: $table.totalPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get mySharePaise => $composableBuilder(
+    column: $table.mySharePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$GroupsTableAnnotationComposer get groupId {
+    final $$GroupsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.groups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroupsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableAnnotationComposer get payerPersonId {
+    final $$PeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payerPersonId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> transactionsRefs<T extends Object>(
+    Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.splitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> splitSharesRefs<T extends Object>(
+    Expression<T> Function($$SplitSharesTableAnnotationComposer a) f,
+  ) {
+    final $$SplitSharesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.splitShares,
+      getReferencedColumn: (t) => t.splitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitSharesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.splitShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SplitsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SplitsTable,
+          Split,
+          $$SplitsTableFilterComposer,
+          $$SplitsTableOrderingComposer,
+          $$SplitsTableAnnotationComposer,
+          $$SplitsTableCreateCompanionBuilder,
+          $$SplitsTableUpdateCompanionBuilder,
+          (Split, $$SplitsTableReferences),
+          Split,
+          PrefetchHooks Function({
+            bool groupId,
+            bool payerPersonId,
+            bool transactionsRefs,
+            bool splitSharesRefs,
+          })
+        > {
+  $$SplitsTableTableManager(_$AppDatabase db, $SplitsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$SplitsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$SplitsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$SplitsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
+                Value<int?> payerPersonId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<SplitMethod> method = const Value.absent(),
+                Value<int> totalPaise = const Value.absent(),
+                Value<int> mySharePaise = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SplitsCompanion(
+                id: id,
+                groupId: groupId,
+                payerPersonId: payerPersonId,
+                title: title,
+                method: method,
+                totalPaise: totalPaise,
+                mySharePaise: mySharePaise,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> groupId = const Value.absent(),
+                Value<int?> payerPersonId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                required SplitMethod method,
+                required int totalPaise,
+                required int mySharePaise,
+                required DateTime createdAt,
+              }) => SplitsCompanion.insert(
+                id: id,
+                groupId: groupId,
+                payerPersonId: payerPersonId,
+                title: title,
+                method: method,
+                totalPaise: totalPaise,
+                mySharePaise: mySharePaise,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          $$SplitsTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({
+            groupId = false,
+            payerPersonId = false,
+            transactionsRefs = false,
+            splitSharesRefs = false,
+          }) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (transactionsRefs) db.transactions,
+                if (splitSharesRefs) db.splitShares,
+              ],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (groupId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groupId,
+                            referencedTable: $$SplitsTableReferences
+                                ._groupIdTable(db),
+                            referencedColumn:
+                                $$SplitsTableReferences._groupIdTable(db).id,
+                          )
+                          as T;
+                }
+                if (payerPersonId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.payerPersonId,
+                            referencedTable: $$SplitsTableReferences
+                                ._payerPersonIdTable(db),
+                            referencedColumn:
+                                $$SplitsTableReferences
+                                    ._payerPersonIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (transactionsRefs)
+                    await $_getPrefetchedData<Split, $SplitsTable, Txn>(
+                      currentTable: table,
+                      referencedTable: $$SplitsTableReferences
+                          ._transactionsRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$SplitsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionsRefs,
+                      referencedItemsForCurrentItem:
+                          (item, referencedItems) => referencedItems.where(
+                            (e) => e.splitId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                  if (splitSharesRefs)
+                    await $_getPrefetchedData<Split, $SplitsTable, SplitShare>(
+                      currentTable: table,
+                      referencedTable: $$SplitsTableReferences
+                          ._splitSharesRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$SplitsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).splitSharesRefs,
+                      referencedItemsForCurrentItem:
+                          (item, referencedItems) => referencedItems.where(
+                            (e) => e.splitId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SplitsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SplitsTable,
+      Split,
+      $$SplitsTableFilterComposer,
+      $$SplitsTableOrderingComposer,
+      $$SplitsTableAnnotationComposer,
+      $$SplitsTableCreateCompanionBuilder,
+      $$SplitsTableUpdateCompanionBuilder,
+      (Split, $$SplitsTableReferences),
+      Split,
+      PrefetchHooks Function({
+        bool groupId,
+        bool payerPersonId,
+        bool transactionsRefs,
+        bool splitSharesRefs,
+      })
+    >;
+typedef $$TransactionsTableCreateCompanionBuilder =
+    TransactionsCompanion Function({
+      Value<int> id,
+      required int amountPaise,
+      required TxnDirection direction,
+      required String payee,
+      Value<String> category,
+      Value<String?> bank,
+      Value<String?> accountMask,
+      Value<String?> counterpartyMask,
+      Value<String?> vpa,
+      Value<String?> refNo,
+      required TxnSource source,
+      Value<String?> smsSender,
+      Value<String?> rawSms,
+      Value<String?> smsHash,
+      Value<TxnExclusion> exclusion,
+      required DateTime occurredAt,
+      Value<int?> splitId,
+      Value<SplitState> splitState,
+      Value<int?> mySharePaise,
+    });
+typedef $$TransactionsTableUpdateCompanionBuilder =
+    TransactionsCompanion Function({
+      Value<int> id,
+      Value<int> amountPaise,
+      Value<TxnDirection> direction,
+      Value<String> payee,
+      Value<String> category,
+      Value<String?> bank,
+      Value<String?> accountMask,
+      Value<String?> counterpartyMask,
+      Value<String?> vpa,
+      Value<String?> refNo,
+      Value<TxnSource> source,
+      Value<String?> smsSender,
+      Value<String?> rawSms,
+      Value<String?> smsHash,
+      Value<TxnExclusion> exclusion,
+      Value<DateTime> occurredAt,
+      Value<int?> splitId,
+      Value<SplitState> splitState,
+      Value<int?> mySharePaise,
+    });
+
+final class $$TransactionsTableReferences
+    extends BaseReferences<_$AppDatabase, $TransactionsTable, Txn> {
+  $$TransactionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SplitsTable _splitIdTable(_$AppDatabase db) => db.splits.createAlias(
+    $_aliasNameGenerator(db.transactions.splitId, db.splits.id),
+  );
+
+  $$SplitsTableProcessedTableManager? get splitId {
+    final $_column = $_itemColumn<int>('split_id');
+    if ($_column == null) return null;
+    final manager = $$SplitsTableTableManager(
+      $_db,
+      $_db.splits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_splitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$SettlementsTable, List<Settlement>>
+  _settlementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.settlements,
+    aliasName: $_aliasNameGenerator(
+      db.transactions.id,
+      db.settlements.matchedTxnId,
+    ),
+  );
+
+  $$SettlementsTableProcessedTableManager get settlementsRefs {
+    final manager = $$SettlementsTableTableManager(
+      $_db,
+      $_db.settlements,
+    ).filter((f) => f.matchedTxnId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_settlementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$TransactionsTableFilterComposer
+    extends Composer<_$AppDatabase, $TransactionsTable> {
+  $$TransactionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TxnDirection, TxnDirection, String>
+  get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountMask => $composableBuilder(
+    column: $table.accountMask,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get counterpartyMask => $composableBuilder(
+    column: $table.counterpartyMask,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vpa => $composableBuilder(
+    column: $table.vpa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get refNo => $composableBuilder(
+    column: $table.refNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TxnSource, TxnSource, String> get source =>
+      $composableBuilder(
+        column: $table.source,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rawSms => $composableBuilder(
+    column: $table.rawSms,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get smsHash => $composableBuilder(
+    column: $table.smsHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TxnExclusion, TxnExclusion, String>
+  get exclusion => $composableBuilder(
+    column: $table.exclusion,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SplitState, SplitState, String>
+  get splitState => $composableBuilder(
+    column: $table.splitState,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get mySharePaise => $composableBuilder(
+    column: $table.mySharePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SplitsTableFilterComposer get splitId {
+    final $$SplitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.splitId,
+      referencedTable: $db.splits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitsTableFilterComposer(
+            $db: $db,
+            $table: $db.splits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> settlementsRefs(
+    Expression<bool> Function($$SettlementsTableFilterComposer f) f,
+  ) {
+    final $$SettlementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.matchedTxnId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableFilterComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TransactionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TransactionsTable> {
+  $$TransactionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountMask => $composableBuilder(
+    column: $table.accountMask,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get counterpartyMask => $composableBuilder(
+    column: $table.counterpartyMask,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vpa => $composableBuilder(
+    column: $table.vpa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get refNo => $composableBuilder(
+    column: $table.refNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rawSms => $composableBuilder(
+    column: $table.rawSms,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get smsHash => $composableBuilder(
+    column: $table.smsHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exclusion => $composableBuilder(
+    column: $table.exclusion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get splitState => $composableBuilder(
+    column: $table.splitState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mySharePaise => $composableBuilder(
+    column: $table.mySharePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SplitsTableOrderingComposer get splitId {
+    final $$SplitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.splitId,
+      referencedTable: $db.splits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.splits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransactionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TransactionsTable> {
+  $$TransactionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<TxnDirection, String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get payee =>
+      $composableBuilder(column: $table.payee, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get accountMask => $composableBuilder(
+    column: $table.accountMask,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get counterpartyMask => $composableBuilder(
+    column: $table.counterpartyMask,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get vpa =>
+      $composableBuilder(column: $table.vpa, builder: (column) => column);
+
+  GeneratedColumn<String> get refNo =>
+      $composableBuilder(column: $table.refNo, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TxnSource, String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get smsSender =>
+      $composableBuilder(column: $table.smsSender, builder: (column) => column);
+
+  GeneratedColumn<String> get rawSms =>
+      $composableBuilder(column: $table.rawSms, builder: (column) => column);
+
+  GeneratedColumn<String> get smsHash =>
+      $composableBuilder(column: $table.smsHash, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TxnExclusion, String> get exclusion =>
+      $composableBuilder(column: $table.exclusion, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<SplitState, String> get splitState =>
+      $composableBuilder(
+        column: $table.splitState,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<int> get mySharePaise => $composableBuilder(
+    column: $table.mySharePaise,
+    builder: (column) => column,
+  );
+
+  $$SplitsTableAnnotationComposer get splitId {
+    final $$SplitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.splitId,
+      referencedTable: $db.splits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SplitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.splits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> settlementsRefs<T extends Object>(
+    Expression<T> Function($$SettlementsTableAnnotationComposer a) f,
+  ) {
+    final $$SettlementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.settlements,
+      getReferencedColumn: (t) => t.matchedTxnId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettlementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.settlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TransactionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TransactionsTable,
+          Txn,
+          $$TransactionsTableFilterComposer,
+          $$TransactionsTableOrderingComposer,
+          $$TransactionsTableAnnotationComposer,
+          $$TransactionsTableCreateCompanionBuilder,
+          $$TransactionsTableUpdateCompanionBuilder,
+          (Txn, $$TransactionsTableReferences),
+          Txn,
+          PrefetchHooks Function({bool splitId, bool settlementsRefs})
+        > {
+  $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$TransactionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$TransactionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () =>
+                  $$TransactionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> amountPaise = const Value.absent(),
+                Value<TxnDirection> direction = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String?> bank = const Value.absent(),
+                Value<String?> accountMask = const Value.absent(),
+                Value<String?> counterpartyMask = const Value.absent(),
+                Value<String?> vpa = const Value.absent(),
+                Value<String?> refNo = const Value.absent(),
+                Value<TxnSource> source = const Value.absent(),
+                Value<String?> smsSender = const Value.absent(),
+                Value<String?> rawSms = const Value.absent(),
+                Value<String?> smsHash = const Value.absent(),
+                Value<TxnExclusion> exclusion = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<int?> splitId = const Value.absent(),
+                Value<SplitState> splitState = const Value.absent(),
+                Value<int?> mySharePaise = const Value.absent(),
+              }) => TransactionsCompanion(
+                id: id,
+                amountPaise: amountPaise,
+                direction: direction,
+                payee: payee,
+                category: category,
+                bank: bank,
+                accountMask: accountMask,
+                counterpartyMask: counterpartyMask,
+                vpa: vpa,
+                refNo: refNo,
+                source: source,
+                smsSender: smsSender,
+                rawSms: rawSms,
+                smsHash: smsHash,
+                exclusion: exclusion,
+                occurredAt: occurredAt,
+                splitId: splitId,
+                splitState: splitState,
+                mySharePaise: mySharePaise,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int amountPaise,
+                required TxnDirection direction,
+                required String payee,
+                Value<String> category = const Value.absent(),
+                Value<String?> bank = const Value.absent(),
+                Value<String?> accountMask = const Value.absent(),
+                Value<String?> counterpartyMask = const Value.absent(),
+                Value<String?> vpa = const Value.absent(),
+                Value<String?> refNo = const Value.absent(),
+                required TxnSource source,
+                Value<String?> smsSender = const Value.absent(),
+                Value<String?> rawSms = const Value.absent(),
+                Value<String?> smsHash = const Value.absent(),
+                Value<TxnExclusion> exclusion = const Value.absent(),
+                required DateTime occurredAt,
+                Value<int?> splitId = const Value.absent(),
+                Value<SplitState> splitState = const Value.absent(),
+                Value<int?> mySharePaise = const Value.absent(),
+              }) => TransactionsCompanion.insert(
+                id: id,
+                amountPaise: amountPaise,
+                direction: direction,
+                payee: payee,
+                category: category,
+                bank: bank,
+                accountMask: accountMask,
+                counterpartyMask: counterpartyMask,
+                vpa: vpa,
+                refNo: refNo,
+                source: source,
+                smsSender: smsSender,
+                rawSms: rawSms,
+                smsHash: smsHash,
+                exclusion: exclusion,
+                occurredAt: occurredAt,
+                splitId: splitId,
+                splitState: splitState,
+                mySharePaise: mySharePaise,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          $$TransactionsTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({splitId = false, settlementsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (settlementsRefs) db.settlements],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (splitId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.splitId,
+                            referencedTable: $$TransactionsTableReferences
+                                ._splitIdTable(db),
+                            referencedColumn:
+                                $$TransactionsTableReferences
+                                    ._splitIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (settlementsRefs)
+                    await $_getPrefetchedData<
+                      Txn,
+                      $TransactionsTable,
+                      Settlement
+                    >(
+                      currentTable: table,
+                      referencedTable: $$TransactionsTableReferences
+                          ._settlementsRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$TransactionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).settlementsRefs,
+                      referencedItemsForCurrentItem:
+                          (item, referencedItems) => referencedItems.where(
+                            (e) => e.matchedTxnId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TransactionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TransactionsTable,
+      Txn,
+      $$TransactionsTableFilterComposer,
+      $$TransactionsTableOrderingComposer,
+      $$TransactionsTableAnnotationComposer,
+      $$TransactionsTableCreateCompanionBuilder,
+      $$TransactionsTableUpdateCompanionBuilder,
+      (Txn, $$TransactionsTableReferences),
+      Txn,
+      PrefetchHooks Function({bool splitId, bool settlementsRefs})
     >;
 typedef $$GroupMembersTableCreateCompanionBuilder =
     GroupMembersCompanion Function({
@@ -7160,12 +7569,12 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$GroupsTableTableManager get groups =>
       $$GroupsTableTableManager(_db, _db.groups);
+  $$PeopleTableTableManager get people =>
+      $$PeopleTableTableManager(_db, _db.people);
   $$SplitsTableTableManager get splits =>
       $$SplitsTableTableManager(_db, _db.splits);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
-  $$PeopleTableTableManager get people =>
-      $$PeopleTableTableManager(_db, _db.people);
   $$GroupMembersTableTableManager get groupMembers =>
       $$GroupMembersTableTableManager(_db, _db.groupMembers);
   $$SplitSharesTableTableManager get splitShares =>

@@ -13,11 +13,13 @@ import '../alerts/alerts_sheet.dart';
 import '../ledger/add_cash_sheet.dart';
 import '../ledger/txn_detail_sheet.dart';
 import '../payment_popup/live_payment_sheet.dart';
+import '../split/split_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.onOpenLedger});
+  const HomeScreen({super.key, required this.onOpenLedger, required this.onOpenPeople});
 
   final VoidCallback onOpenLedger;
+  final VoidCallback onOpenPeople;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,13 +29,16 @@ class HomeScreen extends ConsumerWidget {
     final month = ref.watch(monthLedgerProvider(DateTime(DateTime.now().year, DateTime.now().month))).value ?? const <Txn>[];
     final sync = ref.watch(smsSyncProvider);
     final perms = ref.watch(alertPermissionsProvider).value;
+    final hasPeople = (ref.watch(peopleProvider).value ?? const []).isNotEmpty;
+    final balances = ref.watch(balancesProvider).value ?? const <int, int>{};
+    void openSplit([Txn? txn]) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SplitScreen(txn: txn)));
 
     return today.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Couldn\'t load today: $e')),
       data: (s) {
         final headline2 = s.overBudget ? '${formatInr(-s.left)} over today.' : '${formatInr(s.left)} left for today.';
-        final monthSpent = month.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
+        final monthSpent = month.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.effectivePaise);
         final monthIn = month.where((x) => x.direction == TxnDirection.credit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
 
         return ListView(
@@ -53,19 +58,15 @@ class HomeScreen extends ConsumerWidget {
             _BudgetCard(
               summary: s,
               onEdit: () => showAlertsSheet(context),
-              onSplit: () {
-                final pick = s.splitSuggestion;
-                if (pick != null) {
-                  showLivePaymentSheet(context, pick);
-                } else {
-                  onOpenLedger();
-                }
-              },
+              onSplit: () => openSplit(s.splitSuggestion),
             ),
             if (s.splitSuggestion != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-                child: _SplitCard(txn: s.splitSuggestion!, onTap: () => showLivePaymentSheet(context, s.splitSuggestion!)),
+                child: _SplitCard(
+                  txn: s.splitSuggestion!,
+                  onTap: () => s.splitSuggestion!.splitState == SplitState.pending ? openSplit(s.splitSuggestion) : showLivePaymentSheet(context, s.splitSuggestion!),
+                ),
               ),
             if (perms != null && !perms.all && sync.access == SmsAccess.granted)
               Padding(
@@ -74,11 +75,17 @@ class HomeScreen extends ConsumerWidget {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-              child: Row(children: [
-                Expanded(child: _Tile(label: 'This month', amount: monthSpent, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenLedger)),
-                const SizedBox(width: Space.sm),
-                Expanded(child: _Tile(label: 'Money in', amount: monthIn, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenLedger)),
-              ]),
+              child: Row(children: hasPeople
+                  ? [
+                      Expanded(child: _Tile(label: 'Owed to you', amount: balances.values.where((v) => v > 0).fold(0, (a, v) => a + v), icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenPeople)),
+                      const SizedBox(width: Space.sm),
+                      Expanded(child: _Tile(label: 'You owe', amount: balances.values.where((v) => v < 0).fold(0, (a, v) => a - v), icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenPeople)),
+                    ]
+                  : [
+                      Expanded(child: _Tile(label: 'This month', amount: monthSpent, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenLedger)),
+                      const SizedBox(width: Space.sm),
+                      Expanded(child: _Tile(label: 'Money in', amount: monthIn, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenLedger)),
+                    ]),
             ),
             const SizedBox(height: Space.sm),
             _ActivitySheet(rows: s.rows, smsOff: sync.access == SmsAccess.notGranted, onViewAll: onOpenLedger),
@@ -415,10 +422,10 @@ class _ActivityRow extends StatelessWidget {
     final source = txn.source == TxnSource.manual ? 'Cash' : (txn.bank ?? 'Bank');
     final status = switch (txn.splitState) {
       SplitState.pending => 'ready to split',
-      SplitState.split => 'split',
-      _ => excluded ? 'not counted' : cat.label,
+      SplitState.split => 'your share of ${formatInr(txn.amountPaise)}',
+      _ => txn.exclusion == TxnExclusion.repayment ? 'repayment' : (excluded ? 'not counted' : cat.label),
     };
-    final amount = formatInr(isCredit ? txn.amountPaise : -txn.amountPaise, signed: true);
+    final amount = formatInr(isCredit ? txn.amountPaise : -txn.effectivePaise, signed: true);
 
     return Pressable(
       onTap: () => showTxnDetailSheet(context, txn),

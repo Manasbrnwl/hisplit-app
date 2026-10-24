@@ -24,6 +24,8 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      // Its own node, so a screen reader announces it as a separate button.
+      container: true,
       button: true,
       label: widget.semanticLabel,
       child: GestureDetector(

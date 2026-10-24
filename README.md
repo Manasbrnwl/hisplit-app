@@ -13,12 +13,17 @@ It combines two ideas that usually live in separate apps:
 
 …and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
 
-> Status: M2 done, verified on an Android 15 emulator. Home runs on the real ledger; payments pop up over other apps the moment their SMS lands; budget nudges fire even when the app is closed. Next: M3, splitting with friends and groups.
+> Status: M3 done, verified on an Android 15 emulator. Track spending from SMS, split bills with friends and groups, and see repayments settle themselves when the UPI credit lands. Next: M4, Gmail reminders.
 
 <p>
   <img src="docs/screenshots/home.png" width="240" alt="Home: real spend, over budget, a bill ready to split">
   <img src="docs/screenshots/live-popup.png" width="240" alt="Live popup over the home screen when a payment SMS lands">
   <img src="docs/screenshots/alerts.png" width="240" alt="Budget and alerts settings">
+</p>
+<p>
+  <img src="docs/screenshots/split.png" width="240" alt="Split screen: Goa Trip picked, ₹1,800 coming back">
+  <img src="docs/screenshots/sorted.png" width="240" alt="All sorted: who owes what, ₹1,800 counting up">
+  <img src="docs/screenshots/people.png" width="240" alt="People: balances, an auto-settled repayment, groups">
   <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises">
   <img src="docs/screenshots/ledger.png" width="240" alt="Ledger after import: real spend, not-counted card bill, categories">
 </p>
@@ -44,8 +49,8 @@ Design references:
 - [x] Live payment popup over other apps (Android overlay) and in-app; Split / Keep as mine / Dismiss
 - [x] Daily budget on real data; nudge on crossing it, note at 9:30 pm when under; user-set popup minimum
 - [x] Ledger with source SMS on every entry and category filters *(search later)*
-- [ ] Split engine: equal, amounts, shares, %
-- [ ] Settle up + incoming-SMS auto-reconcile
+- [x] Split engine: equal, amounts, shares, %, exact to the paisa; you paid or a friend paid
+- [x] Settle up, and incoming UPI credits auto-matched to whoever owes you (by UPI ID or unique name), with undo
 - [ ] Gmail reminders with UPI pay link
 - [x] Manual cash entries
 - [ ] Drive backup / restore, CSV export
@@ -80,12 +85,18 @@ lib/
     sms_channel.dart            Bridge to the Android receiver and inbox
     sample_sms.dart             Fictional bank alerts for debug builds
   core/today.dart               Today's spend, budget state and split suggestion (pure, tested)
+  core/split_math.dart          Split a bill exactly: equal / amounts / shares / % (pure, tested)
+  core/balances.dart            Who owes whom from splits and repayments (pure, tested)
+  core/repayment_match.dart     Match an incoming credit to the friend who owes it (pure, tested)
+  data/splits_repository.dart   People, groups, splits, settlements, auto-reconcile
   data/settings_repository.dart Daily budget and alert settings
   platform/alerts_channel.dart  Bridge to the native popup, nudges and permissions
   features/
     shell/                      App shell, pill navbar, native sync and launch actions
     home/                       Home screen on real ledger data
     alerts/                     Budget & alerts settings sheet
+    people/                     People tab, a friend's ledger, add person/group, settle up
+    split/                      Split screen and the "All sorted" moment
     ledger/                     Ledger, SMS access card, transaction detail, cash entry
     payment_popup/              The live payment sheet
 android/app/src/main/kotlin/in/hisplit/app/
@@ -97,7 +108,7 @@ android/app/src/main/kotlin/in/hisplit/app/
   MainActivity.kt               Method/event channels: SMS, alerts, permissions, launch actions
 docs/play-sms-permission.md     Draft Play Console SMS declaration + data-safety answers
   widgets/pressable.dart        Press feedback + primary ink button
-test/                           Parser, self-transfer, money and budget/split tests
+test/                           Parser, self-transfer, money, budget, split maths, balances and matching tests
 ```
 
 ## Getting started
@@ -143,7 +154,7 @@ Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on
 | **M0** | Scaffold, design tokens, local DB, Home + live popup on demo data ✅ |
 | **M1** | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry ✅ |
 | **M2** | Android overlay popup, daily budget nudges and celebrations, Home on real data ✅ |
-| M3 | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile |
+| **M3** | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile ✅ |
 | M4 | Gmail reminders (OAuth on device), share-sheet fallback; start Google OAuth verification |
 | M5 | Drive backup/restore, CSV export, privacy policy, Play data-safety form, closed beta |
 | M6 | iOS: manual + notifications + Account Aggregator capture |

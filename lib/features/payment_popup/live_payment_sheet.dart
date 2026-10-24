@@ -7,6 +7,7 @@ import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
+import '../split/split_screen.dart';
 
 /// The in-app version of the live popup, for when the app is already open.
 /// The over-other-apps version is native: android/.../PaymentOverlay.kt.
@@ -95,8 +96,12 @@ class _LivePaymentSheet extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Pressable(
                   onTap: () async {
+                    // Pending first, so backing out of the split keeps it on Home.
                     await repo.setSplitState(txn.id, SplitState.pending);
-                    close('Saved to split. Pick the people from Home.');
+                    if (!context.mounted) return;
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    nav.push(MaterialPageRoute<void>(builder: (_) => SplitScreen(txn: txn)));
                   },
                   child: Container(
                     height: 56,

@@ -32,7 +32,7 @@ class TodaySummary {
   static TodaySummary compute({required List<Txn> today, required Paise budget}) {
     var spent = 0;
     for (final t in today) {
-      if (t.direction == TxnDirection.debit && t.exclusion == TxnExclusion.none) spent += t.amountPaise;
+      if (t.direction == TxnDirection.debit && t.exclusion == TxnExclusion.none) spent += t.effectivePaise;
     }
     Txn? suggestion;
     for (final t in today) {

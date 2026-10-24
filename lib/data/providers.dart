@@ -10,6 +10,7 @@ import '../sms/sms_channel.dart';
 import 'db/database.dart';
 import 'ledger_repository.dart';
 import 'settings_repository.dart';
+import 'splits_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -24,6 +25,14 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) => LedgerRepos
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(databaseProvider)));
 
 final settingsProvider = StreamProvider<AlertSettings>((ref) => ref.watch(settingsRepositoryProvider).watch());
+
+final splitsRepositoryProvider = Provider<SplitsRepository>((ref) => SplitsRepository(ref.watch(databaseProvider)));
+final peopleProvider = StreamProvider<List<PeopleData>>((ref) => ref.watch(splitsRepositoryProvider).watchPeople());
+final groupsProvider = StreamProvider<List<GroupWithMembers>>((ref) => ref.watch(splitsRepositoryProvider).watchGroups());
+
+/// personId → what they owe the user (negative: the user owes them).
+final balancesProvider = StreamProvider<Map<int, int>>((ref) => ref.watch(splitsRepositoryProvider).watchBalances());
+final personHistoryProvider = StreamProvider.family<List<HistoryEntry>, int>((ref, id) => ref.watch(splitsRepositoryProvider).watchHistory(id));
 
 /// Every transaction in the calendar month containing [month], newest first.
 final monthLedgerProvider = StreamProvider.family<List<Txn>, DateTime>((ref, month) {
@@ -65,9 +74,13 @@ class SmsSyncState {
 class SmsSyncController extends Notifier<SmsSyncState> {
   StreamSubscription<RawSms>? _live;
   final _newDebits = StreamController<Txn>.broadcast();
+  final _autoSettled = StreamController<AutoSettlement>.broadcast();
 
   /// Debits that arrived live while the app is open, for the in-app popup.
   Stream<Txn> get newDebits => _newDebits.stream;
+
+  /// Repayments matched to a friend automatically, so the UI can say so.
+  Stream<AutoSettlement> get autoSettled => _autoSettled.stream;
 
   SmsChannel get _channel => ref.read(smsChannelProvider);
   LedgerRepository get _repo => ref.read(ledgerRepositoryProvider);
@@ -77,6 +90,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     ref.onDispose(() {
       _live?.cancel();
       _newDebits.close();
+      _autoSettled.close();
     });
     Future.microtask(_start);
     return const SmsSyncState();
@@ -92,15 +106,24 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     if (granted) await _listen();
   }
 
+  /// Store messages, then settle any repayments among them.
+  Future<List<int>> _ingest(List<RawSms> messages) async {
+    final ids = await _repo.ingest(messages);
+    for (final m in await ref.read(splitsRepositoryProvider).reconcileCredits(ids)) {
+      _autoSettled.add(m);
+    }
+    return ids;
+  }
+
   /// Ingest anything queued while the app was closed. Safe to call often.
   Future<void> drain() async {
-    if (state.access == SmsAccess.granted) await _repo.ingest(await _channel.drainPending());
+    if (state.access == SmsAccess.granted) await _ingest(await _channel.drainPending());
   }
 
   Future<void> _listen() async {
-    await _repo.ingest(await _channel.drainPending());
+    await _ingest(await _channel.drainPending());
     _live ??= _channel.incoming().listen((m) async {
-      final rows = await _repo.byIds(await _repo.ingest([m]));
+      final rows = await _repo.byIds(await _ingest([m]));
       for (final t in rows) {
         if (t.direction == TxnDirection.debit && t.exclusion == TxnExclusion.none) _newDebits.add(t);
       }
@@ -115,7 +138,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     state = state.copyWith(importing: true);
     try {
       final inbox = await _channel.readInbox(since: DateTime.now().subtract(const Duration(days: 90)));
-      final added = (await _repo.ingest(inbox)).length;
+      final added = (await _ingest(inbox)).length;
       await _listen();
       state = state.copyWith(importing: false, lastImported: added);
       return added;
@@ -128,7 +151,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
   /// Debug builds only: fill the ledger without a phone or permission.
   Future<int> importSamples() async {
     assert(kDebugMode);
-    final added = (await _repo.ingest(sampleSms(DateTime.now()))).length;
+    final added = (await _ingest(sampleSms(DateTime.now()))).length;
     state = state.copyWith(lastImported: added);
     return added;
   }

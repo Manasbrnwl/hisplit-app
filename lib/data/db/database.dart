@@ -10,8 +10,9 @@ enum TxnSource { sms, manual }
 /// Money moving out of or into the user's accounts.
 enum TxnDirection { debit, credit }
 
-/// Rows the parser recognises but must not count as spending.
-enum TxnExclusion { none, selfTransfer, cardBillPayment }
+/// Rows that must not count as spending or income. `repayment`: a friend
+/// paying the user back, which settles a balance instead.
+enum TxnExclusion { none, selfTransfer, cardBillPayment, repayment }
 
 /// Where a payment stands with splitting. `pending`: the user chose to split
 /// it but hasn't picked people yet. `dismissed`: "keep as mine".
@@ -41,6 +42,9 @@ class Transactions extends Table {
   /// their share, not the full amount.
   IntColumn get splitId => integer().nullable().references(Splits, #id)();
   TextColumn get splitState => textEnum<SplitState>().withDefault(Constant(SplitState.none.name))();
+  /// After a split, the user's own share; spend totals use this instead of
+  /// the full amount.
+  IntColumn get mySharePaise => integer().nullable()();
 }
 
 /// Small key/value settings (daily budget, alert preferences).
@@ -79,6 +83,9 @@ enum SplitMethod { equal, amounts, shares, percent }
 class Splits extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get groupId => integer().nullable().references(Groups, #id)();
+  /// Who paid the bill. Null: the user.
+  IntColumn get payerPersonId => integer().nullable().references(People, #id)();
+  TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get method => textEnum<SplitMethod>()();
   IntColumn get totalPaise => integer()();
   IntColumn get mySharePaise => integer()();
@@ -118,7 +125,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -127,6 +134,16 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(transactions, transactions.splitState);
             await m.createTable(appSettings);
           }
+          if (from < 3) {
+            await m.addColumn(transactions, transactions.mySharePaise);
+            await m.addColumn(splits, splits.payerPersonId);
+            await m.addColumn(splits, splits.title);
+          }
         },
       );
+}
+
+extension TxnSpend on Txn {
+  /// What this row costs the user: their share once split, else the amount.
+  int get effectivePaise => mySharePaise ?? amountPaise;
 }

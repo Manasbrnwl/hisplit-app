@@ -10,7 +10,11 @@ import '../../theme/tokens.dart';
 import '../home/home_screen.dart';
 import '../ledger/add_cash_sheet.dart';
 import '../ledger/ledger_screen.dart';
+import '../../core/money.dart';
+import '../../data/splits_repository.dart';
 import '../payment_popup/live_payment_sheet.dart';
+import '../people/people_screen.dart';
+import '../split/split_screen.dart';
 import 'pill_nav_bar.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -23,6 +27,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
   int _index = 0;
   StreamSubscription<Txn>? _newDebits;
+  StreamSubscription<AutoSettlement>? _autoSettled;
 
   @override
   void initState() {
@@ -30,6 +35,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     // Live debits while the app is open get the in-app popup.
     _newDebits = ref.read(smsSyncProvider.notifier).newDebits.listen(_onNewDebit);
+    _autoSettled = ref.read(smsSyncProvider.notifier).autoSettled.listen((m) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${m.person.name.split(' ').first} paid you back ${formatInr(m.amount)}. Their balance is updated.'),
+      ));
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleLaunchAction());
   }
 
@@ -37,6 +48,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _newDebits?.cancel();
+    _autoSettled?.cancel();
     super.dispose();
   }
 
@@ -58,9 +70,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     if (txn == null || !mounted) return;
     await ref.read(ledgerRepositoryProvider).setSplitState(txn.id, SplitState.pending);
     setState(() => _index = 0);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${txn.payee} is ready to split. Pick who it was with.')));
-    }
+    if (mounted) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SplitScreen(txn: txn)));
   }
 
   void _onNewDebit(Txn txn) {
@@ -92,9 +102,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _index, children: [
-        HomeScreen(onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen()))),
+        HomeScreen(
+          onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen())),
+          onOpenPeople: () => _go(2),
+        ),
         const _ComingNext(title: 'Insights', note: 'Monthly donut, category tiles and the "not counted" total land here next.'),
-        const _ComingNext(title: 'People', note: 'Friends, groups, splitting, settle up and Gmail reminders land here next.'),
+        const PeopleScreen(),
       ]),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),

@@ -136,7 +136,7 @@ class _Summary {
       if (r.exclusion != TxnExclusion.none) {
         notCounted += r.amountPaise; // card-bill credits and transfers alike
       } else if (r.direction == TxnDirection.debit) {
-        spent += r.amountPaise;
+        spent += r.effectivePaise;
       } else {
         received += r.amountPaise;
       }
@@ -170,7 +170,7 @@ List<_Day> _groupByDay(List<Txn> rows) {
                 ? 'Yesterday'
                 : DateFormat('EEE, d MMM').format(e.key),
         e.value,
-        e.value.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold(0, (a, x) => a + x.amountPaise),
+        e.value.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold(0, (a, x) => a + x.effectivePaise),
       ),
   ];
 }
@@ -237,8 +237,13 @@ class _LedgerRow extends StatelessWidget {
     final excluded = txn.exclusion != TxnExclusion.none;
     final isCredit = txn.direction == TxnDirection.credit;
     final source = txn.source == TxnSource.manual ? 'Cash' : [if (txn.bank != null) txn.bank!, if (txn.accountMask != null) '••${txn.accountMask}'].join(' ');
-    final subtitle = [source, DateFormat.jm().format(txn.occurredAt), if (!excluded) cat.label].where((s) => s.isNotEmpty).join(' · ');
-    final amount = formatInr(isCredit ? txn.amountPaise : -txn.amountPaise, signed: true);
+    final label = txn.exclusion == TxnExclusion.repayment
+        ? 'Repayment'
+        : txn.mySharePaise != null
+            ? 'Your share of ${formatInr(txn.amountPaise)}'
+            : (excluded ? '' : cat.label);
+    final subtitle = [source, DateFormat.jm().format(txn.occurredAt), label].where((s) => s.isNotEmpty).join(' · ');
+    final amount = formatInr(isCredit ? txn.amountPaise : -txn.effectivePaise, signed: true);
 
     return Pressable(
       onTap: () => showTxnDetailSheet(context, txn),
