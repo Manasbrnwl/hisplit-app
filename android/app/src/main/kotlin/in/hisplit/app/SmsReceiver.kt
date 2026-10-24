@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import android.util.Log
 
 /**
  * Receives incoming SMS. Only bank-style sender IDs are kept; multi-part
@@ -23,16 +24,27 @@ class SmsReceiver : BroadcastReceiver() {
             val date = group.first().timestampMillis
             SmsStore.append(context, address, body, date)
             SmsEvents.emit(address, body, date)
+            // Decisions only (no message text), so a bug report can say why a popup didn't show.
+            Log.i(TAG, "bank sms from $address, app in foreground=${MainActivity.inForeground}")
             if (!MainActivity.inForeground) handleInBackground(context, address, body, date)
         }
     }
 
     private fun handleInBackground(context: Context, address: String, body: String, date: Long) {
-        val txn = QuickParse.parse(address, body) ?: return
-        if (!txn.isDebit) return
-        BudgetTracker.addSpend(context, txn.amountPaise)
-        if (BudgetTracker.popupsEnabled(context) && txn.amountPaise >= BudgetTracker.popupMinPaise(context)) {
-            PaymentOverlay.show(context, txn, address, date)
+        val txn = QuickParse.parse(address, body)
+        if (txn == null || !txn.isDebit) {
+            Log.i(TAG, "no popup: ${if (txn == null) "not a payment" else "money in"}")
+            return
         }
+        BudgetTracker.addSpend(context, txn.amountPaise)
+        val enabled = BudgetTracker.popupsEnabled(context)
+        val min = BudgetTracker.popupMinPaise(context)
+        val allowed = PaymentOverlay.canShow(context)
+        Log.i(TAG, "debit ${txn.amountPaise}p, popups=$enabled min=${min}p overlayAllowed=$allowed")
+        if (enabled && txn.amountPaise >= min) PaymentOverlay.show(context, txn, address, date)
+    }
+
+    companion object {
+        const val TAG = "Hisplit"
     }
 }

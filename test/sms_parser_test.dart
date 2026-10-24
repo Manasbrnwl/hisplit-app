@@ -271,4 +271,31 @@ void main() {
     expect(p.cardBillPayment, isFalse);
     expect(p.payee, 'CRED');
   });
+
+  group('self-transfer pairing, real false positive', () {
+    final base = DateTime(2026, 10, 24, 22, 31, 52);
+    test('money from a friend before your payment is not a transfer', () {
+      final ids = findSelfTransfers([
+        TransferCandidate(id: 1, amount: rupees(200), direction: TxnDirection.credit, at: base, accountMask: '6150'),
+        TransferCandidate(id: 2, amount: rupees(200), direction: TxnDirection.debit, at: base.add(const Duration(minutes: 6)), accountMask: '6376'),
+      ]);
+      expect(ids, isEmpty);
+    });
+
+    test('a friend paying right after you is not a transfer either', () {
+      final ids = findSelfTransfers([
+        TransferCandidate(id: 1, amount: rupees(200), direction: TxnDirection.debit, at: base, accountMask: '6376'),
+        TransferCandidate(id: 2, amount: rupees(200), direction: TxnDirection.credit, at: base.add(const Duration(minutes: 3)), accountMask: '6150', fromKnownPerson: true),
+      ]);
+      expect(ids, isEmpty);
+    });
+
+    test('your own transfer still pairs, even if the credit SMS is a minute early', () {
+      final ids = findSelfTransfers([
+        TransferCandidate(id: 1, amount: rupees(15000), direction: TxnDirection.debit, at: base, accountMask: '6376'),
+        TransferCandidate(id: 2, amount: rupees(15000), direction: TxnDirection.credit, at: base.subtract(const Duration(minutes: 1)), accountMask: '6150'),
+      ]);
+      expect(ids, {1, 2});
+    });
+  });
 }

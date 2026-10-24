@@ -54,7 +54,7 @@ class LedgerRepository {
   }
 
   /// Bump when the parser changes in a way that should fix rows already stored.
-  static const parserVersion = 6;
+  static const parserVersion = 7;
 
   /// Re-reads every stored bank SMS with the current parser. Fixes payees,
   /// account digits, automatic categories and card-bill payments, drops rows
@@ -94,6 +94,14 @@ class LedgerRepository {
         }
         return changed;
       });
+    // Undo pairings an older rule made with money that came from a friend.
+    final friends = await _db.select(_db.people).get();
+    final paired = await (_db.select(_db.transactions)
+          ..where((t) => t.exclusion.equalsValue(TxnExclusion.selfTransfer) & t.direction.equalsValue(TxnDirection.credit)))
+        .get();
+    for (final t in paired.where((t) => friends.any((p) => sameName(p.name, t.payee)))) {
+      await (_db.update(_db.transactions)..where((x) => x.id.equals(t.id))).write(const TransactionsCompanion(exclusion: Value(TxnExclusion.none)));
+    }
     await _reclassifyTransfers(const {});
     return changed;
   }
@@ -144,6 +152,7 @@ class LedgerRepository {
     final rows = await (_db.select(_db.transactions)
           ..where((t) => t.source.equalsValue(TxnSource.sms) & t.occurredAt.isBiggerOrEqualValue(since) & t.exclusion.equalsValue(TxnExclusion.none)))
         .get();
+    final friends = await _db.select(_db.people).get();
     final ids = findSelfTransfers([
       for (final r in rows)
         TransferCandidate(
@@ -154,6 +163,7 @@ class LedgerRepository {
           accountMask: r.accountMask,
           counterpartyMask: r.counterpartyMask,
           ownAccountHint: ownHints[r.id] ?? false,
+          fromKnownPerson: r.direction == TxnDirection.credit && friends.any((p) => sameName(p.name, r.payee)),
         ),
     ]);
     if (ids.isEmpty) return;
@@ -171,4 +181,13 @@ String smsHash(RawSms m) {
     hash *= prime;
   }
   return hash.toUnsigned(64).toRadixString(16);
+}
+
+/// "Tushar" and "Tushar Tomar" are the same person: every word of one name
+/// appears in the other.
+bool sameName(String a, String b) {
+  List<String> words(String s) => s.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 1).toList();
+  final x = words(a), y = words(b);
+  if (x.isEmpty || y.isEmpty) return false;
+  return x.every(y.contains) || y.every(x.contains);
 }

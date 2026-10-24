@@ -16,6 +16,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.util.Log
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
@@ -39,7 +40,10 @@ object PaymentOverlay {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun showNow(ctx: Context, txn: QuickTxn, sender: String, date: Long) {
-        if (!canShow(ctx)) return
+        if (!canShow(ctx)) {
+            Log.w(SmsReceiver.TAG, "popup blocked: display over other apps is off")
+            return
+        }
         dismiss(ctx, animate = false)
         val wm = ctx.getSystemService(WindowManager::class.java)
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics)
@@ -147,7 +151,14 @@ object PaymentOverlay {
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM }
 
-        wm.addView(root, params)
+        try {
+            wm.addView(root, params)
+            Log.i(SmsReceiver.TAG, "popup shown")
+        } catch (e: Exception) {
+            // Some OEMs refuse overlays from frozen/background apps; never crash the receiver.
+            Log.w(SmsReceiver.TAG, "popup refused by the system: ${e.javaClass.simpleName}: ${e.message}")
+            return
+        }
         current = root
         root.translationY = dp(420f)
         root.animate().translationY(0f).setDuration(480).setInterpolator(enter).start()
