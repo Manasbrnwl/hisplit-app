@@ -14,7 +14,7 @@ This is a working draft of what to submit. Review it against the current policy 
 
 ## How the data is handled
 
-- Messages are parsed **on the device only**. Nothing is uploaded; the app has no backend.
+- Messages are parsed **on the device only**. There is no Hisplit backend: nothing is sent to us. The only copy that can leave the phone is the user's own optional backup to their Google Drive app folder.
 - Only messages from **alphanumeric sender IDs** (e.g. `VM-HDFCBK`) are read. Messages from phone numbers, i.e. personal conversations, are skipped in native code before they reach the app.
 - **OTPs, offers, balance alerts and payment requests are discarded** by the parser and never stored.
 - The app is **read-only**: it cannot send SMS and cannot move money. Settle-up opens the user's own UPI app.
@@ -32,9 +32,4 @@ This is a working draft of what to submit. Review it against the current policy 
 
 ## Data safety form (Play Console)
 
-| Question | Answer |
-|---|---|
-| Data collected | SMS and call logs → SMS (processed on device, **not collected**: never leaves the device) |
-| Data shared | None |
-| Encrypted in transit | Not applicable (no transmission) |
-| User can request deletion | Yes: uninstalling or clearing app data deletes everything |
+See [play-data-safety.md](play-data-safety.md). (An earlier draft here said nothing leaves the device; that stopped being true once Drive backup and Gmail reminders shipped.)

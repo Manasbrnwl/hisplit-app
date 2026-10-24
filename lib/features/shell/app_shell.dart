@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
+import '../../data/backup_controller.dart';
 import '../home/home_screen.dart';
 import '../insights/insights_screen.dart';
 import '../ledger/add_cash_sheet.dart';
@@ -42,6 +43,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       ));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleLaunchAction());
+    // Daily Drive backup, only once the user has backed up by hand.
+    Future.delayed(const Duration(seconds: 3), () => ref.read(backupControllerProvider.notifier).autoBackUpIfDue());
   }
 
   @override

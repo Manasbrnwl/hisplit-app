@@ -19,7 +19,9 @@ class GmailException implements Exception {
 /// Sends mail as the user through the Gmail API, straight from the phone.
 /// No Hisplit server ever sees the token or the message.
 class GmailSender {
-  GmailSender([GoogleSignIn? signIn]) : _gsi = signIn ?? GoogleSignIn(scopes: const [gmailSendScope]);
+  /// Shares [signIn] with Drive backup; each feature asks for its own scope
+  /// only when first used, so backing up never asks for Gmail and vice versa.
+  GmailSender(this._gsi);
   final GoogleSignIn _gsi;
 
   Future<GoogleSignInAccount?> restore() async {
@@ -30,12 +32,14 @@ class GmailSender {
     }
   }
 
-  /// Opens Google's account picker and consent. Null if the user backs out.
-  /// On Android the scopes given to [GoogleSignIn] are requested right here,
-  /// so there is no separate scope check (canAccessScopes is web-only).
+  /// Opens Google's account picker and the send-only consent. Null if the
+  /// user backs out. (canAccessScopes is web-only; requestScopes returns at
+  /// once on Android when the scope is already granted.)
   Future<GoogleSignInAccount?> connect() async {
     try {
-      return await _gsi.signIn();
+      final account = _gsi.currentUser ?? await _gsi.signIn();
+      if (account == null) return null;
+      return await _gsi.requestScopes(const [gmailSendScope]) ? account : null;
     } on PlatformException catch (e) {
       throw GmailException(_explain(e));
     } catch (_) {

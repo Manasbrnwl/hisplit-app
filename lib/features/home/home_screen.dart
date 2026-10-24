@@ -7,6 +7,8 @@ import '../../core/money.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
+import '../privacy/privacy_screen.dart';
+import '../settings/settings_screen.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
 import '../alerts/alerts_sheet.dart';
@@ -44,7 +46,10 @@ class HomeScreen extends ConsumerWidget {
         return ListView(
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 14, bottom: 120),
           children: [
-            _Header(onBell: () => showAlertsSheet(context), attention: perms != null && !perms.all),
+            _Header(
+              onPrivacy: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
+              onSettings: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.screenPad, 22, Space.screenPad, 18),
               child: Text.rich(
@@ -102,9 +107,9 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onBell, required this.attention});
-  final VoidCallback onBell;
-  final bool attention;
+  const _Header({required this.onPrivacy, required this.onSettings});
+  final VoidCallback onPrivacy;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -117,25 +122,36 @@ class _Header extends StatelessWidget {
         Container(width: 6, height: 6, margin: const EdgeInsets.only(left: 2, top: 8), decoration: BoxDecoration(color: c.brand, shape: BoxShape.circle)),
         const Spacer(),
         Pressable(
-          semanticLabel: attention ? 'Budget and alerts, needs setup' : 'Budget and alerts',
-          onTap: onBell,
+          semanticLabel: 'Settings, backup and export',
+          onTap: onSettings,
           child: SizedBox(
             width: 48,
             height: 48,
-            child: Stack(alignment: Alignment.center, children: [
-              Container(width: 44, height: 44, decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle)),
-              Icon(Icons.notifications_none_rounded, size: 21, color: c.text),
-              if (attention)
-                Positioned(
-                  top: 12,
-                  right: 13,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: const Color(0xFFFF5B2E), shape: BoxShape.circle, border: Border.all(color: c.surface, width: 2)),
-                  ),
-                ),
-            ]),
+            child: Center(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle),
+                child: Icon(Icons.settings_outlined, size: 21, color: c.text),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Pressable(
+          semanticLabel: 'Your privacy',
+          onTap: onPrivacy,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle),
+                child: Icon(Icons.verified_user_outlined, size: 21, color: c.text),
+              ),
+            ),
           ),
         ),
       ]),

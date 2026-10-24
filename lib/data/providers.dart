@@ -7,6 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../core/insights.dart';
 import '../core/today.dart';
 import '../platform/alerts_channel.dart';
+import '../platform/drive_backup.dart';
 import '../platform/gmail_sender.dart';
 import '../sms/sample_sms.dart';
 import '../sms/sms_channel.dart';
@@ -42,7 +43,11 @@ final lastRemindedProvider = StreamProvider<Map<int, DateTime>>((ref) => ref.wat
 const myUpiIdKey = 'my_upi_id';
 final myUpiIdProvider = StreamProvider<String?>((ref) => ref.watch(settingsRepositoryProvider).watchValue(myUpiIdKey));
 
-final gmailSenderProvider = Provider<GmailSender>((ref) => GmailSender());
+/// One Google sign-in for Gmail reminders and Drive backup. No scopes up
+/// front: each feature asks for its own the first time it's used.
+final googleSignInProvider = Provider<GoogleSignIn>((ref) => GoogleSignIn());
+final gmailSenderProvider = Provider<GmailSender>((ref) => GmailSender(ref.watch(googleSignInProvider)));
+final driveBackupProvider = Provider<DriveBackup>((ref) => DriveBackup(ref.watch(googleSignInProvider)));
 
 /// The Google account reminders go out from, if one is connected.
 class GmailAccountController extends AsyncNotifier<GoogleSignInAccount?> {

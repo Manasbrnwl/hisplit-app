@@ -75,8 +75,8 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
       _error = null;
     });
     try {
-      var account = ref.read(gmailAccountProvider).value;
-      account ??= await ref.read(gmailAccountProvider.notifier).connect();
+      // Also asks for send access if this account was connected for backup only.
+      final account = await ref.read(gmailAccountProvider.notifier).connect();
       if (account == null) return; // backed out of Google's picker
       final m = _compose(amount: amount, items: items, senderName: account.displayName);
       await ref.read(gmailSenderProvider).send(account, to: _to.text.trim(), subject: m.subject, text: m.text, html: m.html);

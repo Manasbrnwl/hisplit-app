@@ -54,7 +54,7 @@ class LedgerRepository {
   }
 
   /// Bump when the parser changes in a way that should fix rows already stored.
-  static const parserVersion = 7;
+  static const parserVersion = 8;
 
   /// Re-reads every stored bank SMS with the current parser. Fixes payees,
   /// account digits, automatic categories and card-bill payments, drops rows
@@ -62,6 +62,7 @@ class LedgerRepository {
   /// then pairs self-transfers again. Leaves alone anything split, settled,
   /// or recategorised by the user. Returns how many rows changed.
   Future<int> reparseStored() async {
+    final hints = <int, bool>{};
     final changed = await _db.transaction(() async {
         var changed = 0;
         final matched = {for (final s in await _db.select(_db.settlements).get()) if (s.matchedTxnId != null) s.matchedTxnId!};
@@ -76,8 +77,11 @@ class LedgerRepository {
           }
           // Only an automatic category follows the new parser; a user's choice stays.
           final category = t.categoryByUser ? t.category : p.category.name;
+          if (p.ownAccountHint) hints[t.id] = true;
           final exclusion = switch (t.exclusion) {
             TxnExclusion.none when p.cardBillPayment => TxnExclusion.cardBillPayment,
+            // Re-paired below with the current rules, unless the SMS itself says so.
+            TxnExclusion.selfTransfer when !p.ownAccountHint && p.counterpartyMask == null => TxnExclusion.none,
             // An older parser called a card purchase a bill payment.
             TxnExclusion.cardBillPayment when !p.cardBillPayment => TxnExclusion.none,
             final e => e,
@@ -94,15 +98,7 @@ class LedgerRepository {
         }
         return changed;
       });
-    // Undo pairings an older rule made with money that came from a friend.
-    final friends = await _db.select(_db.people).get();
-    final paired = await (_db.select(_db.transactions)
-          ..where((t) => t.exclusion.equalsValue(TxnExclusion.selfTransfer) & t.direction.equalsValue(TxnDirection.credit)))
-        .get();
-    for (final t in paired.where((t) => friends.any((p) => sameName(p.name, t.payee)))) {
-      await (_db.update(_db.transactions)..where((x) => x.id.equals(t.id))).write(const TransactionsCompanion(exclusion: Value(TxnExclusion.none)));
-    }
-    await _reclassifyTransfers(const {});
+    await _reclassifyTransfers(hints);
     return changed;
   }
 
@@ -116,6 +112,11 @@ class LedgerRepository {
           occurredAt: at ?? DateTime.now(),
         ));
   }
+
+  Future<List<Txn>> range(DateTime from, DateTime to) => (_db.select(_db.transactions)
+        ..where((t) => t.occurredAt.isBiggerOrEqualValue(from) & t.occurredAt.isSmallerThanValue(to))
+        ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]))
+      .get();
 
   Stream<List<Txn>> watchRange(DateTime from, DateTime to) {
     final q = _db.select(_db.transactions)

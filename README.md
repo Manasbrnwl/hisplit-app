@@ -58,7 +58,7 @@ Design references:
 - [x] Settle up, and incoming UPI credits auto-matched to whoever owes you (by UPI ID or unique name), with undo
 - [x] Reminders from your own Gmail (send-only scope), reviewed before sending, itemised, with a UPI pay button; share-sheet fallback
 - [x] Manual cash entries
-- [ ] Drive backup / restore, CSV export
+- [x] Drive backup / restore (private app folder), CSV export, privacy screen
 
 ## Tech stack
 
@@ -161,7 +161,7 @@ Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on
 | **M2** | Android overlay popup, daily budget nudges and celebrations, Home on real data ✅ |
 | **M3** | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile ✅ |
 | **M4** | Gmail reminders (OAuth on device), share-sheet fallback ✅ · Google OAuth verification still to start |
-| M5 | Drive backup/restore, CSV export, privacy policy, Play data-safety form, closed beta |
+| **M5** | Drive backup/restore, CSV export, privacy policy, Play data-safety form ✅ · closed beta: see [docs/closed-beta.md](docs/closed-beta.md) |
 | M6 | iOS: manual + notifications + Account Aggregator capture |
 
 ## Privacy

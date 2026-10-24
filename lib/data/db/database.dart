@@ -127,7 +127,8 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => currentSchema;
+  static const currentSchema = 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
