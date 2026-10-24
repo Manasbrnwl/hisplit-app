@@ -11,6 +11,7 @@ import '../platform/drive_backup.dart';
 import '../platform/gmail_sender.dart';
 import '../sms/sample_sms.dart';
 import '../sms/sms_channel.dart';
+import 'bills_repository.dart';
 import 'db/database.dart';
 import 'ledger_repository.dart';
 import 'settings_repository.dart';
@@ -29,6 +30,9 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) => LedgerRepos
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(databaseProvider)));
 
 final settingsProvider = StreamProvider<AlertSettings>((ref) => ref.watch(settingsRepositoryProvider).watch());
+
+final billsRepositoryProvider = Provider<BillsRepository>((ref) => BillsRepository(ref.watch(databaseProvider)));
+final billsProvider = StreamProvider<List<Bill>>((ref) => ref.watch(billsRepositoryProvider).watch());
 
 final splitsRepositoryProvider = Provider<SplitsRepository>((ref) => SplitsRepository(ref.watch(databaseProvider)));
 final peopleProvider = StreamProvider<List<PeopleData>>((ref) => ref.watch(splitsRepositoryProvider).watchPeople());
@@ -146,6 +150,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     }
     final granted = await _channel.hasPermission();
     state = state.copyWith(access: granted ? SmsAccess.granted : SmsAccess.notGranted);
+    if (granted) await _scanForBillsOnce();
     if (granted) await _listen();
   }
 
@@ -162,10 +167,31 @@ class SmsSyncController extends Notifier<SmsSyncState> {
   }
 
   static const _parserVersionKey = 'parser_version';
+  static const _billsScannedKey = 'bills_scanned_v2'; // v2: receipts settle bills, kind-agnostic de-dupe
+
+  /// Bills arrived before this version existed: read the last 45 days once.
+  Future<void> _scanForBillsOnce() async {
+    final settings = ref.read(settingsRepositoryProvider);
+    if (await settings.watchValue(_billsScannedKey).first == '1') return;
+    try {
+      final inbox = await _channel.readInbox(since: DateTime.now().subtract(const Duration(days: 45)));
+      final bills = ref.read(billsRepositoryProvider);
+      await bills.clearFromSms();
+      await bills.ingest(inbox);
+      await bills.reconcile();
+      await settings.setValue(_billsScannedKey, '1');
+    } catch (_) {
+      // Try again next launch.
+    }
+  }
 
   /// Store messages, then settle any repayments among them.
   Future<List<int>> _ingest(List<RawSms> messages) async {
     final ids = await _repo.ingest(messages);
+    // Payment reminders become upcoming bills; new payments may settle them.
+    final bills = ref.read(billsRepositoryProvider);
+    await bills.ingest(messages);
+    await bills.reconcile();
     for (final m in await ref.read(splitsRepositoryProvider).reconcileCredits(ids)) {
       _autoSettled.add(m);
     }

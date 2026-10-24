@@ -3661,6 +3661,867 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   }
 }
 
+class $BillsTable extends Bills with TableInfo<$BillsTable, Bill> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BillsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
+    'amountPaise',
+  );
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+    'amount_paise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minDuePaiseMeta = const VerificationMeta(
+    'minDuePaise',
+  );
+  @override
+  late final GeneratedColumn<int> minDuePaise = GeneratedColumn<int>(
+    'min_due_paise',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+    'due_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _refMeta = const VerificationMeta('ref');
+  @override
+  late final GeneratedColumn<String> ref = GeneratedColumn<String>(
+    'ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dedupeKeyMeta = const VerificationMeta(
+    'dedupeKey',
+  );
+  @override
+  late final GeneratedColumn<String> dedupeKey = GeneratedColumn<String>(
+    'dedupe_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _rawSmsMeta = const VerificationMeta('rawSms');
+  @override
+  late final GeneratedColumn<String> rawSms = GeneratedColumn<String>(
+    'raw_sms',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _smsSenderMeta = const VerificationMeta(
+    'smsSender',
+  );
+  @override
+  late final GeneratedColumn<String> smsSender = GeneratedColumn<String>(
+    'sms_sender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noticedAtMeta = const VerificationMeta(
+    'noticedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> noticedAt = GeneratedColumn<DateTime>(
+    'noticed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BillStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(BillStatus.due.name),
+      ).withConverter<BillStatus>($BillsTable.$converterstatus);
+  static const VerificationMeta _paidTxnIdMeta = const VerificationMeta(
+    'paidTxnId',
+  );
+  @override
+  late final GeneratedColumn<int> paidTxnId = GeneratedColumn<int>(
+    'paid_txn_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BillRepeat, String> repeat =
+      GeneratedColumn<String>(
+        'repeat',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(BillRepeat.none.name),
+      ).withConverter<BillRepeat>($BillsTable.$converterrepeat);
+  static const VerificationMeta _manualMeta = const VerificationMeta('manual');
+  @override
+  late final GeneratedColumn<bool> manual = GeneratedColumn<bool>(
+    'manual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("manual" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    title,
+    amountPaise,
+    minDuePaise,
+    dueDate,
+    ref,
+    dedupeKey,
+    rawSms,
+    smsSender,
+    noticedAt,
+    status,
+    paidTxnId,
+    repeat,
+    manual,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bills';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Bill> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+        _amountPaiseMeta,
+        amountPaise.isAcceptableOrUnknown(
+          data['amount_paise']!,
+          _amountPaiseMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('min_due_paise')) {
+      context.handle(
+        _minDuePaiseMeta,
+        minDuePaise.isAcceptableOrUnknown(
+          data['min_due_paise']!,
+          _minDuePaiseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueDateMeta);
+    }
+    if (data.containsKey('ref')) {
+      context.handle(
+        _refMeta,
+        ref.isAcceptableOrUnknown(data['ref']!, _refMeta),
+      );
+    }
+    if (data.containsKey('dedupe_key')) {
+      context.handle(
+        _dedupeKeyMeta,
+        dedupeKey.isAcceptableOrUnknown(data['dedupe_key']!, _dedupeKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dedupeKeyMeta);
+    }
+    if (data.containsKey('raw_sms')) {
+      context.handle(
+        _rawSmsMeta,
+        rawSms.isAcceptableOrUnknown(data['raw_sms']!, _rawSmsMeta),
+      );
+    }
+    if (data.containsKey('sms_sender')) {
+      context.handle(
+        _smsSenderMeta,
+        smsSender.isAcceptableOrUnknown(data['sms_sender']!, _smsSenderMeta),
+      );
+    }
+    if (data.containsKey('noticed_at')) {
+      context.handle(
+        _noticedAtMeta,
+        noticedAt.isAcceptableOrUnknown(data['noticed_at']!, _noticedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noticedAtMeta);
+    }
+    if (data.containsKey('paid_txn_id')) {
+      context.handle(
+        _paidTxnIdMeta,
+        paidTxnId.isAcceptableOrUnknown(data['paid_txn_id']!, _paidTxnIdMeta),
+      );
+    }
+    if (data.containsKey('manual')) {
+      context.handle(
+        _manualMeta,
+        manual.isAcceptableOrUnknown(data['manual']!, _manualMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Bill map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Bill(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      kind:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}kind'],
+          )!,
+      title:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}title'],
+          )!,
+      amountPaise:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}amount_paise'],
+          )!,
+      minDuePaise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}min_due_paise'],
+      ),
+      dueDate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}due_date'],
+          )!,
+      ref: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ref'],
+      ),
+      dedupeKey:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}dedupe_key'],
+          )!,
+      rawSms: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}raw_sms'],
+      ),
+      smsSender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sms_sender'],
+      ),
+      noticedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}noticed_at'],
+          )!,
+      status: $BillsTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+      paidTxnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_txn_id'],
+      ),
+      repeat: $BillsTable.$converterrepeat.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}repeat'],
+        )!,
+      ),
+      manual:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}manual'],
+          )!,
+    );
+  }
+
+  @override
+  $BillsTable createAlias(String alias) {
+    return $BillsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<BillStatus, String, String> $converterstatus =
+      const EnumNameConverter<BillStatus>(BillStatus.values);
+  static JsonTypeConverter2<BillRepeat, String, String> $converterrepeat =
+      const EnumNameConverter<BillRepeat>(BillRepeat.values);
+}
+
+class Bill extends DataClass implements Insertable<Bill> {
+  final int id;
+  final String kind;
+  final String title;
+  final int amountPaise;
+  final int? minDuePaise;
+  final DateTime dueDate;
+  final String? ref;
+
+  /// kind|amount|date: the insurer's and the broker's SMS about one premium share it.
+  final String dedupeKey;
+  final String? rawSms;
+  final String? smsSender;
+  final DateTime noticedAt;
+  final BillStatus status;
+  final int? paidTxnId;
+  final BillRepeat repeat;
+  final bool manual;
+  const Bill({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.amountPaise,
+    this.minDuePaise,
+    required this.dueDate,
+    this.ref,
+    required this.dedupeKey,
+    this.rawSms,
+    this.smsSender,
+    required this.noticedAt,
+    required this.status,
+    this.paidTxnId,
+    required this.repeat,
+    required this.manual,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    map['amount_paise'] = Variable<int>(amountPaise);
+    if (!nullToAbsent || minDuePaise != null) {
+      map['min_due_paise'] = Variable<int>(minDuePaise);
+    }
+    map['due_date'] = Variable<DateTime>(dueDate);
+    if (!nullToAbsent || ref != null) {
+      map['ref'] = Variable<String>(ref);
+    }
+    map['dedupe_key'] = Variable<String>(dedupeKey);
+    if (!nullToAbsent || rawSms != null) {
+      map['raw_sms'] = Variable<String>(rawSms);
+    }
+    if (!nullToAbsent || smsSender != null) {
+      map['sms_sender'] = Variable<String>(smsSender);
+    }
+    map['noticed_at'] = Variable<DateTime>(noticedAt);
+    {
+      map['status'] = Variable<String>(
+        $BillsTable.$converterstatus.toSql(status),
+      );
+    }
+    if (!nullToAbsent || paidTxnId != null) {
+      map['paid_txn_id'] = Variable<int>(paidTxnId);
+    }
+    {
+      map['repeat'] = Variable<String>(
+        $BillsTable.$converterrepeat.toSql(repeat),
+      );
+    }
+    map['manual'] = Variable<bool>(manual);
+    return map;
+  }
+
+  BillsCompanion toCompanion(bool nullToAbsent) {
+    return BillsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      title: Value(title),
+      amountPaise: Value(amountPaise),
+      minDuePaise:
+          minDuePaise == null && nullToAbsent
+              ? const Value.absent()
+              : Value(minDuePaise),
+      dueDate: Value(dueDate),
+      ref: ref == null && nullToAbsent ? const Value.absent() : Value(ref),
+      dedupeKey: Value(dedupeKey),
+      rawSms:
+          rawSms == null && nullToAbsent ? const Value.absent() : Value(rawSms),
+      smsSender:
+          smsSender == null && nullToAbsent
+              ? const Value.absent()
+              : Value(smsSender),
+      noticedAt: Value(noticedAt),
+      status: Value(status),
+      paidTxnId:
+          paidTxnId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(paidTxnId),
+      repeat: Value(repeat),
+      manual: Value(manual),
+    );
+  }
+
+  factory Bill.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Bill(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      minDuePaise: serializer.fromJson<int?>(json['minDuePaise']),
+      dueDate: serializer.fromJson<DateTime>(json['dueDate']),
+      ref: serializer.fromJson<String?>(json['ref']),
+      dedupeKey: serializer.fromJson<String>(json['dedupeKey']),
+      rawSms: serializer.fromJson<String?>(json['rawSms']),
+      smsSender: serializer.fromJson<String?>(json['smsSender']),
+      noticedAt: serializer.fromJson<DateTime>(json['noticedAt']),
+      status: $BillsTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
+      paidTxnId: serializer.fromJson<int?>(json['paidTxnId']),
+      repeat: $BillsTable.$converterrepeat.fromJson(
+        serializer.fromJson<String>(json['repeat']),
+      ),
+      manual: serializer.fromJson<bool>(json['manual']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'amountPaise': serializer.toJson<int>(amountPaise),
+      'minDuePaise': serializer.toJson<int?>(minDuePaise),
+      'dueDate': serializer.toJson<DateTime>(dueDate),
+      'ref': serializer.toJson<String?>(ref),
+      'dedupeKey': serializer.toJson<String>(dedupeKey),
+      'rawSms': serializer.toJson<String?>(rawSms),
+      'smsSender': serializer.toJson<String?>(smsSender),
+      'noticedAt': serializer.toJson<DateTime>(noticedAt),
+      'status': serializer.toJson<String>(
+        $BillsTable.$converterstatus.toJson(status),
+      ),
+      'paidTxnId': serializer.toJson<int?>(paidTxnId),
+      'repeat': serializer.toJson<String>(
+        $BillsTable.$converterrepeat.toJson(repeat),
+      ),
+      'manual': serializer.toJson<bool>(manual),
+    };
+  }
+
+  Bill copyWith({
+    int? id,
+    String? kind,
+    String? title,
+    int? amountPaise,
+    Value<int?> minDuePaise = const Value.absent(),
+    DateTime? dueDate,
+    Value<String?> ref = const Value.absent(),
+    String? dedupeKey,
+    Value<String?> rawSms = const Value.absent(),
+    Value<String?> smsSender = const Value.absent(),
+    DateTime? noticedAt,
+    BillStatus? status,
+    Value<int?> paidTxnId = const Value.absent(),
+    BillRepeat? repeat,
+    bool? manual,
+  }) => Bill(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    amountPaise: amountPaise ?? this.amountPaise,
+    minDuePaise: minDuePaise.present ? minDuePaise.value : this.minDuePaise,
+    dueDate: dueDate ?? this.dueDate,
+    ref: ref.present ? ref.value : this.ref,
+    dedupeKey: dedupeKey ?? this.dedupeKey,
+    rawSms: rawSms.present ? rawSms.value : this.rawSms,
+    smsSender: smsSender.present ? smsSender.value : this.smsSender,
+    noticedAt: noticedAt ?? this.noticedAt,
+    status: status ?? this.status,
+    paidTxnId: paidTxnId.present ? paidTxnId.value : this.paidTxnId,
+    repeat: repeat ?? this.repeat,
+    manual: manual ?? this.manual,
+  );
+  Bill copyWithCompanion(BillsCompanion data) {
+    return Bill(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      amountPaise:
+          data.amountPaise.present ? data.amountPaise.value : this.amountPaise,
+      minDuePaise:
+          data.minDuePaise.present ? data.minDuePaise.value : this.minDuePaise,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      ref: data.ref.present ? data.ref.value : this.ref,
+      dedupeKey: data.dedupeKey.present ? data.dedupeKey.value : this.dedupeKey,
+      rawSms: data.rawSms.present ? data.rawSms.value : this.rawSms,
+      smsSender: data.smsSender.present ? data.smsSender.value : this.smsSender,
+      noticedAt: data.noticedAt.present ? data.noticedAt.value : this.noticedAt,
+      status: data.status.present ? data.status.value : this.status,
+      paidTxnId: data.paidTxnId.present ? data.paidTxnId.value : this.paidTxnId,
+      repeat: data.repeat.present ? data.repeat.value : this.repeat,
+      manual: data.manual.present ? data.manual.value : this.manual,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Bill(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('minDuePaise: $minDuePaise, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('ref: $ref, ')
+          ..write('dedupeKey: $dedupeKey, ')
+          ..write('rawSms: $rawSms, ')
+          ..write('smsSender: $smsSender, ')
+          ..write('noticedAt: $noticedAt, ')
+          ..write('status: $status, ')
+          ..write('paidTxnId: $paidTxnId, ')
+          ..write('repeat: $repeat, ')
+          ..write('manual: $manual')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    title,
+    amountPaise,
+    minDuePaise,
+    dueDate,
+    ref,
+    dedupeKey,
+    rawSms,
+    smsSender,
+    noticedAt,
+    status,
+    paidTxnId,
+    repeat,
+    manual,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Bill &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.amountPaise == this.amountPaise &&
+          other.minDuePaise == this.minDuePaise &&
+          other.dueDate == this.dueDate &&
+          other.ref == this.ref &&
+          other.dedupeKey == this.dedupeKey &&
+          other.rawSms == this.rawSms &&
+          other.smsSender == this.smsSender &&
+          other.noticedAt == this.noticedAt &&
+          other.status == this.status &&
+          other.paidTxnId == this.paidTxnId &&
+          other.repeat == this.repeat &&
+          other.manual == this.manual);
+}
+
+class BillsCompanion extends UpdateCompanion<Bill> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<int> amountPaise;
+  final Value<int?> minDuePaise;
+  final Value<DateTime> dueDate;
+  final Value<String?> ref;
+  final Value<String> dedupeKey;
+  final Value<String?> rawSms;
+  final Value<String?> smsSender;
+  final Value<DateTime> noticedAt;
+  final Value<BillStatus> status;
+  final Value<int?> paidTxnId;
+  final Value<BillRepeat> repeat;
+  final Value<bool> manual;
+  const BillsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.minDuePaise = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.ref = const Value.absent(),
+    this.dedupeKey = const Value.absent(),
+    this.rawSms = const Value.absent(),
+    this.smsSender = const Value.absent(),
+    this.noticedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.paidTxnId = const Value.absent(),
+    this.repeat = const Value.absent(),
+    this.manual = const Value.absent(),
+  });
+  BillsCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String title,
+    required int amountPaise,
+    this.minDuePaise = const Value.absent(),
+    required DateTime dueDate,
+    this.ref = const Value.absent(),
+    required String dedupeKey,
+    this.rawSms = const Value.absent(),
+    this.smsSender = const Value.absent(),
+    required DateTime noticedAt,
+    this.status = const Value.absent(),
+    this.paidTxnId = const Value.absent(),
+    this.repeat = const Value.absent(),
+    this.manual = const Value.absent(),
+  }) : kind = Value(kind),
+       title = Value(title),
+       amountPaise = Value(amountPaise),
+       dueDate = Value(dueDate),
+       dedupeKey = Value(dedupeKey),
+       noticedAt = Value(noticedAt);
+  static Insertable<Bill> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<int>? amountPaise,
+    Expression<int>? minDuePaise,
+    Expression<DateTime>? dueDate,
+    Expression<String>? ref,
+    Expression<String>? dedupeKey,
+    Expression<String>? rawSms,
+    Expression<String>? smsSender,
+    Expression<DateTime>? noticedAt,
+    Expression<String>? status,
+    Expression<int>? paidTxnId,
+    Expression<String>? repeat,
+    Expression<bool>? manual,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (minDuePaise != null) 'min_due_paise': minDuePaise,
+      if (dueDate != null) 'due_date': dueDate,
+      if (ref != null) 'ref': ref,
+      if (dedupeKey != null) 'dedupe_key': dedupeKey,
+      if (rawSms != null) 'raw_sms': rawSms,
+      if (smsSender != null) 'sms_sender': smsSender,
+      if (noticedAt != null) 'noticed_at': noticedAt,
+      if (status != null) 'status': status,
+      if (paidTxnId != null) 'paid_txn_id': paidTxnId,
+      if (repeat != null) 'repeat': repeat,
+      if (manual != null) 'manual': manual,
+    });
+  }
+
+  BillsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<int>? amountPaise,
+    Value<int?>? minDuePaise,
+    Value<DateTime>? dueDate,
+    Value<String?>? ref,
+    Value<String>? dedupeKey,
+    Value<String?>? rawSms,
+    Value<String?>? smsSender,
+    Value<DateTime>? noticedAt,
+    Value<BillStatus>? status,
+    Value<int?>? paidTxnId,
+    Value<BillRepeat>? repeat,
+    Value<bool>? manual,
+  }) {
+    return BillsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      amountPaise: amountPaise ?? this.amountPaise,
+      minDuePaise: minDuePaise ?? this.minDuePaise,
+      dueDate: dueDate ?? this.dueDate,
+      ref: ref ?? this.ref,
+      dedupeKey: dedupeKey ?? this.dedupeKey,
+      rawSms: rawSms ?? this.rawSms,
+      smsSender: smsSender ?? this.smsSender,
+      noticedAt: noticedAt ?? this.noticedAt,
+      status: status ?? this.status,
+      paidTxnId: paidTxnId ?? this.paidTxnId,
+      repeat: repeat ?? this.repeat,
+      manual: manual ?? this.manual,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (minDuePaise.present) {
+      map['min_due_paise'] = Variable<int>(minDuePaise.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (ref.present) {
+      map['ref'] = Variable<String>(ref.value);
+    }
+    if (dedupeKey.present) {
+      map['dedupe_key'] = Variable<String>(dedupeKey.value);
+    }
+    if (rawSms.present) {
+      map['raw_sms'] = Variable<String>(rawSms.value);
+    }
+    if (smsSender.present) {
+      map['sms_sender'] = Variable<String>(smsSender.value);
+    }
+    if (noticedAt.present) {
+      map['noticed_at'] = Variable<DateTime>(noticedAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $BillsTable.$converterstatus.toSql(status.value),
+      );
+    }
+    if (paidTxnId.present) {
+      map['paid_txn_id'] = Variable<int>(paidTxnId.value);
+    }
+    if (repeat.present) {
+      map['repeat'] = Variable<String>(
+        $BillsTable.$converterrepeat.toSql(repeat.value),
+      );
+    }
+    if (manual.present) {
+      map['manual'] = Variable<bool>(manual.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('minDuePaise: $minDuePaise, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('ref: $ref, ')
+          ..write('dedupeKey: $dedupeKey, ')
+          ..write('rawSms: $rawSms, ')
+          ..write('smsSender: $smsSender, ')
+          ..write('noticedAt: $noticedAt, ')
+          ..write('status: $status, ')
+          ..write('paidTxnId: $paidTxnId, ')
+          ..write('repeat: $repeat, ')
+          ..write('manual: $manual')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3673,6 +4534,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SettlementsTable settlements = $SettlementsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $BillsTable bills = $BillsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3687,6 +4549,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     settlements,
     reminders,
     appSettings,
+    bills,
   ];
 }
 
@@ -7642,6 +8505,396 @@ typedef $$AppSettingsTableProcessedTableManager =
       AppSetting,
       PrefetchHooks Function()
     >;
+typedef $$BillsTableCreateCompanionBuilder =
+    BillsCompanion Function({
+      Value<int> id,
+      required String kind,
+      required String title,
+      required int amountPaise,
+      Value<int?> minDuePaise,
+      required DateTime dueDate,
+      Value<String?> ref,
+      required String dedupeKey,
+      Value<String?> rawSms,
+      Value<String?> smsSender,
+      required DateTime noticedAt,
+      Value<BillStatus> status,
+      Value<int?> paidTxnId,
+      Value<BillRepeat> repeat,
+      Value<bool> manual,
+    });
+typedef $$BillsTableUpdateCompanionBuilder =
+    BillsCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<String> title,
+      Value<int> amountPaise,
+      Value<int?> minDuePaise,
+      Value<DateTime> dueDate,
+      Value<String?> ref,
+      Value<String> dedupeKey,
+      Value<String?> rawSms,
+      Value<String?> smsSender,
+      Value<DateTime> noticedAt,
+      Value<BillStatus> status,
+      Value<int?> paidTxnId,
+      Value<BillRepeat> repeat,
+      Value<bool> manual,
+    });
+
+class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
+  $$BillsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minDuePaise => $composableBuilder(
+    column: $table.minDuePaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ref => $composableBuilder(
+    column: $table.ref,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rawSms => $composableBuilder(
+    column: $table.rawSms,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get noticedAt => $composableBuilder(
+    column: $table.noticedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<BillStatus, BillStatus, String> get status =>
+      $composableBuilder(
+        column: $table.status,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get paidTxnId => $composableBuilder(
+    column: $table.paidTxnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<BillRepeat, BillRepeat, String> get repeat =>
+      $composableBuilder(
+        column: $table.repeat,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get manual => $composableBuilder(
+    column: $table.manual,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BillsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BillsTable> {
+  $$BillsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minDuePaise => $composableBuilder(
+    column: $table.minDuePaise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ref => $composableBuilder(
+    column: $table.ref,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rawSms => $composableBuilder(
+    column: $table.rawSms,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get smsSender => $composableBuilder(
+    column: $table.smsSender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get noticedAt => $composableBuilder(
+    column: $table.noticedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidTxnId => $composableBuilder(
+    column: $table.paidTxnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get repeat => $composableBuilder(
+    column: $table.repeat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get manual => $composableBuilder(
+    column: $table.manual,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BillsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BillsTable> {
+  $$BillsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+    column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get minDuePaise => $composableBuilder(
+    column: $table.minDuePaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<String> get ref =>
+      $composableBuilder(column: $table.ref, builder: (column) => column);
+
+  GeneratedColumn<String> get dedupeKey =>
+      $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
+
+  GeneratedColumn<String> get rawSms =>
+      $composableBuilder(column: $table.rawSms, builder: (column) => column);
+
+  GeneratedColumn<String> get smsSender =>
+      $composableBuilder(column: $table.smsSender, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get noticedAt =>
+      $composableBuilder(column: $table.noticedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<BillStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get paidTxnId =>
+      $composableBuilder(column: $table.paidTxnId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<BillRepeat, String> get repeat =>
+      $composableBuilder(column: $table.repeat, builder: (column) => column);
+
+  GeneratedColumn<bool> get manual =>
+      $composableBuilder(column: $table.manual, builder: (column) => column);
+}
+
+class $$BillsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BillsTable,
+          Bill,
+          $$BillsTableFilterComposer,
+          $$BillsTableOrderingComposer,
+          $$BillsTableAnnotationComposer,
+          $$BillsTableCreateCompanionBuilder,
+          $$BillsTableUpdateCompanionBuilder,
+          (Bill, BaseReferences<_$AppDatabase, $BillsTable, Bill>),
+          Bill,
+          PrefetchHooks Function()
+        > {
+  $$BillsTableTableManager(_$AppDatabase db, $BillsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$BillsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$BillsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$BillsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> amountPaise = const Value.absent(),
+                Value<int?> minDuePaise = const Value.absent(),
+                Value<DateTime> dueDate = const Value.absent(),
+                Value<String?> ref = const Value.absent(),
+                Value<String> dedupeKey = const Value.absent(),
+                Value<String?> rawSms = const Value.absent(),
+                Value<String?> smsSender = const Value.absent(),
+                Value<DateTime> noticedAt = const Value.absent(),
+                Value<BillStatus> status = const Value.absent(),
+                Value<int?> paidTxnId = const Value.absent(),
+                Value<BillRepeat> repeat = const Value.absent(),
+                Value<bool> manual = const Value.absent(),
+              }) => BillsCompanion(
+                id: id,
+                kind: kind,
+                title: title,
+                amountPaise: amountPaise,
+                minDuePaise: minDuePaise,
+                dueDate: dueDate,
+                ref: ref,
+                dedupeKey: dedupeKey,
+                rawSms: rawSms,
+                smsSender: smsSender,
+                noticedAt: noticedAt,
+                status: status,
+                paidTxnId: paidTxnId,
+                repeat: repeat,
+                manual: manual,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String title,
+                required int amountPaise,
+                Value<int?> minDuePaise = const Value.absent(),
+                required DateTime dueDate,
+                Value<String?> ref = const Value.absent(),
+                required String dedupeKey,
+                Value<String?> rawSms = const Value.absent(),
+                Value<String?> smsSender = const Value.absent(),
+                required DateTime noticedAt,
+                Value<BillStatus> status = const Value.absent(),
+                Value<int?> paidTxnId = const Value.absent(),
+                Value<BillRepeat> repeat = const Value.absent(),
+                Value<bool> manual = const Value.absent(),
+              }) => BillsCompanion.insert(
+                id: id,
+                kind: kind,
+                title: title,
+                amountPaise: amountPaise,
+                minDuePaise: minDuePaise,
+                dueDate: dueDate,
+                ref: ref,
+                dedupeKey: dedupeKey,
+                rawSms: rawSms,
+                smsSender: smsSender,
+                noticedAt: noticedAt,
+                status: status,
+                paidTxnId: paidTxnId,
+                repeat: repeat,
+                manual: manual,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BillsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BillsTable,
+      Bill,
+      $$BillsTableFilterComposer,
+      $$BillsTableOrderingComposer,
+      $$BillsTableAnnotationComposer,
+      $$BillsTableCreateCompanionBuilder,
+      $$BillsTableUpdateCompanionBuilder,
+      (Bill, BaseReferences<_$AppDatabase, $BillsTable, Bill>),
+      Bill,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7664,4 +8917,6 @@ class $AppDatabaseManager {
       $$RemindersTableTableManager(_db, _db.reminders);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$BillsTableTableManager get bills =>
+      $$BillsTableTableManager(_db, _db.bills);
 }

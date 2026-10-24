@@ -9,6 +9,7 @@ import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
+import 'daily_view.dart';
 
 /// Where the money went: one ring, one highlighted category, tiles that
 /// double as the legend and the table, and a filter per account.
@@ -23,6 +24,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   InsightsPeriod _period = InsightsPeriod.month;
   AccountRef? _account; // null: every account
   SpendCategory? _picked; // null: the biggest category is highlighted
+  bool _daily = false; // "Day by day" instead of "Where it went"
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +51,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: Space.screenPad),
           child: Text('Insights', style: t.headlineMedium),
         ),
+        const SizedBox(height: 14),
+        InsightsModeSwitch(daily: _daily, onChanged: (v) => setState(() => _daily = v)),
+        if (_daily) ...[
+          const SizedBox(height: 14),
+          const DailyView(),
+        ] else ...[
         if (accounts.length > 1) ...[
           const SizedBox(height: 14),
           _AccountChips(
@@ -125,6 +133,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               ],
             ]),
           ),
+        ],
         ],
       ],
     );

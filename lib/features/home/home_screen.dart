@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
+import '../bills/bills_screen.dart';
 import '../privacy/privacy_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../theme/tokens.dart';
@@ -91,6 +92,10 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(width: Space.sm),
                       Expanded(child: _Tile(label: 'Money in', amount: monthIn, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenLedger)),
                     ]),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+              child: BillsHomeCard(),
             ),
             const SizedBox(height: Space.sm),
             _ActivitySheet(rows: s.rows, smsOff: sync.access == SmsAccess.notGranted, onViewAll: onOpenLedger),

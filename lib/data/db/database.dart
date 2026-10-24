@@ -114,6 +114,33 @@ class Settlements extends Table {
   DateTimeColumn get settledAt => dateTime()();
 }
 
+/// Where a bill stands. `dismissed`: "not a bill" (a misread SMS).
+enum BillStatus { due, paid, dismissed }
+
+/// How a bill the user added comes back. SMS bills don't repeat: each
+/// reminder SMS makes its own row.
+enum BillRepeat { none, monthly, yearly }
+
+@DataClassName('Bill')
+class Bills extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => text()(); // BillKind name
+  TextColumn get title => text()();
+  IntColumn get amountPaise => integer()();
+  IntColumn get minDuePaise => integer().nullable()();
+  DateTimeColumn get dueDate => dateTime()();
+  TextColumn get ref => text().nullable()(); // card or policy last digits
+  /// kind|amount|date: the insurer's and the broker's SMS about one premium share it.
+  TextColumn get dedupeKey => text().unique()();
+  TextColumn get rawSms => text().nullable()();
+  TextColumn get smsSender => text().nullable()();
+  DateTimeColumn get noticedAt => dateTime()();
+  TextColumn get status => textEnum<BillStatus>().withDefault(Constant(BillStatus.due.name))();
+  IntColumn get paidTxnId => integer().nullable()();
+  TextColumn get repeat => textEnum<BillRepeat>().withDefault(Constant(BillRepeat.none.name))();
+  BoolColumn get manual => boolean().withDefault(const Constant(false))();
+}
+
 class Reminders extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get personId => integer().references(People, #id)();
@@ -122,13 +149,13 @@ class Reminders extends Table {
   DateTimeColumn get sentAt => dateTime()();
 }
 
-@DriftDatabase(tables: [Transactions, People, Groups, GroupMembers, Splits, SplitShares, Settlements, Reminders, AppSettings])
+@DriftDatabase(tables: [Transactions, People, Groups, GroupMembers, Splits, SplitShares, Settlements, Reminders, AppSettings, Bills])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
 
   @override
   int get schemaVersion => currentSchema;
-  static const currentSchema = 4;
+  static const currentSchema = 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,6 +170,7 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(splits, splits.title);
           }
           if (from < 4) await m.addColumn(transactions, transactions.categoryByUser);
+          if (from < 5) await m.createTable(bills);
         },
       );
 }
