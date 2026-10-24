@@ -85,6 +85,8 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
       if (mounted) Navigator.of(context).pop(ReminderSent.gmail);
     } on GmailException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Something went wrong sending that. Try again, or share it another way.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -292,7 +292,8 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
             padding: EdgeInsets.fromLTRB(Space.cardInset, 14, Space.cardInset, MediaQuery.paddingOf(context).bottom + 14),
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [c.bg, c.bg, c.bg.withValues(alpha: 0)], stops: const [0, .7, 1])),
             child: SheetButton(
-              label: blocker == null ? (_saving ? 'Splitting…' : 'Confirm split') : 'Confirm split',
+              // The reason sits on the button itself: the line above can scroll out of view.
+              label: blocker ?? (_saving ? 'Splitting…' : 'Confirm split'),
               onTap: blocker == null && !_saving ? () => _confirm(people) : null,
             ),
           ),

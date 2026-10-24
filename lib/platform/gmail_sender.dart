@@ -31,16 +31,15 @@ class GmailSender {
   }
 
   /// Opens Google's account picker and consent. Null if the user backs out.
+  /// On Android the scopes given to [GoogleSignIn] are requested right here,
+  /// so there is no separate scope check (canAccessScopes is web-only).
   Future<GoogleSignInAccount?> connect() async {
     try {
-      final account = await _gsi.signIn();
-      if (account == null) return null;
-      if (!await _gsi.canAccessScopes(const [gmailSendScope])) {
-        if (!await _gsi.requestScopes(const [gmailSendScope])) return null;
-      }
-      return account;
+      return await _gsi.signIn();
     } on PlatformException catch (e) {
       throw GmailException(_explain(e));
+    } catch (_) {
+      throw const GmailException(_genericSignIn);
     }
   }
 
@@ -90,6 +89,9 @@ class GmailSender {
     if (s.contains(': 10') || s.contains('DEVELOPER_ERROR')) {
       return 'Gmail sign-in isn\'t set up for this build yet. Share the reminder another way for now.';
     }
-    return 'Couldn\'t sign in to Google. Try again, or share the reminder another way.';
+    return _genericSignIn;
   }
+
+  static const _genericSignIn = 'Google didn\'t connect that account. While Hisplit is in testing, only approved test accounts '
+      'can send. Try another account, or share the reminder another way.';
 }
