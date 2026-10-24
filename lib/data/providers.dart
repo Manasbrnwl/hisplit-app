@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/today.dart';
+import '../platform/alerts_channel.dart';
 import '../sms/sample_sms.dart';
 import '../sms/sms_channel.dart';
 import 'db/database.dart';
 import 'ledger_repository.dart';
+import 'settings_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -15,14 +18,33 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 });
 
 final smsChannelProvider = Provider<SmsChannel>((ref) => const SmsChannel());
+final alertsChannelProvider = Provider<AlertsChannel>((ref) => const AlertsChannel());
 
 final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) => LedgerRepository(ref.watch(databaseProvider)));
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) => SettingsRepository(ref.watch(databaseProvider)));
+
+final settingsProvider = StreamProvider<AlertSettings>((ref) => ref.watch(settingsRepositoryProvider).watch());
 
 /// Every transaction in the calendar month containing [month], newest first.
 final monthLedgerProvider = StreamProvider.family<List<Txn>, DateTime>((ref, month) {
   final from = DateTime(month.year, month.month);
   final to = DateTime(month.year, month.month + 1);
   return ref.watch(ledgerRepositoryProvider).watchRange(from, to);
+});
+
+/// Today's rows. Re-keyed by date so the day rolls over at midnight on rebuild.
+final todayLedgerProvider = StreamProvider<List<Txn>>((ref) {
+  final now = DateTime.now();
+  final from = DateTime(now.year, now.month, now.day);
+  return ref.watch(ledgerRepositoryProvider).watchRange(from, from.add(const Duration(days: 1)));
+});
+
+final todaySummaryProvider = Provider<AsyncValue<TodaySummary>>((ref) {
+  final rows = ref.watch(todayLedgerProvider);
+  final settings = ref.watch(settingsProvider);
+  if (rows.hasError) return AsyncValue.error(rows.error!, rows.stackTrace ?? StackTrace.current);
+  if (!rows.hasValue || !settings.hasValue) return const AsyncValue.loading();
+  return AsyncValue.data(TodaySummary.compute(today: rows.value!, budget: settings.value!.dailyBudget));
 });
 
 enum SmsAccess { unknown, unsupported, notGranted, granted }
@@ -42,13 +64,20 @@ class SmsSyncState {
 /// arrived while the app was closed, and the live stream while it is open.
 class SmsSyncController extends Notifier<SmsSyncState> {
   StreamSubscription<RawSms>? _live;
+  final _newDebits = StreamController<Txn>.broadcast();
+
+  /// Debits that arrived live while the app is open, for the in-app popup.
+  Stream<Txn> get newDebits => _newDebits.stream;
 
   SmsChannel get _channel => ref.read(smsChannelProvider);
   LedgerRepository get _repo => ref.read(ledgerRepositoryProvider);
 
   @override
   SmsSyncState build() {
-    ref.onDispose(() => _live?.cancel());
+    ref.onDispose(() {
+      _live?.cancel();
+      _newDebits.close();
+    });
     Future.microtask(_start);
     return const SmsSyncState();
   }
@@ -63,9 +92,19 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     if (granted) await _listen();
   }
 
+  /// Ingest anything queued while the app was closed. Safe to call often.
+  Future<void> drain() async {
+    if (state.access == SmsAccess.granted) await _repo.ingest(await _channel.drainPending());
+  }
+
   Future<void> _listen() async {
     await _repo.ingest(await _channel.drainPending());
-    _live ??= _channel.incoming().listen((m) => _repo.ingest([m]));
+    _live ??= _channel.incoming().listen((m) async {
+      final rows = await _repo.byIds(await _repo.ingest([m]));
+      for (final t in rows) {
+        if (t.direction == TxnDirection.debit && t.exclusion == TxnExclusion.none) _newDebits.add(t);
+      }
+    });
   }
 
   /// Ask for permission, then import the last 90 days of bank messages.
@@ -76,7 +115,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     state = state.copyWith(importing: true);
     try {
       final inbox = await _channel.readInbox(since: DateTime.now().subtract(const Duration(days: 90)));
-      final added = await _repo.ingest(inbox);
+      final added = (await _repo.ingest(inbox)).length;
       await _listen();
       state = state.copyWith(importing: false, lastImported: added);
       return added;
@@ -89,10 +128,25 @@ class SmsSyncController extends Notifier<SmsSyncState> {
   /// Debug builds only: fill the ledger without a phone or permission.
   Future<int> importSamples() async {
     assert(kDebugMode);
-    final added = await _repo.ingest(sampleSms(DateTime.now()));
+    final added = (await _repo.ingest(sampleSms(DateTime.now()))).length;
     state = state.copyWith(lastImported: added);
     return added;
   }
 }
 
 final smsSyncProvider = NotifierProvider<SmsSyncController, SmsSyncState>(SmsSyncController.new);
+
+@immutable
+class AlertPermissions {
+  const AlertPermissions({required this.overlay, required this.notifications});
+  final bool overlay;
+  final bool notifications;
+  bool get all => overlay && notifications;
+}
+
+/// Re-read on resume: the overlay permission is granted in system Settings.
+final alertPermissionsProvider = FutureProvider<AlertPermissions>((ref) async {
+  final ch = ref.watch(alertsChannelProvider);
+  if (!ch.isSupported) return const AlertPermissions(overlay: true, notifications: true);
+  return AlertPermissions(overlay: await ch.canDrawOverlays(), notifications: await ch.notificationsAllowed());
+});

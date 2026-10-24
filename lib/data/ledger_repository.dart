@@ -14,10 +14,10 @@ class LedgerRepository {
   LedgerRepository(this._db);
   final AppDatabase _db;
 
-  /// Parses, dedupes and stores [messages]; returns how many new transactions
-  /// were added. Re-running on the same messages adds nothing.
-  Future<int> ingest(List<RawSms> messages) async {
-    var added = 0;
+  /// Parses, dedupes and stores [messages]; returns the ids of the new
+  /// transactions. Re-running on the same messages adds nothing.
+  Future<List<int>> ingest(List<RawSms> messages) async {
+    final added = <int>[];
     final hints = <int, bool>{}; // row id → SMS said "own account"
     await _db.transaction(() async {
       for (final m in messages) {
@@ -44,12 +44,12 @@ class LedgerRepository {
               mode: InsertMode.insertOrIgnore,
             );
         if (id > 0) {
-          added++;
+          added.add(id);
           if (p.ownAccountHint) hints[id] = true;
         }
       }
     });
-    if (added > 0) await _reclassifyTransfers(hints);
+    if (added.isNotEmpty) await _reclassifyTransfers(hints);
     return added;
   }
 
@@ -70,6 +70,18 @@ class LedgerRepository {
       ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]);
     return q.watch();
   }
+
+  Future<List<Txn>> byIds(List<int> ids) =>
+      ids.isEmpty ? Future.value(const []) : (_db.select(_db.transactions)..where((t) => t.id.isIn(ids))).get();
+
+  /// The row created from the SMS that [sender] sent at [at], if stored.
+  Future<Txn?> findBySms(String sender, DateTime at) => (_db.select(_db.transactions)
+        ..where((t) => t.smsSender.equals(sender) & t.occurredAt.equals(at))
+        ..limit(1))
+      .getSingleOrNull();
+
+  Future<void> setSplitState(int id, SplitState state) =>
+      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(splitState: Value(state)));
 
   Future<void> setCategory(int id, SpendCategory category) =>
       (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(category: Value(category.name)));

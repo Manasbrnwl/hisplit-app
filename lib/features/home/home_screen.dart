@@ -1,107 +1,133 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../core/today.dart';
+import '../../data/db/database.dart';
+import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
+import '../alerts/alerts_sheet.dart';
 import '../ledger/add_cash_sheet.dart';
+import '../ledger/txn_detail_sheet.dart';
 import '../payment_popup/live_payment_sheet.dart';
-import 'home_state.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.onOpenPeople, required this.onOpenLedger});
+  const HomeScreen({super.key, required this.onOpenLedger});
 
-  final VoidCallback onOpenPeople;
   final VoidCallback onOpenLedger;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(homeProvider);
     final c = context.colors;
     final t = Theme.of(context).textTheme;
+    final today = ref.watch(todaySummaryProvider);
+    final month = ref.watch(monthLedgerProvider(DateTime(DateTime.now().year, DateTime.now().month))).value ?? const <Txn>[];
+    final sync = ref.watch(smsSyncProvider);
+    final perms = ref.watch(alertPermissionsProvider).value;
 
-    final headline2 = s.overBudget ? '${formatInr(-s.leftToday)} over today.' : '${formatInr(s.leftToday)} left for today.';
+    return today.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Couldn\'t load today: $e')),
+      data: (s) {
+        final headline2 = s.overBudget ? '${formatInr(-s.left)} over today.' : '${formatInr(s.left)} left for today.';
+        final monthSpent = month.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
+        final monthIn = month.where((x) => x.direction == TxnDirection.credit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
 
-    return ListView(
-      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 14, bottom: 120),
-      children: [
-        _Header(name: '${s.userName} Sharma'),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.screenPad, 22, Space.screenPad, 18),
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(text: 'Hello ${s.userName},\n'),
-              TextSpan(text: headline2, style: TextStyle(color: c.textTertiary)),
-            ]),
-            style: t.headlineMedium,
-          ),
-        ),
-        _BudgetCard(state: s),
-        AnimatedSize(
-          duration: Motion.enter,
-          curve: Motion.easeOut,
-          child: s.isSplit
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-                  child: _NeedsSplitCard(pending: s.pending, onTap: () => showLivePaymentSheet(context, ref)),
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-          child: Row(children: [
-            Expanded(child: _BalanceTile(label: 'Owed to you', amount: s.owedToYou, incoming: true, onTap: onOpenPeople)),
-            const SizedBox(width: Space.sm),
-            Expanded(child: _BalanceTile(label: 'You owe', amount: s.youOwe, incoming: false, onTap: onOpenPeople)),
-          ]),
-        ),
-        const SizedBox(height: Space.sm),
-        _ActivitySheet(items: s.activity, onViewAll: onOpenLedger),
-      ],
+        return ListView(
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 14, bottom: 120),
+          children: [
+            _Header(onBell: () => showAlertsSheet(context), attention: perms != null && !perms.all),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.screenPad, 22, Space.screenPad, 18),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '${_greeting()},\n'),
+                  TextSpan(text: headline2, style: TextStyle(color: s.overBudget ? c.bad : c.textTertiary)),
+                ]),
+                style: t.headlineMedium,
+              ),
+            ),
+            _BudgetCard(
+              summary: s,
+              onEdit: () => showAlertsSheet(context),
+              onSplit: () {
+                final pick = s.splitSuggestion;
+                if (pick != null) {
+                  showLivePaymentSheet(context, pick);
+                } else {
+                  onOpenLedger();
+                }
+              },
+            ),
+            if (s.splitSuggestion != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+                child: _SplitCard(txn: s.splitSuggestion!, onTap: () => showLivePaymentSheet(context, s.splitSuggestion!)),
+              ),
+            if (perms != null && !perms.all && sync.access == SmsAccess.granted)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+                child: _AlertsPrompt(onTap: () => showAlertsSheet(context)),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+              child: Row(children: [
+                Expanded(child: _Tile(label: 'This month', amount: monthSpent, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenLedger)),
+                const SizedBox(width: Space.sm),
+                Expanded(child: _Tile(label: 'Money in', amount: monthIn, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenLedger)),
+              ]),
+            ),
+            const SizedBox(height: Space.sm),
+            _ActivitySheet(rows: s.rows, smsOff: sync.access == SmsAccess.notGranted, onViewAll: onOpenLedger),
+          ],
+        );
+      },
     );
+  }
+
+  static String _greeting() {
+    final h = DateTime.now().hour;
+    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
   }
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.name});
-  final String name;
+  const _Header({required this.onBell, required this.attention});
+  final VoidCallback onBell;
+  final bool attention;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final t = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.screenPad),
       child: Row(children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(colors: [Color(0xFFFFB37A), Color(0xFFE8466B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          ),
-          alignment: Alignment.center,
-          child: const Text('RS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(name, style: Theme.of(context).textTheme.bodyLarge)),
+        Text('Hisplit', style: t.titleMedium?.copyWith(fontSize: 19, letterSpacing: -0.5)),
+        Container(width: 6, height: 6, margin: const EdgeInsets.only(left: 2, top: 8), decoration: BoxDecoration(color: c.brand, shape: BoxShape.circle)),
+        const Spacer(),
         Pressable(
-          semanticLabel: 'Notifications, 1 new',
-          onTap: () {},
+          semanticLabel: attention ? 'Budget and alerts, needs setup' : 'Budget and alerts',
+          onTap: onBell,
           child: SizedBox(
             width: 48,
             height: 48,
             child: Stack(alignment: Alignment.center, children: [
               Container(width: 44, height: 44, decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle)),
               Icon(Icons.notifications_none_rounded, size: 21, color: c.text),
-              Positioned(
-                top: 12,
-                right: 13,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(color: const Color(0xFFFF5B2E), shape: BoxShape.circle, border: Border.all(color: c.surface, width: 2)),
+              if (attention)
+                Positioned(
+                  top: 12,
+                  right: 13,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: const Color(0xFFFF5B2E), shape: BoxShape.circle, border: Border.all(color: c.surface, width: 2)),
+                  ),
                 ),
-              ),
             ]),
           ),
         ),
@@ -111,14 +137,16 @@ class _Header extends StatelessWidget {
 }
 
 class _BudgetCard extends StatelessWidget {
-  const _BudgetCard({required this.state});
-  final HomeState state;
+  const _BudgetCard({required this.summary, required this.onEdit, required this.onSplit});
+  final TodaySummary summary;
+  final VoidCallback onEdit;
+  final VoidCallback onSplit;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final s = state;
+    final s = summary;
     final barColor = s.overBudget ? c.bad : c.ink;
     final duration = context.reduceMotion ? Duration.zero : const Duration(milliseconds: 700);
 
@@ -137,15 +165,21 @@ class _BudgetCard extends StatelessWidget {
           duration: duration,
           curve: Motion.easeOut,
           style: t.displaySmall!.copyWith(color: s.overBudget ? c.bad : c.text),
-          child: Text(formatInr(s.spentToday)),
+          child: Text(formatInr(s.spent)),
         ),
         const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: Text('Daily budget', style: t.bodyLarge)),
-          Text(formatInr(s.dailyBudget), style: t.bodyLarge),
-        ]),
+        Pressable(
+          onTap: onEdit,
+          semanticLabel: 'Daily budget ${formatInr(s.budget)}, edit',
+          child: Row(children: [
+            Text('Daily budget', style: t.bodyLarge),
+            const SizedBox(width: 6),
+            Icon(Icons.edit_outlined, size: 15, color: c.textSecondary),
+            const Spacer(),
+            Text(formatInr(s.budget), style: t.bodyLarge),
+          ]),
+        ),
         const SizedBox(height: 10),
-        // Thin limit line: a hairline track with a slightly heavier fill.
         SizedBox(
           height: 5,
           child: LayoutBuilder(builder: (context, box) {
@@ -154,7 +188,7 @@ class _BudgetCard extends StatelessWidget {
               AnimatedContainer(
                 duration: duration,
                 curve: Motion.easeOut,
-                width: box.maxWidth * s.budgetUsed,
+                width: box.maxWidth * s.used,
                 height: 5,
                 decoration: BoxDecoration(color: barColor, borderRadius: BorderRadius.circular(5)),
               ),
@@ -165,7 +199,7 @@ class _BudgetCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Text(
-              s.overBudget ? 'Over by ${formatInr(-s.leftToday)}' : '${(s.budgetUsed * 100).round()}% used',
+              s.overBudget ? 'Over by ${formatInr(-s.left)}' : '${(s.used * 100).round()}% used',
               style: t.bodySmall?.copyWith(color: s.overBudget ? c.bad : c.textSecondary),
             ),
           ),
@@ -173,7 +207,7 @@ class _BudgetCard extends StatelessWidget {
         ]),
         const SizedBox(height: 18),
         Row(children: [
-          Expanded(child: InkButton(label: 'Split a bill', trailing: const Icon(Icons.call_split_rounded), onTap: () {})),
+          Expanded(child: InkButton(label: 'Split a bill', trailing: const Icon(Icons.call_split_rounded), onTap: onSplit)),
           const SizedBox(width: Space.sm),
           Expanded(child: InkButton(label: 'Add cash', trailing: const Icon(Icons.add_circle_rounded), onTap: () => showAddCashSheet(context))),
         ]),
@@ -182,63 +216,62 @@ class _BudgetCard extends StatelessWidget {
   }
 }
 
-class _NeedsSplitCard extends StatelessWidget {
-  const _NeedsSplitCard({required this.pending, required this.onTap});
-  final PendingSplit pending;
+class _SplitCard extends StatelessWidget {
+  const _SplitCard({required this.txn, required this.onTap});
+  final Txn txn;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
+    final cat = SpendCategory.fromId(txn.category);
+    final pending = txn.splitState == SplitState.pending;
+    final ago = DateTime.now().difference(txn.occurredAt);
+    final when = ago.inMinutes < 60 ? '${ago.inMinutes.clamp(1, 59)} min ago' : DateFormat.jm().format(txn.occurredAt);
+
     return Pressable(
       onTap: onTap,
-      semanticLabel: '${pending.payee}, ${formatInr(pending.amount)}, looks like a group bill. Split now.',
+      semanticLabel: '${txn.payee}, ${formatInr(txn.amountPaise)}. ${pending ? 'Ready to split' : 'Looks like a group bill'}. Split now.',
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.tile)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            _Overlap(children: [
-              _Disc(color: const Color(0xFFFFE3D6), child: const Text('RD', style: TextStyle(color: Color(0xFFB8430F), fontWeight: FontWeight.w700, fontSize: 12))),
-              _Disc(color: c.brand, child: Icon(Icons.call_split_rounded, size: 17, color: c.onBrand)),
-            ]),
+            SizedBox(
+              width: 74,
+              height: 42,
+              child: Stack(children: [
+                _Disc(color: cat.tint, child: Text(cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12))),
+                Positioned(left: 32, child: _Disc(color: c.brand, child: Icon(Icons.call_split_rounded, size: 17, color: c.onBrand))),
+              ]),
+            ),
             const Spacer(),
-            Text('${pending.minutesAgo} min ago', style: t.bodySmall),
+            Text(when, style: t.bodySmall),
           ]),
           const SizedBox(height: 14),
           Text.rich(
-            TextSpan(children: [
-              TextSpan(text: 'Your ${pending.payee} bill '),
-              TextSpan(text: 'looks like a group bill.', style: TextStyle(color: c.brand)),
-              const TextSpan(text: ' Split it to get back under budget.'),
-            ]),
+            TextSpan(children: pending
+                ? [
+                    TextSpan(text: 'Your ${txn.payee} bill is '),
+                    TextSpan(text: 'ready to split.', style: TextStyle(color: c.brand)),
+                    const TextSpan(text: ' Pick who it was with.'),
+                  ]
+                : [
+                    TextSpan(text: 'Your ${txn.payee} bill '),
+                    TextSpan(text: 'looks like a group bill.', style: TextStyle(color: c.brand)),
+                    const TextSpan(text: ' Split it to bring today back down.'),
+                  ]),
             style: t.titleMedium?.copyWith(height: 1.3),
           ),
           const SizedBox(height: 14),
           Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Text(formatInr(pending.amount), style: t.titleLarge),
+            Text(formatInr(txn.amountPaise), style: t.titleLarge),
             const Spacer(),
             Text('Split now →', style: t.labelLarge?.copyWith(color: c.brand, fontSize: 14)),
           ]),
         ]),
       ),
-    );
-  }
-}
-
-class _Overlap extends StatelessWidget {
-  const _Overlap({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 42.0 + (children.length - 1) * 32,
-      height: 42,
-      child: Stack(children: [
-        for (var i = 0; i < children.length; i++) Positioned(left: i * 32.0, top: 0, child: children[i]),
-      ]),
     );
   }
 }
@@ -260,11 +293,48 @@ class _Disc extends StatelessWidget {
   }
 }
 
-class _BalanceTile extends StatelessWidget {
-  const _BalanceTile({required this.label, required this.amount, required this.incoming, required this.onTap});
+class _AlertsPrompt extends StatelessWidget {
+  const _AlertsPrompt({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: 'Get alerts as you pay. Set up.',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(color: c.brandSoft, borderRadius: BorderRadius.circular(Radii.tile)),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: c.brand, shape: BoxShape.circle),
+            child: Icon(Icons.bolt_rounded, color: c.onBrand, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Get alerts as you pay', style: t.bodyLarge),
+              const SizedBox(height: 2),
+              Text('A popup to split on the spot, and a nudge when you cross your budget.', style: t.bodySmall?.copyWith(color: c.text)),
+            ]),
+          ),
+          Icon(Icons.chevron_right_rounded, color: c.text),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.label, required this.amount, required this.icon, required this.iconColor, required this.onTap});
   final String label;
   final Paise amount;
-  final bool incoming;
+  final IconData icon;
+  final Color iconColor;
   final VoidCallback onTap;
 
   @override
@@ -278,10 +348,7 @@ class _BalanceTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.tile)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text(label, style: t.bodySmall)),
-            Icon(incoming ? Icons.north_east_rounded : Icons.south_east_rounded, size: 17, color: incoming ? c.good : c.bad),
-          ]),
+          Row(children: [Expanded(child: Text(label, style: t.bodySmall)), Icon(icon, size: 17, color: iconColor)]),
           const SizedBox(height: 10),
           Text(formatInr(amount), style: t.titleLarge),
         ]),
@@ -291,8 +358,9 @@ class _BalanceTile extends StatelessWidget {
 }
 
 class _ActivitySheet extends StatelessWidget {
-  const _ActivitySheet({required this.items, required this.onViewAll});
-  final List<ActivityItem> items;
+  const _ActivitySheet({required this.rows, required this.smsOff, required this.onViewAll});
+  final List<Txn> rows;
+  final bool smsOff;
   final VoidCallback onViewAll;
 
   @override
@@ -316,57 +384,73 @@ class _ActivitySheet extends StatelessWidget {
         ]),
         Text('Today', style: t.bodySmall),
         const SizedBox(height: Space.sm),
-        for (final item in items) ...[_ActivityRow(item: item), const SizedBox(height: Space.sm)],
+        if (rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text(
+                smsOff ? 'Turn on SMS tracking from the Ledger to fill this in automatically.' : 'No payments yet today.',
+                style: t.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        for (final r in rows) ...[_ActivityRow(txn: r), const SizedBox(height: Space.sm)],
       ]),
     );
   }
 }
 
 class _ActivityRow extends StatelessWidget {
-  const _ActivityRow({required this.item});
-  final ActivityItem item;
+  const _ActivityRow({required this.txn});
+  final Txn txn;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final (Color bg, Color fg) = switch (item.tone) {
-      ActivityTone.owedBack => (c.goodSoft, c.good),
-      ActivityTone.unsplit || ActivityTone.merchantWarm => (const Color(0xFFFFE9DC), const Color(0xFFB8430F)),
-      ActivityTone.merchantCool => (const Color(0xFFDEE8FF), const Color(0xFF2448B8)),
-      ActivityTone.neutral => (c.surfaceMuted, c.textSecondary),
+    final cat = SpendCategory.fromId(txn.category);
+    final excluded = txn.exclusion != TxnExclusion.none;
+    final isCredit = txn.direction == TxnDirection.credit;
+    final source = txn.source == TxnSource.manual ? 'Cash' : (txn.bank ?? 'Bank');
+    final status = switch (txn.splitState) {
+      SplitState.pending => 'ready to split',
+      SplitState.split => 'split',
+      _ => excluded ? 'not counted' : cat.label,
     };
-    final amountColor = item.tone == ActivityTone.unsplit
-        ? c.bad
-        : item.amount > 0
-            ? c.good
-            : c.text;
+    final amount = formatInr(isCredit ? txn.amountPaise : -txn.amountPaise, signed: true);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(Radii.row)),
-      child: Row(children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text(item.mark, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12.5)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.name, style: t.bodyLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 1),
-            Text(item.subtitle, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ]),
-        ),
-        const SizedBox(width: Space.sm),
-        Text(
-          formatInr(item.amount, signed: true),
-          style: t.bodyLarge?.copyWith(color: amountColor, fontFeatures: const [FontFeature.tabularFigures()]),
-        ),
-      ]),
+    return Pressable(
+      onTap: () => showTxnDetailSheet(context, txn),
+      semanticLabel: '${txn.payee}, $amount, $status',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(Radii.row)),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: excluded ? c.surfaceMuted : cat.tint, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: excluded
+                ? Icon(Icons.swap_horiz_rounded, size: 19, color: c.textSecondary)
+                : Text(cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(txn.payee, style: t.bodyLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 1),
+              Text('$source · ${DateFormat.jm().format(txn.occurredAt)} · $status', style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+          const SizedBox(width: Space.sm),
+          Text(
+            amount,
+            style: t.bodyLarge?.copyWith(color: excluded ? c.textSecondary : (isCredit ? c.good : c.text), fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ]),
+      ),
     );
   }
 }

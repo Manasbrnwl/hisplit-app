@@ -58,6 +58,16 @@ void main() {
       expect(p.category, SpendCategory.groceries);
     });
 
+    test('restaurant chains are food, and acronyms keep their capitals', () {
+      final bbq = SmsParser.parse('VM-HDFCBK', 'Sent Rs.1200.00\nFrom HDFC Bank A/C *4821\nTo BARBEQUE NATION\nOn 24/10/26\nRef 429812347777')!;
+      expect(bbq.payee, 'Barbeque Nation');
+      expect(bbq.category, SpendCategory.food);
+
+      final pvr = SmsParser.parse('VM-HDFCBK', 'Sent Rs.1800.00\nFrom HDFC Bank A/C *4821\nTo PVR CINEMAS\nOn 24/10/26\nRef 429812348888')!;
+      expect(pvr.payee, 'PVR Cinemas');
+      expect(pvr.category, SpendCategory.entertainment);
+    });
+
     test('paying a person over UPI is categorised as People', () {
       final p = SmsParser.parse('VM-HDFCBK', 'Sent Rs.450.00\nFrom HDFC Bank A/C *4821\nTo dev.rao@okicici\nOn 22/10/26\nRef 429812340001')!;
       expect(p.payee, 'Dev Rao');

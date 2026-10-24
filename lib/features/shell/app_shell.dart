@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/today.dart';
+import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../home/home_screen.dart';
 import '../ledger/add_cash_sheet.dart';
 import '../ledger/ledger_screen.dart';
+import '../payment_popup/live_payment_sheet.dart';
 import 'pill_nav_bar.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -15,26 +20,81 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
   int _index = 0;
+  StreamSubscription<Txn>? _newDebits;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Live debits while the app is open get the in-app popup.
+    _newDebits = ref.read(smsSyncProvider.notifier).newDebits.listen(_onNewDebit);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleLaunchAction());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _newDebits?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // Back from Settings (overlay permission) or from the popup / a notification.
+    ref.invalidate(alertPermissionsProvider);
+    ref.invalidate(todayLedgerProvider); // rolls the day over after midnight
+    ref.read(smsSyncProvider.notifier).drain().then((_) => _handleLaunchAction());
+  }
+
+  Future<void> _handleLaunchAction() async {
+    final action = await ref.read(alertsChannelProvider).takeLaunchAction();
+    if (action == null || action.action != 'split' || !mounted) return;
+    final sync = ref.read(smsSyncProvider.notifier);
+    await sync.drain();
+    final txn = await ref.read(ledgerRepositoryProvider).findBySms(action.sender, action.at);
+    if (txn == null || !mounted) return;
+    await ref.read(ledgerRepositoryProvider).setSplitState(txn.id, SplitState.pending);
+    setState(() => _index = 0);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${txn.payee} is ready to split. Pick who it was with.')));
+    }
+  }
+
+  void _onNewDebit(Txn txn) {
+    // In the background the native overlay already showed this payment; the
+    // engine still receives the SMS, so don't queue a second, in-app popup.
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    final settings = ref.read(settingsProvider).value;
+    if (!mounted || settings == null || !settings.popupsEnabled || txn.amountPaise < settings.popupMinimum) return;
+    showLivePaymentSheet(context, txn);
+  }
 
   void _go(int i) => setState(() => _index = i);
 
   @override
   Widget build(BuildContext context) {
-    // Keeps SMS sync alive for the whole session: drains messages that came in
-    // while the app was closed and listens for new ones.
+    // Keeps SMS sync alive for the whole session.
     ref.watch(smsSyncProvider);
+
+    // The native popup and nudges run while the app is closed, so hand them
+    // today's ledger-accurate spend and the settings whenever either changes.
+    ref.listen<AsyncValue<TodaySummary>>(todaySummaryProvider, (_, next) {
+      final summary = next.value;
+      final settings = ref.read(settingsProvider).value;
+      if (summary != null && settings != null) {
+        ref.read(alertsChannelProvider).syncBudget(settings: settings, spentToday: summary.spent);
+      }
+    });
 
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _index, children: [
-        HomeScreen(
-          onOpenPeople: () => _go(2),
-          onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen())),
-        ),
+        HomeScreen(onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen()))),
         const _ComingNext(title: 'Insights', note: 'Monthly donut, category tiles and the "not counted" total land here next.'),
-        const _ComingNext(title: 'People', note: 'Balances, friend ledgers, settle up and Gmail reminders land here next.'),
+        const _ComingNext(title: 'People', note: 'Friends, groups, splitting, settle up and Gmail reminders land here next.'),
       ]),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),

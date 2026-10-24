@@ -1,37 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../data/db/database.dart';
+import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
-import '../home/home_state.dart';
 
-/// The live popup shown the moment a payment SMS lands. In-app for now; the
-/// Android overlay (SYSTEM_ALERT_WINDOW) will render this same widget.
-Future<void> showLivePaymentSheet(BuildContext context, WidgetRef ref) {
+/// The in-app version of the live popup, for when the app is already open.
+/// The over-other-apps version is native: android/.../PaymentOverlay.kt.
+Future<void> showLivePaymentSheet(BuildContext context, Txn txn) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0x73080810),
     sheetAnimationStyle: AnimationStyle(duration: Motion.enter, curve: Motion.drawer, reverseDuration: const Duration(milliseconds: 240)),
-    builder: (_) => const _LivePaymentSheet(),
+    builder: (_) => _LivePaymentSheet(txn: txn),
   );
 }
 
 class _LivePaymentSheet extends ConsumerWidget {
-  const _LivePaymentSheet();
+  const _LivePaymentSheet({required this.txn});
+  final Txn txn;
 
   static const _sheetBg = Color(0xFF121216);
   static const _glow = Color(0xFFFF7A1A);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(homeProvider);
     final t = Theme.of(context).textTheme;
-    final share = (s.pending.amount / s.pending.groupSize).round();
-    final overBy = s.otherSpendToday + s.pending.amount - s.dailyBudget;
+    final summary = ref.watch(todaySummaryProvider).value;
+    final repo = ref.read(ledgerRepositoryProvider);
+    final overBy = summary == null ? 0 : -summary.left;
     final white60 = Colors.white.withValues(alpha: .62);
+    final source = txn.source == TxnSource.manual ? 'your cash entry' : 'your ${txn.bank ?? 'bank'} SMS';
+
+    void close(String? message) {
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
 
     return SafeArea(
       minimum: const EdgeInsets.all(8),
@@ -57,11 +67,11 @@ class _LivePaymentSheet extends ConsumerWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 36, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4))),
                 const SizedBox(height: 18),
-                _Chip(text: 'Detected from your HDFC SMS'),
+                _Chip(text: 'Detected from $source'),
                 const SizedBox(height: 18),
-                Text('You paid ${s.pending.payee}', style: t.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: .82), fontWeight: FontWeight.w500, fontSize: 16)),
+                Text('You paid ${txn.payee}', style: t.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: .82), fontWeight: FontWeight.w500, fontSize: 16)),
                 const SizedBox(height: 2),
-                Text(formatInr(s.pending.amount), style: t.displaySmall?.copyWith(color: Colors.white, fontSize: 56)),
+                Text(formatInr(txn.amountPaise), style: t.displaySmall?.copyWith(color: Colors.white, fontSize: 56)),
                 const SizedBox(height: 8),
                 if (overBy > 0)
                   Container(
@@ -78,18 +88,15 @@ class _LivePaymentSheet extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(children: [
-                    _Row(k: 'Category', v: 'Dining', color: white60, divider: true),
-                    _Row(k: 'Split ${s.pending.groupSize} ways', v: 'You pay ${formatInr(share)}', color: white60),
+                    _Row(k: 'Category', v: SpendCategory.fromId(txn.category).label, color: white60, divider: txn.accountMask != null),
+                    if (txn.accountMask != null) _Row(k: 'Paid from', v: '${txn.bank ?? 'Account'} ••${txn.accountMask}', color: white60),
                   ]),
                 ),
                 const SizedBox(height: 14),
                 Pressable(
-                  onTap: () {
-                    ref.read(homeProvider.notifier).splitPendingEqually();
-                    Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Split ${s.pending.groupSize} ways · ${formatInr(share * (s.pending.groupSize - 1))} coming back to you')),
-                    );
+                  onTap: () async {
+                    await repo.setSplitState(txn.id, SplitState.pending);
+                    close('Saved to split. Pick the people from Home.');
                   },
                   child: Container(
                     height: 56,
@@ -104,7 +111,10 @@ class _LivePaymentSheet extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Pressable(
-                  onTap: () => Navigator.of(context).pop(),
+                  onTap: () async {
+                    await repo.setSplitState(txn.id, SplitState.dismissed);
+                    close(null);
+                  },
                   child: Container(
                     height: 52,
                     alignment: Alignment.center,
@@ -117,7 +127,7 @@ class _LivePaymentSheet extends ConsumerWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => close(null),
                   style: TextButton.styleFrom(foregroundColor: Colors.white.withValues(alpha: .7), minimumSize: const Size(88, 48)),
                   child: const Text('Dismiss', style: TextStyle(fontSize: 14)),
                 ),

@@ -178,7 +178,17 @@ abstract final class SmsParser {
     if (s.isEmpty) return null;
     final isShouting = s == s.toUpperCase() || s == s.toLowerCase();
     if (!isShouting) return s;
-    return s.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
+    return s.split(' ').map(_titleWord).join(' ');
+  }
+
+  static const _keepUpper = {'IRCTC', 'ATM', 'LIC', 'ACT', 'UPI', 'IKEA'};
+
+  /// "ROSE" → "Rose", but acronyms stay: "PVR", "KFC", "HPCL", "IRCTC".
+  static String _titleWord(String w) {
+    if (w.isEmpty) return w;
+    final upper = w.toUpperCase();
+    if (_keepUpper.contains(upper) || (w.length <= 5 && !RegExp('[AEIOUY]').hasMatch(upper))) return upper;
+    return upper[0] + w.substring(1).toLowerCase();
   }
 
   static const _banks = {
@@ -201,7 +211,7 @@ abstract final class SmsParser {
   }
 
   static const _keywords = <SpendCategory, List<String>>{
-    SpendCategory.food: ['swiggy', 'zomato', 'dining', 'restaurant', 'cafe', 'chai', 'starbucks', 'dominos', 'pizza', 'mcdonald', 'kfc', 'burger', 'bakery', 'eatclub', 'haldiram', 'biryani', 'dhaba'],
+    SpendCategory.food: ['swiggy', 'zomato', 'dining', 'restaurant', 'cafe', 'chai', 'starbucks', 'dominos', 'pizza', 'mcdonald', 'kfc', 'burger', 'bakery', 'eatclub', 'haldiram', 'biryani', 'dhaba', 'barbeque', 'bbq', 'grill', 'kitchen', 'bistro', 'brewery', 'pub ', 'social', 'chaayos'],
     SpendCategory.groceries: ['blinkit', 'zepto', 'bigbasket', 'instamart', 'dmart', 'grofers', 'jiomart', 'more retail', 'kirana', 'supermarket'],
     SpendCategory.shopping: ['amazon', 'flipkart', 'myntra', 'ajio', 'nykaa', 'meesho', 'tata cliq', 'decathlon', 'ikea', 'croma', 'reliance digital'],
     SpendCategory.travel: ['metro', 'uber', 'ola', 'rapido', 'irctc', 'indigo', 'air india', 'vistara', 'akasa', 'makemytrip', 'goibibo', 'redbus', 'fuel', 'petrol', 'hpcl', 'bpcl', 'indian oil', 'fastag', 'parking'],

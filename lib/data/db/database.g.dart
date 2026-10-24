@@ -795,6 +795,16 @@ class $TransactionsTable extends Transactions
     ),
   );
   @override
+  late final GeneratedColumnWithTypeConverter<SplitState, String> splitState =
+      GeneratedColumn<String>(
+        'split_state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(SplitState.none.name),
+      ).withConverter<SplitState>($TransactionsTable.$convertersplitState);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     amountPaise,
@@ -813,6 +823,7 @@ class $TransactionsTable extends Transactions
     exclusion,
     occurredAt,
     splitId,
+    splitState,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1010,6 +1021,12 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}split_id'],
       ),
+      splitState: $TransactionsTable.$convertersplitState.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}split_state'],
+        )!,
+      ),
     );
   }
 
@@ -1024,6 +1041,8 @@ class $TransactionsTable extends Transactions
       const EnumNameConverter<TxnSource>(TxnSource.values);
   static JsonTypeConverter2<TxnExclusion, String, String> $converterexclusion =
       const EnumNameConverter<TxnExclusion>(TxnExclusion.values);
+  static JsonTypeConverter2<SplitState, String, String> $convertersplitState =
+      const EnumNameConverter<SplitState>(SplitState.values);
 }
 
 class Txn extends DataClass implements Insertable<Txn> {
@@ -1051,6 +1070,7 @@ class Txn extends DataClass implements Insertable<Txn> {
   /// Set once this payment has been split; the user's own spend is then
   /// their share, not the full amount.
   final int? splitId;
+  final SplitState splitState;
   const Txn({
     required this.id,
     required this.amountPaise,
@@ -1069,6 +1089,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     required this.exclusion,
     required this.occurredAt,
     this.splitId,
+    required this.splitState,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1120,6 +1141,11 @@ class Txn extends DataClass implements Insertable<Txn> {
     if (!nullToAbsent || splitId != null) {
       map['split_id'] = Variable<int>(splitId);
     }
+    {
+      map['split_state'] = Variable<String>(
+        $TransactionsTable.$convertersplitState.toSql(splitState),
+      );
+    }
     return map;
   }
 
@@ -1159,6 +1185,7 @@ class Txn extends DataClass implements Insertable<Txn> {
           splitId == null && nullToAbsent
               ? const Value.absent()
               : Value(splitId),
+      splitState: Value(splitState),
     );
   }
 
@@ -1191,6 +1218,9 @@ class Txn extends DataClass implements Insertable<Txn> {
       ),
       occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
       splitId: serializer.fromJson<int?>(json['splitId']),
+      splitState: $TransactionsTable.$convertersplitState.fromJson(
+        serializer.fromJson<String>(json['splitState']),
+      ),
     );
   }
   @override
@@ -1220,6 +1250,9 @@ class Txn extends DataClass implements Insertable<Txn> {
       ),
       'occurredAt': serializer.toJson<DateTime>(occurredAt),
       'splitId': serializer.toJson<int?>(splitId),
+      'splitState': serializer.toJson<String>(
+        $TransactionsTable.$convertersplitState.toJson(splitState),
+      ),
     };
   }
 
@@ -1241,6 +1274,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     TxnExclusion? exclusion,
     DateTime? occurredAt,
     Value<int?> splitId = const Value.absent(),
+    SplitState? splitState,
   }) => Txn(
     id: id ?? this.id,
     amountPaise: amountPaise ?? this.amountPaise,
@@ -1262,6 +1296,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     exclusion: exclusion ?? this.exclusion,
     occurredAt: occurredAt ?? this.occurredAt,
     splitId: splitId.present ? splitId.value : this.splitId,
+    splitState: splitState ?? this.splitState,
   );
   Txn copyWithCompanion(TransactionsCompanion data) {
     return Txn(
@@ -1288,6 +1323,8 @@ class Txn extends DataClass implements Insertable<Txn> {
       occurredAt:
           data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
       splitId: data.splitId.present ? data.splitId.value : this.splitId,
+      splitState:
+          data.splitState.present ? data.splitState.value : this.splitState,
     );
   }
 
@@ -1310,7 +1347,8 @@ class Txn extends DataClass implements Insertable<Txn> {
           ..write('smsHash: $smsHash, ')
           ..write('exclusion: $exclusion, ')
           ..write('occurredAt: $occurredAt, ')
-          ..write('splitId: $splitId')
+          ..write('splitId: $splitId, ')
+          ..write('splitState: $splitState')
           ..write(')'))
         .toString();
   }
@@ -1334,6 +1372,7 @@ class Txn extends DataClass implements Insertable<Txn> {
     exclusion,
     occurredAt,
     splitId,
+    splitState,
   );
   @override
   bool operator ==(Object other) =>
@@ -1355,7 +1394,8 @@ class Txn extends DataClass implements Insertable<Txn> {
           other.smsHash == this.smsHash &&
           other.exclusion == this.exclusion &&
           other.occurredAt == this.occurredAt &&
-          other.splitId == this.splitId);
+          other.splitId == this.splitId &&
+          other.splitState == this.splitState);
 }
 
 class TransactionsCompanion extends UpdateCompanion<Txn> {
@@ -1376,6 +1416,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
   final Value<TxnExclusion> exclusion;
   final Value<DateTime> occurredAt;
   final Value<int?> splitId;
+  final Value<SplitState> splitState;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.amountPaise = const Value.absent(),
@@ -1394,6 +1435,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     this.exclusion = const Value.absent(),
     this.occurredAt = const Value.absent(),
     this.splitId = const Value.absent(),
+    this.splitState = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -1413,6 +1455,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     this.exclusion = const Value.absent(),
     required DateTime occurredAt,
     this.splitId = const Value.absent(),
+    this.splitState = const Value.absent(),
   }) : amountPaise = Value(amountPaise),
        direction = Value(direction),
        payee = Value(payee),
@@ -1436,6 +1479,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     Expression<String>? exclusion,
     Expression<DateTime>? occurredAt,
     Expression<int>? splitId,
+    Expression<String>? splitState,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1455,6 +1499,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
       if (exclusion != null) 'exclusion': exclusion,
       if (occurredAt != null) 'occurred_at': occurredAt,
       if (splitId != null) 'split_id': splitId,
+      if (splitState != null) 'split_state': splitState,
     });
   }
 
@@ -1476,6 +1521,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     Value<TxnExclusion>? exclusion,
     Value<DateTime>? occurredAt,
     Value<int?>? splitId,
+    Value<SplitState>? splitState,
   }) {
     return TransactionsCompanion(
       id: id ?? this.id,
@@ -1495,6 +1541,7 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
       exclusion: exclusion ?? this.exclusion,
       occurredAt: occurredAt ?? this.occurredAt,
       splitId: splitId ?? this.splitId,
+      splitState: splitState ?? this.splitState,
     );
   }
 
@@ -1558,6 +1605,11 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
     if (splitId.present) {
       map['split_id'] = Variable<int>(splitId.value);
     }
+    if (splitState.present) {
+      map['split_state'] = Variable<String>(
+        $TransactionsTable.$convertersplitState.toSql(splitState.value),
+      );
+    }
     return map;
   }
 
@@ -1580,7 +1632,8 @@ class TransactionsCompanion extends UpdateCompanion<Txn> {
           ..write('smsHash: $smsHash, ')
           ..write('exclusion: $exclusion, ')
           ..write('occurredAt: $occurredAt, ')
-          ..write('splitId: $splitId')
+          ..write('splitId: $splitId, ')
+          ..write('splitState: $splitState')
           ..write(')'))
         .toString();
   }
@@ -3168,6 +3221,216 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   }
 }
 
+class $AppSettingsTable extends AppSettings
+    with TableInfo<$AppSettingsTable, AppSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppSetting(
+      key:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}key'],
+          )!,
+      value:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}value'],
+          )!,
+    );
+  }
+
+  @override
+  $AppSettingsTable createAlias(String alias) {
+    return $AppSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class AppSetting extends DataClass implements Insertable<AppSetting> {
+  final String key;
+  final String value;
+  const AppSetting({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppSettingsCompanion toCompanion(bool nullToAbsent) {
+    return AppSettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory AppSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppSetting(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  AppSetting copyWith({String? key, String? value}) =>
+      AppSetting(key: key ?? this.key, value: value ?? this.value);
+  AppSetting copyWithCompanion(AppSettingsCompanion data) {
+    return AppSetting(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSetting(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppSetting &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppSettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppSettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppSetting> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppSettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppSettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3179,6 +3442,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SplitSharesTable splitShares = $SplitSharesTable(this);
   late final $SettlementsTable settlements = $SettlementsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3192,6 +3456,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     splitShares,
     settlements,
     reminders,
+    appSettings,
   ];
 }
 
@@ -4053,6 +4318,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<TxnExclusion> exclusion,
       required DateTime occurredAt,
       Value<int?> splitId,
+      Value<SplitState> splitState,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
     TransactionsCompanion Function({
@@ -4073,6 +4339,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<TxnExclusion> exclusion,
       Value<DateTime> occurredAt,
       Value<int?> splitId,
+      Value<SplitState> splitState,
     });
 
 final class $$TransactionsTableReferences
@@ -4209,6 +4476,12 @@ class $$TransactionsTableFilterComposer
   ColumnFilters<DateTime> get occurredAt => $composableBuilder(
     column: $table.occurredAt,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SplitState, SplitState, String>
+  get splitState => $composableBuilder(
+    column: $table.splitState,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$SplitsTableFilterComposer get splitId {
@@ -4349,6 +4622,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get splitState => $composableBuilder(
+    column: $table.splitState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SplitsTableOrderingComposer get splitId {
     final $$SplitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4437,6 +4715,12 @@ class $$TransactionsTableAnnotationComposer
     column: $table.occurredAt,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<SplitState, String> get splitState =>
+      $composableBuilder(
+        column: $table.splitState,
+        builder: (column) => column,
+      );
 
   $$SplitsTableAnnotationComposer get splitId {
     final $$SplitsTableAnnotationComposer composer = $composerBuilder(
@@ -4533,6 +4817,7 @@ class $$TransactionsTableTableManager
                 Value<TxnExclusion> exclusion = const Value.absent(),
                 Value<DateTime> occurredAt = const Value.absent(),
                 Value<int?> splitId = const Value.absent(),
+                Value<SplitState> splitState = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
                 amountPaise: amountPaise,
@@ -4551,6 +4836,7 @@ class $$TransactionsTableTableManager
                 exclusion: exclusion,
                 occurredAt: occurredAt,
                 splitId: splitId,
+                splitState: splitState,
               ),
           createCompanionCallback:
               ({
@@ -4571,6 +4857,7 @@ class $$TransactionsTableTableManager
                 Value<TxnExclusion> exclusion = const Value.absent(),
                 required DateTime occurredAt,
                 Value<int?> splitId = const Value.absent(),
+                Value<SplitState> splitState = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
                 amountPaise: amountPaise,
@@ -4589,6 +4876,7 @@ class $$TransactionsTableTableManager
                 exclusion: exclusion,
                 occurredAt: occurredAt,
                 splitId: splitId,
+                splitState: splitState,
               ),
           withReferenceMapper:
               (p0) =>
@@ -6719,6 +7007,153 @@ typedef $$RemindersTableProcessedTableManager =
       Reminder,
       PrefetchHooks Function({bool personId})
     >;
+typedef $$AppSettingsTableCreateCompanionBuilder =
+    AppSettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$AppSettingsTableUpdateCompanionBuilder =
+    AppSettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$AppSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$AppSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppSettingsTable,
+          AppSetting,
+          $$AppSettingsTableFilterComposer,
+          $$AppSettingsTableOrderingComposer,
+          $$AppSettingsTableAnnotationComposer,
+          $$AppSettingsTableCreateCompanionBuilder,
+          $$AppSettingsTableUpdateCompanionBuilder,
+          (
+            AppSetting,
+            BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>,
+          ),
+          AppSetting,
+          PrefetchHooks Function()
+        > {
+  $$AppSettingsTableTableManager(_$AppDatabase db, $AppSettingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$AppSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$AppSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () =>
+                  $$AppSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppSettingsTable,
+      AppSetting,
+      $$AppSettingsTableFilterComposer,
+      $$AppSettingsTableOrderingComposer,
+      $$AppSettingsTableAnnotationComposer,
+      $$AppSettingsTableCreateCompanionBuilder,
+      $$AppSettingsTableUpdateCompanionBuilder,
+      (
+        AppSetting,
+        BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>,
+      ),
+      AppSetting,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6739,4 +7174,6 @@ class $AppDatabaseManager {
       $$SettlementsTableTableManager(_db, _db.settlements);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$AppSettingsTableTableManager get appSettings =>
+      $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

@@ -13,10 +13,12 @@ It combines two ideas that usually live in separate apps:
 
 …and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
 
-> Status: M1 done. SMS capture, the parser and the Ledger are verified on an Android 15 emulator (inbox import, live SMS, and messages received while the app was closed). Home still runs on demo data until M2.
+> Status: M2 done, verified on an Android 15 emulator. Home runs on the real ledger; payments pop up over other apps the moment their SMS lands; budget nudges fire even when the app is closed. Next: M3, splitting with friends and groups.
 
 <p>
-  <img src="docs/screenshots/home.png" width="240" alt="Home: over budget, needs-split card, balances">
+  <img src="docs/screenshots/home.png" width="240" alt="Home: real spend, over budget, a bill ready to split">
+  <img src="docs/screenshots/live-popup.png" width="240" alt="Live popup over the home screen when a payment SMS lands">
+  <img src="docs/screenshots/alerts.png" width="240" alt="Budget and alerts settings">
   <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises">
   <img src="docs/screenshots/ledger.png" width="240" alt="Ledger after import: real spend, not-counted card bill, categories">
 </p>
@@ -39,8 +41,8 @@ Design references:
 ## MVP features
 
 - [x] SMS auto-capture, parse and categorise (Android)
-- [x] Live payment popup: Split / Keep as mine / Dismiss *(in-app, demo data; Android overlay next)*
-- [x] Daily budget with over/under state on Home *(demo data)*
+- [x] Live payment popup over other apps (Android overlay) and in-app; Split / Keep as mine / Dismiss
+- [x] Daily budget on real data; nudge on crossing it, note at 9:30 pm when under; user-set popup minimum
 - [x] Ledger with source SMS on every entry and category filters *(search later)*
 - [ ] Split engine: equal, amounts, shares, %
 - [ ] Settle up + incoming-SMS auto-reconcile
@@ -77,15 +79,22 @@ lib/
     self_transfer.dart          Rules for money moving between the user's own accounts
     sms_channel.dart            Bridge to the Android receiver and inbox
     sample_sms.dart             Fictional bank alerts for debug builds
+  core/today.dart               Today's spend, budget state and split suggestion (pure, tested)
+  data/settings_repository.dart Daily budget and alert settings
+  platform/alerts_channel.dart  Bridge to the native popup, nudges and permissions
   features/
-    shell/                      App shell and the floating pill navbar
-    home/                       Home screen and its state (demo data for now)
+    shell/                      App shell, pill navbar, native sync and launch actions
+    home/                       Home screen on real ledger data
+    alerts/                     Budget & alerts settings sheet
     ledger/                     Ledger, SMS access card, transaction detail, cash entry
     payment_popup/              The live payment sheet
 android/app/src/main/kotlin/in/hisplit/app/
   SmsReceiver.kt                Incoming SMS → bank sender IDs only → queue + live stream
   SmsBridge.kt                  Pending queue (app-private file), live event sink, sender filter
-  MainActivity.kt               Method/event channels: permission, inbox import, drain
+  QuickParse.kt                 Minimal native SMS read for the popup and nudges while the app is closed
+  PaymentOverlay.kt             The live popup drawn over other apps (SYSTEM_ALERT_WINDOW)
+  Budget.kt                     Today's running spend, budget nudges, the 9:30 pm alarm
+  MainActivity.kt               Method/event channels: SMS, alerts, permissions, launch actions
 docs/play-sms-permission.md     Draft Play Console SMS declaration + data-safety answers
   widgets/pressable.dart        Press feedback + primary ink button
 test/                           Parser, self-transfer, money and budget/split tests
@@ -114,7 +123,12 @@ flutter test
 
 - **Debug builds** show a flask button on the Ledger that loads fictional bank alerts, so the Ledger can be tried without a phone or permission.
 - **Emulator:** send a fake bank SMS with `adb emu sms send VM-HDFCBK "Sent Rs.250.00 From HDFC Bank A/C *4821 To CHAI POINT On 24/10/26 Ref 429812345600"`. The sender must contain letters; numeric senders are treated as personal texts and ignored.
-- New message formats: add a case to `test/sms_parser_test.dart` first, then adjust `lib/sms/sms_parser.dart`.
+- New message formats: add a case to `test/sms_parser_test.dart` first, then adjust `lib/sms/sms_parser.dart` (and `QuickParse.kt` if the popup should see it).
+- **Live popup:** grant "Display over other apps" (Android 11+ opens the full app list; tap Hisplit), go to the home screen, then send a debit SMS of at least the popup minimum. The popup auto-dismisses after 15 seconds.
+
+### How the pieces stay in sync
+
+The Dart ledger is the source of truth. Native code only keeps a best-effort "spent today" so the popup and the nudge work while the app is closed; every time the app opens or the ledger changes, it sends the ledger-accurate total and the settings back to native (`AlertsChannel.syncBudget`).
 
 ## Design system
 
@@ -128,7 +142,7 @@ Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on
 |---|---|
 | **M0** | Scaffold, design tokens, local DB, Home + live popup on demo data ✅ |
 | **M1** | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry ✅ |
-| M2 | Android overlay popup, daily budget nudges and celebrations |
+| **M2** | Android overlay popup, daily budget nudges and celebrations, Home on real data ✅ |
 | M3 | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile |
 | M4 | Gmail reminders (OAuth on device), share-sheet fallback; start Google OAuth verification |
 | M5 | Drive backup/restore, CSV export, privacy policy, Play data-safety form, closed beta |

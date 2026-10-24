@@ -1,7 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hisplit/core/categories.dart';
 import 'package:hisplit/core/money.dart';
-import 'package:hisplit/features/home/home_state.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hisplit/core/today.dart';
+import 'package:hisplit/data/db/database.dart';
+
+Txn _txn(int id, int rupeesAmount, {
+  TxnDirection direction = TxnDirection.debit,
+  SpendCategory category = SpendCategory.food,
+  TxnExclusion exclusion = TxnExclusion.none,
+  SplitState splitState = SplitState.none,
+}) =>
+    Txn(
+      id: id,
+      amountPaise: rupees(rupeesAmount),
+      direction: direction,
+      payee: 'Payee $id',
+      category: category.name,
+      source: TxnSource.sms,
+      exclusion: exclusion,
+      occurredAt: DateTime(2026, 10, 24, 12, id),
+      splitState: splitState,
+    );
 
 void main() {
   group('formatInr', () {
@@ -16,24 +35,41 @@ void main() {
     });
   });
 
-  group('HomeController', () {
-    test('starts over budget with the unsplit bill counted in full', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final s = container.read(homeProvider);
-      expect(s.spentToday, rupees(2798));
+  group('TodaySummary', () {
+    test('counts only counted debits towards today', () {
+      final s = TodaySummary.compute(budget: rupees(1200), today: [
+        _txn(1, 2400),
+        _txn(2, 318),
+        _txn(3, 450, direction: TxnDirection.credit),
+        _txn(4, 14210, direction: TxnDirection.credit, exclusion: TxnExclusion.cardBillPayment),
+        _txn(5, 20000, exclusion: TxnExclusion.selfTransfer),
+      ]);
+      expect(s.spent, rupees(2718));
       expect(s.overBudget, isTrue);
+      expect(s.left, -rupees(1518));
     });
 
-    test('splitting equally brings today back under budget', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      container.read(homeProvider.notifier).splitPendingEqually();
-      final s = container.read(homeProvider);
-      expect(s.splitShare, rupees(600));
-      expect(s.spentToday, rupees(998));
-      expect(s.leftToday, rupees(202));
-      expect(s.owedToYou, rupees(320 + 1800));
+    test('suggests the largest shareable bill above ₹800', () {
+      final s = TodaySummary.compute(budget: rupees(1200), today: [
+        _txn(1, 900, category: SpendCategory.travel),
+        _txn(2, 2400),
+        _txn(3, 3000, category: SpendCategory.shopping), // shopping is rarely shared
+        _txn(4, 500),
+      ]);
+      expect(s.splitSuggestion?.id, 2);
+    });
+
+    test('a bill the user chose to split wins over a bigger suggestion', () {
+      final s = TodaySummary.compute(budget: rupees(1200), today: [
+        _txn(1, 2400),
+        _txn(2, 300, category: SpendCategory.groceries, splitState: SplitState.pending),
+      ]);
+      expect(s.splitSuggestion?.id, 2);
+    });
+
+    test('"keep as mine" stops the suggestion', () {
+      final s = TodaySummary.compute(budget: rupees(1200), today: [_txn(1, 2400, splitState: SplitState.dismissed)]);
+      expect(s.splitSuggestion, isNull);
     });
   });
 }

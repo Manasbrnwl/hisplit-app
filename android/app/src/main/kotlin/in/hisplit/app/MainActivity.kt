@@ -1,8 +1,12 @@
 package `in`.hisplit.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
 import android.provider.Telephony
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -11,6 +15,38 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingNotifications: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        captureLaunchAction(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        captureLaunchAction(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        inForeground = true
+        PaymentOverlay.dismiss(this, animate = false)
+    }
+
+    override fun onPause() {
+        inForeground = false
+        super.onPause()
+    }
+
+    private fun captureLaunchAction(intent: Intent?) {
+        val action = intent?.getStringExtra("hisplit_action") ?: return
+        launchAction = mapOf(
+            "action" to action,
+            "sender" to (intent.getStringExtra("sms_sender") ?: ""),
+            "date" to intent.getLongExtra("sms_date", 0L),
+        )
+        intent.removeExtra("hisplit_action")
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -30,6 +66,34 @@ class MainActivity : FlutterActivity() {
                     }.start()
                 }
                 "drainPending" -> result.success(SmsStore.drain(this))
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(messenger, "hisplit/alerts").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "canDrawOverlays" -> result.success(PaymentOverlay.canShow(this))
+                "openOverlaySettings" -> {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    result.success(null)
+                }
+                "notificationsAllowed" -> result.success(Nudges.allowed(this))
+                "requestNotifications" -> requestNotifications(result)
+                "syncBudget" -> {
+                    BudgetTracker.sync(
+                        this,
+                        budget = (call.argument<Number>("budgetPaise") ?: 120_000).toLong(),
+                        spent = (call.argument<Number>("spentTodayPaise") ?: 0).toLong(),
+                        popups = call.argument<Boolean>("popupsEnabled") ?: true,
+                        popupMin = (call.argument<Number>("popupMinPaise") ?: 20_000).toLong(),
+                        nudges = call.argument<Boolean>("nudgesEnabled") ?: true,
+                    )
+                    result.success(null)
+                }
+                "takeLaunchAction" -> {
+                    result.success(launchAction)
+                    launchAction = null
+                }
                 else -> result.notImplemented()
             }
         }
@@ -61,11 +125,23 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS), SMS_REQUEST)
     }
 
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 || Nudges.allowed(this)) {
+            result.success(Nudges.allowed(this))
+            return
+        }
+        pendingNotifications?.success(false)
+        pendingNotifications = result
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_REQUEST)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != SMS_REQUEST) return
-        pendingPermission?.success(grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED })
-        pendingPermission = null
+        val granted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        when (requestCode) {
+            SMS_REQUEST -> { pendingPermission?.success(granted); pendingPermission = null }
+            NOTIFY_REQUEST -> { pendingNotifications?.success(granted); pendingNotifications = null }
+        }
     }
 
     /** Bank-style messages since [sinceMillis], newest first. */
@@ -92,6 +168,14 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val SMS_REQUEST = 4821
+        private const val NOTIFY_REQUEST = 4822
         private const val MAX_IMPORT = 5000
+
+        @Volatile
+        var inForeground = false
+
+        /** Set when the live popup or a notification opens the app. */
+        @Volatile
+        var launchAction: Map<String, Any>? = null
     }
 }

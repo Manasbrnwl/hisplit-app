@@ -13,6 +13,10 @@ enum TxnDirection { debit, credit }
 /// Rows the parser recognises but must not count as spending.
 enum TxnExclusion { none, selfTransfer, cardBillPayment }
 
+/// Where a payment stands with splitting. `pending`: the user chose to split
+/// it but hasn't picked people yet. `dismissed`: "keep as mine".
+enum SplitState { none, pending, dismissed, split }
+
 @DataClassName('Txn')
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -36,6 +40,16 @@ class Transactions extends Table {
   /// Set once this payment has been split; the user's own spend is then
   /// their share, not the full amount.
   IntColumn get splitId => integer().nullable().references(Splits, #id)();
+  TextColumn get splitState => textEnum<SplitState>().withDefault(Constant(SplitState.none.name))();
+}
+
+/// Small key/value settings (daily budget, alert preferences).
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }
 
 /// Friends live only in this phone's ledger; they don't need the app.
@@ -99,10 +113,20 @@ class Reminders extends Table {
   DateTimeColumn get sentAt => dateTime()();
 }
 
-@DriftDatabase(tables: [Transactions, People, Groups, GroupMembers, Splits, SplitShares, Settlements, Reminders])
+@DriftDatabase(tables: [Transactions, People, Groups, GroupMembers, Splits, SplitShares, Settlements, Reminders, AppSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(transactions, transactions.splitState);
+            await m.createTable(appSettings);
+          }
+        },
+      );
 }
