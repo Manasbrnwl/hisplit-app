@@ -15,22 +15,34 @@ It combines two ideas that usually live in separate apps:
 
 <img src="docs/icon-preview.png" width="480" alt="Hisplit icon: a coin split in two">
 
-> Status: M4 built. Track spending from SMS, split bills with friends and groups, see repayments settle themselves, and send friends a reminder with a UPI pay button. Gmail sending needs the one-time Google Cloud setup in [docs/gmail-setup.md](docs/gmail-setup.md); the share fallback works without it.
+> Status: M5 built and running on a real phone. Track spending from SMS, split bills with friends, Gmail reminders with a UPI pay button, upcoming bills from reminder SMS, day-by-day analytics, Drive backup, and on-device learning from your corrections. Closed beta steps: [docs/closed-beta.md](docs/closed-beta.md).
+
+Screenshots from a real phone (OnePlus Nord CE5, dark mode), with names and account digits blurred. The live popup, "All sorted", a friend's ledger, the reminder and SMS access are from the emulator with made-up people.
 
 <p>
-  <img src="docs/screenshots/home.png" width="240" alt="Home: real spend, over budget, a bill ready to split">
-  <img src="docs/screenshots/live-popup.png" width="240" alt="Live popup over the home screen when a payment SMS lands">
-  <img src="docs/screenshots/alerts.png" width="240" alt="Budget and alerts settings">
+  <img src="docs/screenshots/home.png" width="240" alt="Home: today's spend against the budget, owed and owe tiles, upcoming bills card">
+  <img src="docs/screenshots/ledger.png" width="240" alt="Ledger: real spend this month, money in, not counted transfers and card bills">
+  <img src="docs/screenshots/insights.png" width="240" alt="Insights: spend by category with a filter per bank account">
 </p>
 <p>
-  <img src="docs/screenshots/split.png" width="240" alt="Split screen: Goa Trip picked, ₹1,800 coming back">
-  <img src="docs/screenshots/sorted.png" width="240" alt="All sorted: who owes what, ₹1,800 counting up">
-  <img src="docs/screenshots/people.png" width="240" alt="People: balances, an auto-settled repayment, groups">
-  <img src="docs/screenshots/person.png" width="240" alt="A friend's ledger: reminder card, last reminded, history">
-  <img src="docs/screenshots/reminder.png" width="240" alt="Review the reminder email before it goes: itemised, UPI pay button">
-  <img src="docs/screenshots/insights.png" width="240" alt="Insights on a real phone: spend by category, filter by account">
-  <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises">
-  <img src="docs/screenshots/ledger.png" width="240" alt="Ledger after import: real spend, not-counted card bill, categories">
+  <img src="docs/screenshots/daily.png" width="240" alt="Day by day: 30 days of spending against the daily budget, averages, highest day">
+  <img src="docs/screenshots/bills.png" width="240" alt="Upcoming bills: card dues, premiums and EMIs read from SMS, paid ones matched">
+  <img src="docs/screenshots/people.png" width="240" alt="People: what's coming back, balances, groups">
+</p>
+<p>
+  <img src="docs/screenshots/split.png" width="240" alt="Split a bill: who paid, pick a group or people, how to split">
+  <img src="docs/screenshots/settings.png" width="240" alt="Settings: Drive backup, CSV export, Teach Hisplit">
+  <img src="docs/screenshots/privacy.png" width="240" alt="Your privacy: what Hisplit reads and skips, when data leaves the phone">
+</p>
+<p>
+  <img src="docs/screenshots/alerts.png" width="240" alt="Budget and alerts: daily budget, popup minimum, nudges, keep running">
+  <img src="docs/screenshots/live-popup.png" width="240" alt="Live popup over another app when a payment SMS lands (emulator)">
+  <img src="docs/screenshots/sorted.png" width="240" alt="All sorted after a split (emulator)">
+</p>
+<p>
+  <img src="docs/screenshots/person.png" width="240" alt="A friend's ledger with the reminder card (emulator)">
+  <img src="docs/screenshots/reminder.png" width="240" alt="Review the reminder email before it goes (emulator)">
+  <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises (emulator)">
 </p>
 
 ## Product decisions
