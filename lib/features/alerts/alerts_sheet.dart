@@ -125,7 +125,7 @@ class _AlertsSheetState extends ConsumerState<_AlertsSheet> {
           Divider(color: c.borderSubtle, height: 28),
           _Toggle(
             title: 'Budget nudges',
-            subtitle: 'A heads-up when you cross today\'s budget, and a short note at 9:30 pm when you stay under it.',
+            subtitle: 'A heads-up when you cross today\'s budget, and a short note at 11:59 pm when you stay under it.',
             value: s.nudgesEnabled,
             onChanged: (v) => _save(s.copyWith(nudgesEnabled: v)),
           ),
@@ -138,6 +138,36 @@ class _AlertsSheetState extends ConsumerState<_AlertsSheet> {
                 ref.invalidate(alertPermissionsProvider);
               },
             ),
+          if (perms != null && ref.read(alertsChannelProvider).isSupported) ...[
+            Divider(color: c.borderSubtle, height: 28),
+            Text('Keep Hisplit running', style: t.bodyLarge),
+            const SizedBox(height: 2),
+            Text(
+              'Payments are caught even when Hisplit is closed. These keep the 11:59 pm note on time and '
+              'let Hisplit start again after your phone restarts.',
+              style: t.bodySmall,
+            ),
+            if (!perms.batteryUnrestricted)
+              _PermissionRow(
+                text: 'In the page that opens: Battery usage → Allow background activity. Then turn on Allow auto launch.',
+                action: 'Open settings',
+                onTap: () => ref.read(alertsChannelProvider).openAppSettings(),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  Icon(Icons.check_circle_rounded, size: 18, color: c.good),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Battery: unrestricted', style: t.bodySmall?.copyWith(color: c.text))),
+                  // Android can't report OEM auto-launch, so the way there stays one tap away.
+                  TextButton(
+                    onPressed: () => ref.read(alertsChannelProvider).openAppSettings(),
+                    child: const Text('Auto launch'),
+                  ),
+                ]),
+              ),
+          ],
         ]),
       ),
     );

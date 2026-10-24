@@ -30,6 +30,12 @@ class AlertsChannel {
   Future<bool> notificationsAllowed() async => isSupported && (await _m.invokeMethod<bool>('notificationsAllowed') ?? false);
   Future<bool> requestNotifications() async => isSupported && (await _m.invokeMethod<bool>('requestNotifications') ?? false);
 
+  /// Battery optimisation is off for Hisplit (always true before Android 6).
+  Future<bool> batteryUnrestricted() async => !isSupported || (await _m.invokeMethod<bool>('batteryUnrestricted') ?? true);
+  Future<void> openAppSettings() async {
+    if (isSupported) await _m.invokeMethod<void>('openAppSettings');
+  }
+
   /// Hands the native side today's ledger-accurate spend and the settings, so
   /// nudges and the popup stay correct while the app is closed.
   Future<void> syncBudget({required AlertSettings settings, required int spentToday}) async {

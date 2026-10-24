@@ -24,12 +24,19 @@ import java.util.Locale
 object BudgetTracker {
     private const val PREFS = "hisplit"
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    fun dayKey(at: Date): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(at)
+    fun today(): String = dayKey(Date())
 
     fun budget(ctx: Context): Long = prefs(ctx).getLong("budget_paise", 120_000L)
     fun popupsEnabled(ctx: Context) = prefs(ctx).getBoolean("popups_enabled", true)
     fun popupMinPaise(ctx: Context) = prefs(ctx).getLong("popup_min_paise", 20_000L)
     fun nudgesEnabled(ctx: Context) = prefs(ctx).getBoolean("nudges_enabled", true)
+
+    /** What was spent on [day] (yyyy-MM-dd), if that's the day the running total is for. */
+    fun spentOn(ctx: Context, day: String): Long {
+        val p = prefs(ctx)
+        return if (p.getString("spent_day", null) == day) p.getLong("spent_paise", 0L) else 0L
+    }
 
     fun spentToday(ctx: Context): Long {
         val p = prefs(ctx)
@@ -106,27 +113,41 @@ object Nudges {
     }
 }
 
-/** 9:30 pm each day: a short note if the user stayed under budget. Inexact, so no exact-alarm permission. */
+/**
+ * 11:59 pm each day: a short note if the user stayed under budget. Inexact (no
+ * exact-alarm permission), so it can land after midnight: the alarm carries the
+ * day it is for, and the receiver reports that day.
+ */
 object EveningAlarm {
+    const val EXTRA_DAY = "day"
+
     fun schedule(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java)
         val next = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 21); set(Calendar.MINUTE, 30); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
-        val pi = PendingIntent.getBroadcast(ctx, 21, Intent(ctx, EveningReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+        val intent = Intent(ctx, EveningReceiver::class.java).putExtra(EXTRA_DAY, BudgetTracker.dayKey(next.time))
+        val pi = PendingIntent.getBroadcast(ctx, 21, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // A 10-minute window ending at 11:59 (the shortest Android honours without the
+        // exact-alarm permission). Plain inexact alarms got a ~1 h window and slipped past midnight.
+        val window = 10 * 60 * 1000L
+        am.setWindow(AlarmManager.RTC_WAKEUP, next.timeInMillis - window, window, pi)
     }
 }
 
 class EveningReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val spent = BudgetTracker.spentToday(context)
+        val day = intent.getStringExtra(EveningAlarm.EXTRA_DAY) ?: BudgetTracker.today()
+        val late = day != BudgetTracker.today()
+        // Landed after midnight: still about that day. Hours late (phone off): skip it.
+        val stale = late && Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= 3
+        val spent = BudgetTracker.spentOn(context, day)
         val budget = BudgetTracker.budget(context)
-        if (BudgetTracker.nudgesEnabled(context) && spent in 1..budget) {
+        if (!stale && BudgetTracker.nudgesEnabled(context) && spent in 1..budget) {
             Nudges.show(
                 context, id = 2,
-                title = "You stayed under budget today",
+                title = if (late) "You stayed under budget yesterday" else "You stayed under budget today",
                 body = "${BudgetTracker.inr(spent)} of ${BudgetTracker.inr(budget)} spent, ${BudgetTracker.inr(budget - spent)} to spare.",
             )
         }

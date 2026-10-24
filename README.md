@@ -52,7 +52,7 @@ Design references:
 
 - [x] SMS auto-capture, parse and categorise (Android)
 - [x] Live payment popup over other apps (Android overlay) and in-app; Split / Keep as mine / Dismiss
-- [x] Daily budget on real data; nudge on crossing it, note at 9:30 pm when under; user-set popup minimum
+- [x] Daily budget on real data; nudge on crossing it, note at 11:59 pm when under; user-set popup minimum
 - [x] Ledger with source SMS on every entry and category filters *(search later)*
 - [x] Split engine: equal, amounts, shares, %, exact to the paisa; you paid or a friend paid
 - [x] Settle up, and incoming UPI credits auto-matched to whoever owes you (by UPI ID or unique name), with undo
@@ -109,7 +109,7 @@ android/app/src/main/kotlin/in/hisplit/app/
   SmsBridge.kt                  Pending queue (app-private file), live event sink, sender filter
   QuickParse.kt                 Minimal native SMS read for the popup and nudges while the app is closed
   PaymentOverlay.kt             The live popup drawn over other apps (SYSTEM_ALERT_WINDOW)
-  Budget.kt                     Today's running spend, budget nudges, the 9:30 pm alarm
+  Budget.kt                     Today's running spend, budget nudges, the 11:59 pm alarm
   MainActivity.kt               Method/event channels: SMS, alerts, permissions, launch actions
 docs/play-sms-permission.md     Draft Play Console SMS declaration + data-safety answers
   widgets/pressable.dart        Press feedback + primary ink button

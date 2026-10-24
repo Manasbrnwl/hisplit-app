@@ -213,9 +213,12 @@ final smsSyncProvider = NotifierProvider<SmsSyncController, SmsSyncState>(SmsSyn
 
 @immutable
 class AlertPermissions {
-  const AlertPermissions({required this.overlay, required this.notifications});
+  const AlertPermissions({required this.overlay, required this.notifications, this.batteryUnrestricted = true});
   final bool overlay;
   final bool notifications;
+
+  /// Nice to have, not required: SMS capture works either way, so it isn't in [all].
+  final bool batteryUnrestricted;
   bool get all => overlay && notifications;
 }
 
@@ -223,5 +226,9 @@ class AlertPermissions {
 final alertPermissionsProvider = FutureProvider<AlertPermissions>((ref) async {
   final ch = ref.watch(alertsChannelProvider);
   if (!ch.isSupported) return const AlertPermissions(overlay: true, notifications: true);
-  return AlertPermissions(overlay: await ch.canDrawOverlays(), notifications: await ch.notificationsAllowed());
+  return AlertPermissions(
+    overlay: await ch.canDrawOverlays(),
+    notifications: await ch.notificationsAllowed(),
+    batteryUnrestricted: await ch.batteryUnrestricted(),
+  );
 });

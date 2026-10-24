@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.provider.Telephony
 import io.flutter.embedding.android.FlutterActivity
@@ -78,6 +79,19 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "notificationsAllowed" -> result.success(Nudges.allowed(this))
+                // Battery optimisation off: the OS won't defer the 11:59 pm alarm or
+                // hold back the SMS receiver. (Asked for in Settings, not via the
+                // restricted REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission.)
+                "batteryUnrestricted" -> result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                        (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName),
+                )
+                // The app's own Settings page: OEMs (ColorOS, MIUI) keep "Battery usage"
+                // and "Auto launch" there.
+                "openAppSettings" -> {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    result.success(null)
+                }
                 "requestNotifications" -> requestNotifications(result)
                 "syncBudget" -> {
                     BudgetTracker.sync(
