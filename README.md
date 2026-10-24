@@ -1,0 +1,118 @@
+# Hisplit
+
+**Track every rupee. Split it in one tap. Settle without asking twice.**
+
+Hisplit (*Hisaab* + *Split*) is a personal money app for India. It captures your spending automatically from bank and UPI SMS on your phone. When a payment was shared, it lets you split it on the spot and settle up over UPI, with repayments matched from the incoming SMS.
+
+It combines two ideas that usually live in separate apps:
+
+| From | What it brings |
+|---|---|
+| SortMoney-style tracking | On-device SMS parsing, auto-categorisation, self-transfers and card-bill payments set aside so nothing is counted twice |
+| Splitwise-style splitting | Groups, equal / amount / share / % splits, running balances, settle up |
+
+…and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
+
+> Status: early development (M0). The Home screen and live payment popup run on demo data; SMS capture is next.
+
+## Product decisions
+
+| Decision | Choice |
+|---|---|
+| Platforms | Android first, iOS next (Flutter, one codebase) |
+| Backend | **None for the MVP.** Local-first: all data stays on the phone. Friends don't need the app. Shared multi-member groups come in v2 via Firebase/Supabase as a sync layer. |
+| SMS capture | Apply for Google Play's SMS permission exception and launch through closed testing |
+| Reminders | In the MVP: sent from the user's own Gmail, from the device (`gmail.send`), reviewed before every send. Share-sheet fallback. |
+| Backup | The user's own Google Drive (hidden app folder) or a locked export file |
+| App ID | `in.hisplit.app` |
+
+Design references:
+- Product & UX spec: https://claude.ai/artifact/GvNsWcUsv3wS5odqpLnENv
+- Clickable prototype (approved look): https://claude.ai/artifact/E4Dk9JQCzas5rcn671ZqLz
+
+## MVP features
+
+- [ ] SMS auto-capture, parse and categorise (Android)
+- [x] Live payment popup: Split / Keep as mine / Dismiss *(in-app, demo data; Android overlay next)*
+- [x] Daily budget with over/under state on Home *(demo data)*
+- [ ] Ledger with source SMS on every entry, search and filters
+- [ ] Split engine: equal, amounts, shares, %
+- [ ] Settle up + incoming-SMS auto-reconcile
+- [ ] Gmail reminders with UPI pay link
+- [ ] Manual cash entries
+- [ ] Drive backup / restore, CSV export
+
+## Tech stack
+
+| Concern | Choice |
+|---|---|
+| UI | Flutter 3.29, Material 3 with a custom token layer (`lib/theme/tokens.dart`) |
+| State | Riverpod 3 (`Notifier`) |
+| Local DB | Drift (SQLite) via `drift_flutter` |
+| Fonts | Inter via `google_fonts` (to be bundled as an asset before release so the app works fully offline) |
+| Money | Integers in **paise**, formatted with Indian grouping (`lib/core/money.dart`) |
+| Android-only pieces (planned) | Kotlin `BroadcastReceiver` + foreground service for SMS, `SYSTEM_ALERT_WINDOW` overlay for the popup, via platform channels |
+
+## Project structure
+
+```
+lib/
+  main.dart                     App entry, light + dark themes
+  core/money.dart               Paise type and ₹ formatting
+  theme/
+    tokens.dart                 Semantic colours (light/dark), spacing, radii, motion
+    app_theme.dart              ThemeData built from the tokens
+  data/db/database.dart         Drift schema: transactions, people, groups, splits,
+                                settlements, reminders (+ generated database.g.dart)
+  features/
+    shell/                      App shell and the floating pill navbar
+    home/                       Home screen and its state (demo data for now)
+    payment_popup/              The live payment sheet
+  widgets/pressable.dart        Press feedback + primary ink button
+test/                           Money formatting and budget/split logic tests
+```
+
+## Getting started
+
+Prerequisites: Flutter 3.29+ (Dart 3.7), Android SDK, and a device or emulator.
+
+```bash
+git clone https://github.com/Manasbrnwl/hisplit-app.git
+cd hisplit-app
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # regenerate Drift code after schema changes
+flutter run
+```
+
+Checks:
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Design system
+
+The look is light, polished fintech: Inter, a `#F2F2F4` background with white 24–28px cards, black pill buttons, electric blue `#2130E8` for highlights, and green/red reserved strictly for money in/out and under/over budget. The live payment popup is the one dark, glowing moment. Every colour is a semantic token with a light and a dark value; widgets never use raw hex for theme colours.
+
+Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on everything tappable, and motion that switches off when the system's reduce-motion setting is on.
+
+## Roadmap
+
+| Milestone | Scope |
+|---|---|
+| **M0** | Scaffold, design tokens, local DB, Home + live popup on demo data ✅ |
+| M1 | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry |
+| M2 | Android overlay popup, daily budget nudges and celebrations |
+| M3 | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile |
+| M4 | Gmail reminders (OAuth on device), share-sheet fallback; start Google OAuth verification |
+| M5 | Drive backup/restore, CSV export, privacy policy, Play data-safety form, closed beta |
+| M6 | iOS: manual + notifications + Account Aggregator capture |
+
+## Privacy
+
+Messages are parsed on the device and never uploaded. OTPs and personal texts are skipped. Hisplit never moves money: settling up hands off to the user's own UPI app. Reminders are never sent automatically.
+
+## License
+
+Copyright © 2026 Hisplit. All rights reserved.

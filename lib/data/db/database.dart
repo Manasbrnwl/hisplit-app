@@ -1,0 +1,100 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+part 'database.g.dart';
+
+/// Where a transaction came from. SMS rows keep the raw message so the user
+/// can always open "the SMS this came from".
+enum TxnSource { sms, manual }
+
+/// Money moving out of or into the user's accounts.
+enum TxnDirection { debit, credit }
+
+/// Rows the parser recognises but must not count as spending.
+enum TxnExclusion { none, selfTransfer, cardBillPayment }
+
+@DataClassName('Txn')
+class Transactions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get amountPaise => integer()();
+  TextColumn get direction => textEnum<TxnDirection>()();
+  TextColumn get payee => text()();
+  TextColumn get category => text().withDefault(const Constant('other'))();
+  TextColumn get account => text().nullable()(); // e.g. "HDFC ••4821"
+  TextColumn get source => textEnum<TxnSource>()();
+  TextColumn get rawSms => text().nullable()();
+  TextColumn get exclusion => textEnum<TxnExclusion>().withDefault(Constant(TxnExclusion.none.name))();
+  DateTimeColumn get occurredAt => dateTime()();
+  /// Set once this payment has been split; the user's own spend is then
+  /// their share, not the full amount.
+  IntColumn get splitId => integer().nullable().references(Splits, #id)();
+}
+
+/// Friends live only in this phone's ledger; they don't need the app.
+class People extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get email => text().nullable()(); // for Gmail reminders
+  TextColumn get upiId => text().nullable()(); // to match incoming repayments
+  TextColumn get phone => text().nullable()();
+}
+
+class Groups extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()(); // "Goa Trip", "Flat 3B"
+}
+
+class GroupMembers extends Table {
+  IntColumn get groupId => integer().references(Groups, #id)();
+  IntColumn get personId => integer().references(People, #id)();
+
+  @override
+  Set<Column> get primaryKey => {groupId, personId};
+}
+
+enum SplitMethod { equal, amounts, shares, percent }
+
+class Splits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get groupId => integer().nullable().references(Groups, #id)();
+  TextColumn get method => textEnum<SplitMethod>()();
+  IntColumn get totalPaise => integer()();
+  IntColumn get mySharePaise => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// What each other person owes for one split.
+class SplitShares extends Table {
+  IntColumn get splitId => integer().references(Splits, #id)();
+  IntColumn get personId => integer().references(People, #id)();
+  IntColumn get amountPaise => integer()();
+
+  @override
+  Set<Column> get primaryKey => {splitId, personId};
+}
+
+/// Repayments, recorded manually or auto-matched from an incoming UPI SMS.
+class Settlements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get personId => integer().references(People, #id)();
+  /// Positive: they paid the user. Negative: the user paid them.
+  IntColumn get amountPaise => integer()();
+  IntColumn get matchedTxnId => integer().nullable().references(Transactions, #id)();
+  DateTimeColumn get settledAt => dateTime()();
+}
+
+class Reminders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get personId => integer().references(People, #id)();
+  IntColumn get amountPaise => integer()();
+  TextColumn get channel => text()(); // "gmail" | "share"
+  DateTimeColumn get sentAt => dateTime()();
+}
+
+@DriftDatabase(tables: [Transactions, People, Groups, GroupMembers, Splits, SplitShares, Settlements, Reminders])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
+
+  @override
+  int get schemaVersion => 1;
+}
