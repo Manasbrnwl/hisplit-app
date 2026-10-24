@@ -18,15 +18,19 @@ class GroupWithMembers {
 /// One line in a friend's history: a split or a repayment.
 @immutable
 class HistoryEntry {
-  const HistoryEntry({required this.at, required this.title, required this.subtitle, required this.delta, this.settlementId, this.autoMatched = false});
+  const HistoryEntry({required this.at, required this.title, required this.subtitle, required this.delta, this.settlementId, this.autoMatched = false, this.reminderChannel});
   final DateTime at;
   final String title;
   final String subtitle;
 
   /// Change to what they owe the user. Positive: they owe more.
+  /// For a reminder it's the amount asked for, and the balance doesn't move.
   final Paise delta;
   final int? settlementId; // repayments can be undone
   final bool autoMatched;
+  final String? reminderChannel; // "gmail" | "share"; set only on reminders
+
+  bool get isReminder => reminderChannel != null;
 }
 
 /// A repayment Hisplit matched on its own, surfaced so the UI can tell the user.
@@ -150,7 +154,7 @@ class SplitsRepository {
   }
 
   Stream<List<HistoryEntry>> watchHistory(int personId) => _db
-      .customSelect('SELECT ? AS history_changed', variables: [Variable.withInt(personId)], readsFrom: {_db.splits, _db.splitShares, _db.settlements, _db.transactions})
+      .customSelect('SELECT ? AS history_changed', variables: [Variable.withInt(personId)], readsFrom: {_db.splits, _db.splitShares, _db.settlements, _db.transactions, _db.reminders})
       .watch()
       .asyncMap((_) => _history(personId));
 
@@ -182,9 +186,33 @@ class SplitsRepository {
         autoMatched: auto,
       ));
     }
+    for (final r in await (_db.select(_db.reminders)..where((r) => r.personId.equals(personId))).get()) {
+      out.add(HistoryEntry(
+        at: r.sentAt,
+        title: 'Reminder sent',
+        subtitle: r.channel == 'gmail' ? 'From your Gmail' : 'Shared from your phone',
+        delta: r.amountPaise,
+        reminderChannel: r.channel,
+      ));
+    }
     out.sort((a, b) => b.at.compareTo(a.at));
     return out;
   }
+
+  // ── Reminders ───────────────────────────────────────────────────────────
+
+  Future<void> recordReminder({required int personId, required Paise amount, required String channel}) =>
+      _db.into(_db.reminders).insert(RemindersCompanion.insert(personId: personId, amountPaise: amount, channel: channel, sentAt: DateTime.now()));
+
+  /// personId → when they were last reminded.
+  Stream<Map<int, DateTime>> watchLastReminded() => _db.select(_db.reminders).watch().map((rows) {
+        final out = <int, DateTime>{};
+        for (final r in rows) {
+          final prev = out[r.personId];
+          if (prev == null || r.sentAt.isAfter(prev)) out[r.personId] = r.sentAt;
+        }
+        return out;
+      });
 
   /// Positive [amount]: they paid the user. Negative: the user paid them.
   Future<void> recordSettlement({required int personId, required Paise amount, int? matchedTxnId}) =>

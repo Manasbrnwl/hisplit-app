@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/today.dart';
 import '../platform/alerts_channel.dart';
+import '../platform/gmail_sender.dart';
 import '../sms/sample_sms.dart';
 import '../sms/sms_channel.dart';
 import 'db/database.dart';
@@ -33,6 +35,33 @@ final groupsProvider = StreamProvider<List<GroupWithMembers>>((ref) => ref.watch
 /// personId → what they owe the user (negative: the user owes them).
 final balancesProvider = StreamProvider<Map<int, int>>((ref) => ref.watch(splitsRepositoryProvider).watchBalances());
 final personHistoryProvider = StreamProvider.family<List<HistoryEntry>, int>((ref, id) => ref.watch(splitsRepositoryProvider).watchHistory(id));
+final lastRemindedProvider = StreamProvider<Map<int, DateTime>>((ref) => ref.watch(splitsRepositoryProvider).watchLastReminded());
+
+/// The user's own UPI ID, used for pay links in reminders.
+const myUpiIdKey = 'my_upi_id';
+final myUpiIdProvider = StreamProvider<String?>((ref) => ref.watch(settingsRepositoryProvider).watchValue(myUpiIdKey));
+
+final gmailSenderProvider = Provider<GmailSender>((ref) => GmailSender());
+
+/// The Google account reminders go out from, if one is connected.
+class GmailAccountController extends AsyncNotifier<GoogleSignInAccount?> {
+  @override
+  Future<GoogleSignInAccount?> build() => ref.read(gmailSenderProvider).restore();
+
+  /// Null if the user backed out. Throws [GmailException] with a readable message.
+  Future<GoogleSignInAccount?> connect() async {
+    final account = await ref.read(gmailSenderProvider).connect();
+    if (account != null) state = AsyncData(account);
+    return account;
+  }
+
+  Future<void> disconnect() async {
+    await ref.read(gmailSenderProvider).disconnect();
+    state = const AsyncData(null);
+  }
+}
+
+final gmailAccountProvider = AsyncNotifierProvider<GmailAccountController, GoogleSignInAccount?>(GmailAccountController.new);
 
 /// Every transaction in the calendar month containing [month], newest first.
 final monthLedgerProvider = StreamProvider.family<List<Txn>, DateTime>((ref, month) {

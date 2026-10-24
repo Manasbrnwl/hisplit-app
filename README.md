@@ -13,7 +13,7 @@ It combines two ideas that usually live in separate apps:
 
 …and adds a **daily budget coach**, a **live payment popup** and **Gmail reminders**.
 
-> Status: M3 done, verified on an Android 15 emulator. Track spending from SMS, split bills with friends and groups, and see repayments settle themselves when the UPI credit lands. Next: M4, Gmail reminders.
+> Status: M4 built. Track spending from SMS, split bills with friends and groups, see repayments settle themselves, and send friends a reminder with a UPI pay button. Gmail sending needs the one-time Google Cloud setup in [docs/gmail-setup.md](docs/gmail-setup.md); the share fallback works without it.
 
 <p>
   <img src="docs/screenshots/home.png" width="240" alt="Home: real spend, over budget, a bill ready to split">
@@ -24,6 +24,8 @@ It combines two ideas that usually live in separate apps:
   <img src="docs/screenshots/split.png" width="240" alt="Split screen: Goa Trip picked, ₹1,800 coming back">
   <img src="docs/screenshots/sorted.png" width="240" alt="All sorted: who owes what, ₹1,800 counting up">
   <img src="docs/screenshots/people.png" width="240" alt="People: balances, an auto-settled repayment, groups">
+  <img src="docs/screenshots/person.png" width="240" alt="A friend's ledger: reminder card, last reminded, history">
+  <img src="docs/screenshots/reminder.png" width="240" alt="Review the reminder email before it goes: itemised, UPI pay button">
   <img src="docs/screenshots/sms-access.png" width="240" alt="Ledger before SMS access: three privacy promises">
   <img src="docs/screenshots/ledger.png" width="240" alt="Ledger after import: real spend, not-counted card bill, categories">
 </p>
@@ -51,7 +53,7 @@ Design references:
 - [x] Ledger with source SMS on every entry and category filters *(search later)*
 - [x] Split engine: equal, amounts, shares, %, exact to the paisa; you paid or a friend paid
 - [x] Settle up, and incoming UPI credits auto-matched to whoever owes you (by UPI ID or unique name), with undo
-- [ ] Gmail reminders with UPI pay link
+- [x] Reminders from your own Gmail (send-only scope), reviewed before sending, itemised, with a UPI pay button; share-sheet fallback
 - [x] Manual cash entries
 - [ ] Drive backup / restore, CSV export
 
@@ -155,7 +157,7 @@ Craft rules: touch targets ≥ 48dp, text contrast ≥ 4.5:1, a pressed state on
 | **M1** | Android SMS capture + parser (banks/UPI, self-transfer and card-bill handling), Ledger screen, manual entry ✅ |
 | **M2** | Android overlay popup, daily budget nudges and celebrations, Home on real data ✅ |
 | **M3** | Friends and groups, split engine, balances, settle up, incoming-SMS auto-reconcile ✅ |
-| M4 | Gmail reminders (OAuth on device), share-sheet fallback; start Google OAuth verification |
+| **M4** | Gmail reminders (OAuth on device), share-sheet fallback ✅ · Google OAuth verification still to start |
 | M5 | Drive backup/restore, CSV export, privacy policy, Play data-safety form, closed beta |
 | M6 | iOS: manual + notifications + Account Aggregator capture |
 

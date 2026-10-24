@@ -51,6 +51,14 @@ class SettingsRepository {
   Stream<AlertSettings> watch() =>
       _db.select(_db.appSettings).watch().map((rows) => AlertSettings.fromRows({for (final r in rows) r.key: r.value}));
 
+  /// One loose key, e.g. the user's own UPI ID for pay links.
+  Stream<String?> watchValue(String key) => (_db.select(_db.appSettings)..where((r) => r.key.equals(key)))
+      .watchSingleOrNull()
+      .map((r) => (r?.value.isEmpty ?? true) ? null : r!.value);
+
+  Future<void> setValue(String key, String value) =>
+      _db.into(_db.appSettings).insertOnConflictUpdate(AppSetting(key: key, value: value.trim()));
+
   Future<void> save(AlertSettings s) => _db.batch((b) {
         for (final e in s.toRows().entries) {
           b.insert(_db.appSettings, AppSetting(key: e.key, value: e.value), mode: InsertMode.insertOrReplace);
