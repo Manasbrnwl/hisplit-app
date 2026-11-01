@@ -21,6 +21,23 @@ void main() {
       expect(p.category, SpendCategory.food);
     });
 
+    test('SBI card at a petrol pump is travel, not other', () {
+      final p = SmsParser.parse('JD-SBICRD-S',
+          'Rs.1,578.06 spent on your SBI Credit Card ending 7042 at SSFillingStationUoP on 31/10/26. Trxn. not done by you? Report at https://sbicard.com/Dispute')!;
+      expect(p.direction, TxnDirection.debit);
+      expect(p.amount, rupees(1578.06));
+      expect(p.accountMask, '7042');
+      expect(p.bank, 'SBI');
+      expect(p.category, SpendCategory.travel);
+    });
+
+    test('a pump name truncated by the bank still reads as travel', () {
+      // SBI cuts the payee at 20 characters: "RISHABHFILLINGSTATIO".
+      final p = SmsParser.parse('JK-SBICRD-S',
+          'Rs.1,160.54 spent on your SBI Credit Card ending 7042 at RISHABHFILLINGSTATIO on 26/09/26. Trxn. not done by you? Report at https://sbicard.com/Dispute')!;
+      expect(p.category, SpendCategory.travel);
+    });
+
     test('HDFC card spend', () {
       final p = SmsParser.parse('AD-HDFCBK',
           'Spent Rs.318 On HDFC Bank Card 4821 At SWIGGY On 2026-10-24:13:40:12.Not You? To Block+Reissue Call 18002323232/SMS BLOCK CC 4821 to 7308080808')!;

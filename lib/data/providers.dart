@@ -158,7 +158,21 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     final granted = await _channel.hasPermission();
     state = state.copyWith(access: granted ? SmsAccess.granted : SmsAccess.notGranted);
     if (granted) await _scanForBillsOnce();
+    if (granted) await _dedupeOnce();
     if (granted) await _listen();
+  }
+
+  /// One-off repair: an earlier build's inbox re-import stored a second copy
+  /// of every message that had also arrived live, because the two paths
+  /// timestamped it differently. Runs once, then never again.
+  Future<void> _dedupeOnce() async {
+    final settings = ref.read(settingsRepositoryProvider);
+    if (await settings.watchValue(_dedupedKey).first == '1') return;
+    try {
+      await _repo.removeDuplicates();
+    } finally {
+      await settings.setValue(_dedupedKey, '1');
+    }
   }
 
   /// Once per parser upgrade, fix rows stored by an older parser.
@@ -174,6 +188,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
   }
 
   static const _parserVersionKey = 'parser_version';
+  static const _dedupedKey = 'deduped_v1';
   static const _billsScannedKey = 'bills_scanned_v2'; // v2: receipts settle bills, kind-agnostic de-dupe
 
   /// Bills arrived before this version existed: read the last 45 days once.
@@ -253,6 +268,30 @@ class SmsSyncController extends Notifier<SmsSyncState> {
       final inbox = await _channel.readInbox(since: DateTime.now().subtract(const Duration(days: 90)));
       final added = (await _ingest(inbox)).length;
       await _listen();
+      state = state.copyWith(importing: false, lastImported: added);
+      return added;
+    } catch (_) {
+      state = state.copyWith(importing: false);
+      rethrow;
+    }
+  }
+
+  /// Re-reads the last 90 days of bank messages and adds anything the
+  /// ledger is missing. Returns how many rows were added.
+  ///
+  /// Needed after a restore: the backup is from the day it was taken, so
+  /// every payment since then is missing from the ledger even though the
+  /// messages are still sitting in the phone's inbox. Safe to run at any
+  /// time — rows are deduplicated on `smsHash`, so re-reading a message
+  /// that is already stored adds nothing.
+  Future<int> reimportInbox() async {
+    if (state.access != SmsAccess.granted) return 0;
+    state = state.copyWith(importing: true);
+    try {
+      final inbox = await _channel.readInbox(since: DateTime.now().subtract(const Duration(days: 90)));
+      final added = (await _ingest(inbox)).length;
+      // Clears any duplicate an earlier build's re-import left behind.
+      await _repo.removeDuplicates();
       state = state.copyWith(importing: false, lastImported: added);
       return added;
     } catch (_) {

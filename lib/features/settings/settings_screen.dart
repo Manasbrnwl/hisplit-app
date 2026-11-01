@@ -177,6 +177,25 @@ class _BackupCard extends ConsumerWidget {
           const SizedBox(width: Space.sm),
           Expanded(child: _Button(label: 'Restore', onTap: s.busy != null ? null : restore)),
         ]),
+        // A backup is only as fresh as the day it was taken, so a restore
+        // can leave the ledger short of recent payments. The messages are
+        // still in the inbox; this reads them again. Deduped on smsHash.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final added = await ref.read(smsSyncProvider.notifier).reimportInbox();
+              messenger.showSnackBar(SnackBar(
+                content: Text(added == 0
+                    ? 'Nothing missing — your ledger already has every message from the last 90 days.'
+                    : 'Added $added ${added == 1 ? 'payment' : 'payments'} the ledger was missing.'),
+              ));
+            },
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 44), foregroundColor: c.textSecondary),
+            child: const Text('Re-read my inbox'),
+          ),
+        ),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           title: Text('Back up daily', style: t.bodyLarge),

@@ -185,7 +185,7 @@ class MainActivity : FlutterActivity() {
         val rows = mutableListOf<Map<String, Any>>()
         contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
-            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.DATE_SENT),
             "${Telephony.Sms.DATE} >= ?",
             arrayOf(sinceMillis.toString()),
             "${Telephony.Sms.DATE} DESC",
@@ -193,10 +193,17 @@ class MainActivity : FlutterActivity() {
             val a = c.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
             val b = c.getColumnIndexOrThrow(Telephony.Sms.BODY)
             val d = c.getColumnIndexOrThrow(Telephony.Sms.DATE)
+            val ds = c.getColumnIndexOrThrow(Telephony.Sms.DATE_SENT)
             while (c.moveToNext() && rows.size < MAX_IMPORT) {
                 val address = c.getString(a) ?: continue
                 if (!SmsFilter.isLikelyBank(address)) continue
-                rows.add(mapOf("address" to address, "body" to (c.getString(b) ?: ""), "date" to c.getLong(d)))
+                // DATE_SENT is the PDU timestamp, which is what SmsReceiver
+                // stores for a message that arrived live. Using DATE here
+                // instead gave the same message two different timestamps and
+                // so two different smsHashes -- a duplicate on re-import.
+                // It is 0 on some carriers, hence the fallback.
+                val sent = c.getLong(ds)
+                rows.add(mapOf("address" to address, "body" to (c.getString(b) ?: ""), "date" to if (sent > 0) sent else c.getLong(d)))
             }
         }
         return rows

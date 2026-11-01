@@ -241,7 +241,11 @@ abstract final class SmsParser {
     SpendCategory.food: ['swiggy', 'zomato', 'dining', 'restaurant', 'cafe', 'chai', 'starbucks', 'dominos', 'pizza', 'mcdonald', 'kfc', 'burger', 'bakery', 'eatclub', 'haldiram', 'biryani', 'dhaba', 'barbeque', 'bbq', 'grill', 'kitchen', 'bistro', 'brewery', 'pub ', 'social', 'chaayos'],
     SpendCategory.groceries: ['blinkit', 'zepto', 'bigbasket', 'instamart', 'dmart', 'grofers', 'jiomart', 'more retail', 'kirana', 'supermarket'],
     SpendCategory.shopping: ['amazon', 'flipkart', 'myntra', 'ajio', 'nykaa', 'meesho', 'tata cliq', 'decathlon', 'ikea', 'croma', 'reliance digital'],
-    SpendCategory.travel: ['metro', 'uber', 'ola', 'rapido', 'irctc', 'indigo', 'air india', 'vistara', 'akasa', 'makemytrip', 'goibibo', 'redbus', 'fuel', 'petrol', 'hpcl', 'bpcl', 'indian oil', 'fastag', 'parking', 'hotel', 'hospitali', 'resort', 'oyo', 'airbnb', 'treebo', 'fabhotel'],
+    SpendCategory.travel: ['metro', 'uber', 'ola', 'rapido', 'irctc', 'indigo', 'air india', 'vistara', 'akasa', 'makemytrip', 'goibibo', 'redbus', 'fuel', 'petrol', 'hpcl', 'bpcl', 'indian oil', 'fastag', 'parking',
+      // Pumps are usually named "<name> Filling Station", and SBI truncates
+      // the payee at 20 characters ("RISHABHFILLINGSTATIO"), so match the
+      // stem rather than the whole word.
+      'fillingstatio', 'filling station', 'petrol pump', 'petroleum', 'hotel', 'hospitali', 'resort', 'oyo', 'airbnb', 'treebo', 'fabhotel'],
     SpendCategory.bills: ['electricity', 'bescom', 'tata power', 'adani', 'jio', 'airtel', 'vodafone', 'vi ', 'bsnl', 'recharge', 'broadband', 'act fibernet', 'gas', 'water', 'insurance', 'lic', 'rent'],
     SpendCategory.entertainment: ['netflix', 'spotify', 'hotstar', 'prime video', 'bookmyshow', 'pvr', 'inox', 'youtube', 'steam', 'playstation'],
     SpendCategory.health: ['pharmacy', 'apollo', 'medplus', '1mg', 'pharmeasy', 'netmeds', 'hospital ', 'clinic', 'diagnostic', 'lab'],

@@ -27,6 +27,7 @@ class LedgerRepository {
       for (final m in messages) {
         final p = _read(m.sender, m.body, learner);
         if (p == null) continue;
+        if (await _alreadyStored(m)) continue;
         final id = await _db.into(_db.transactions).insert(
               TransactionsCompanion.insert(
                 amountPaise: p.amount,
@@ -58,6 +59,69 @@ class LedgerRepository {
     });
     if (added.isNotEmpty) await _reclassifyTransfers(hints);
     return added;
+  }
+
+  /// How far apart two copies of the same message may be timestamped and
+  /// still be the same message.
+  ///
+  /// The live receiver keeps the PDU timestamp; the inbox keeps when the
+  /// system stored it. They differ by seconds, which was enough to give one
+  /// message two [smsHash]es and slip a duplicate past the unique index. Two
+  /// minutes is far more than that skew and far less than any gap between
+  /// two genuinely identical bank messages.
+  static const _sameMessageWindow = Duration(minutes: 2);
+
+  /// True when this message is already in the ledger under a different
+  /// timestamp. The hash alone cannot tell, because the hash includes the
+  /// timestamp that differs.
+  Future<bool> _alreadyStored(RawSms m) async {
+    final from = m.at.subtract(_sameMessageWindow);
+    final to = m.at.add(_sameMessageWindow);
+    final near = await (_db.select(_db.transactions)
+          ..where((t) =>
+              t.smsSender.equals(m.sender) &
+              t.occurredAt.isBiggerOrEqualValue(from) &
+              t.occurredAt.isSmallerOrEqualValue(to)))
+        .get();
+    return near.any((t) => t.rawSms == m.body);
+  }
+
+  /// Removes rows that are the same bank message stored twice, keeping the
+  /// first. Anything split, settled or edited by hand is left alone — a
+  /// repair must never be the thing that loses work.
+  ///
+  /// Needed because re-importing the inbox used to duplicate every message
+  /// that had also arrived live. Returns how many rows were removed.
+  Future<int> removeDuplicates() async {
+    return _db.transaction(() async {
+      final matched = {for (final s in await _db.select(_db.settlements).get()) if (s.matchedTxnId != null) s.matchedTxnId!};
+      final rows = await (_db.select(_db.transactions)
+            ..where((t) => t.source.equalsValue(TxnSource.sms) & t.rawSms.isNotNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+          .get();
+
+      final kept = <Txn>[];
+      final doomed = <int>[];
+      for (final t in rows) {
+        if (t.splitId != null || t.splitState == SplitState.split || matched.contains(t.id) || t.categoryByUser) {
+          kept.add(t);
+          continue;
+        }
+        final twin = kept.any((k) =>
+            k.smsSender == t.smsSender &&
+            k.rawSms == t.rawSms &&
+            k.occurredAt.difference(t.occurredAt).abs() <= _sameMessageWindow);
+        if (twin) {
+          doomed.add(t.id);
+        } else {
+          kept.add(t);
+        }
+      }
+      for (final id in doomed) {
+        await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+      }
+      return doomed.length;
+    });
   }
 
   static ParsedSms? _read(String sender, String body, SmsLearner? learner) {
@@ -98,7 +162,8 @@ class LedgerRepository {
       {for (final r in await (_db.selectOnly(_db.transactions)..addColumns([_db.transactions.smsHash])).get()) if (r.read(_db.transactions.smsHash) != null) r.read(_db.transactions.smsHash)!};
 
   /// Bump when the parser changes in a way that should fix rows already stored.
-  static const parserVersion = 8;
+  // 9: petrol pumps named "<name> Filling Station" read as travel, not other.
+  static const parserVersion = 9;
 
   /// Re-reads every stored bank SMS with the current parser. Fixes payees,
   /// account digits, automatic categories and card-bill payments, drops rows

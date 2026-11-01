@@ -167,6 +167,17 @@ class BackupController extends Notifier<BackupState> {
     await candidate.rename('$dir/hisplit.sqlite');
     // Every repository and stream rebuilds on the restored file.
     ref.invalidate(databaseProvider);
+
+    // A backup is only as fresh as the day it was taken, so a restore leaves
+    // the ledger short of every payment since — while the messages that
+    // prove them are still in the phone's inbox. Catch up from there, which
+    // is free of duplicates because rows dedupe on smsHash.
+    try {
+      await ref.read(smsSyncProvider.notifier).reimportInbox();
+    } catch (_) {
+      // The restore itself succeeded; a failed catch-up must not undo it.
+      // The user can re-read the inbox by hand from Settings.
+    }
   }
 }
 
