@@ -4,9 +4,12 @@ import 'package:intl/intl.dart';
 
 import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../core/plan.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
+import '../../data/plan_providers.dart';
 import '../../data/providers.dart';
+import '../plan/commitment_bar.dart';
 import '../bills/bills_screen.dart';
 import '../privacy/privacy_screen.dart';
 import '../settings/settings_screen.dart';
@@ -19,10 +22,11 @@ import '../payment_popup/live_payment_sheet.dart';
 import '../split/split_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.onOpenLedger, required this.onOpenPeople});
+  const HomeScreen({super.key, required this.onOpenLedger, required this.onOpenPeople, required this.onOpenPlan});
 
   final VoidCallback onOpenLedger;
   final VoidCallback onOpenPeople;
+  final VoidCallback onOpenPlan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +44,19 @@ class HomeScreen extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Couldn\'t load today: $e')),
       data: (s) {
-        final headline2 = s.overBudget ? '${formatInr(-s.left)} over today.' : '${formatInr(s.left)} left for today.';
+        // The headline prefers the plan's derived figure: it knows about
+        // bills, goals and what the user owes, which a typed-in daily budget
+        // never did. It falls back to the budget until a balance is known.
+        final plan = ref.watch(planSummaryProvider).value;
+        final safe = plan?.safeToSpendToday;
+        final planned = safe != null;
+        final over = planned ? plan!.shortfall : s.overBudget;
+        final headline2 = switch ((planned, over)) {
+          (true, true) => '${formatInr(plan!.toTrim)} more promised than you have.',
+          (true, false) => '${formatInr(safe!)} safe to spend today.',
+          (false, true) => '${formatInr(-s.left)} over today.',
+          (false, false) => '${formatInr(s.left)} left for today.',
+        };
         final monthSpent = month.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.effectivePaise);
         final monthIn = month.where((x) => x.direction == TxnDirection.credit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
 
@@ -56,7 +72,7 @@ class HomeScreen extends ConsumerWidget {
               child: Text.rich(
                 TextSpan(children: [
                   TextSpan(text: '${_greeting()},\n'),
-                  TextSpan(text: headline2, style: TextStyle(color: s.overBudget ? c.bad : c.textTertiary)),
+                  TextSpan(text: headline2, style: TextStyle(color: over ? c.bad : c.textTertiary)),
                 ]),
                 style: t.headlineMedium,
               ),
@@ -93,6 +109,11 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(child: _Tile(label: 'Money in', amount: monthIn, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenLedger)),
                     ]),
             ),
+            if (plan != null && plan.promised > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+                child: _PlanCard(summary: plan, onTap: onOpenPlan),
+              ),
             const Padding(
               padding: EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
               child: BillsHomeCard(),
@@ -104,6 +125,12 @@ class HomeScreen extends ConsumerWidget {
       },
     );
   }
+
+  static String _planDetail(PlanSummary p) => [
+        if (p.billCount > 0) '${p.billCount} ${p.billCount == 1 ? 'bill' : 'bills'}',
+        if (p.goalCount > 0) '${p.goalCount} ${p.goalCount == 1 ? 'goal' : 'goals'}',
+        if (p.owedToFriends > 0) 'friends',
+      ].join(' · ');
 
   static String _greeting() {
     final h = DateTime.now().hour;
@@ -476,6 +503,52 @@ class _ActivityRow extends StatelessWidget {
           Text(
             amount,
             style: t.bodyLarge?.copyWith(color: excluded ? c.textSecondary : (isCredit ? c.good : c.text), fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A glance at the plan: what the month's money is divided into, and a way
+/// through to change it.
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({required this.summary, required this.onTap});
+
+  final PlanSummary summary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: 'The plan: ${formatInr(summary.promised)} promised',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Promised this month', style: t.bodySmall?.copyWith(color: c.textSecondary)),
+                const SizedBox(height: 2),
+                Text(formatInr(summary.promised), style: t.headlineSmall),
+              ]),
+            ),
+            Text(HomeScreen._planDetail(summary), style: t.bodySmall?.copyWith(color: c.textTertiary)),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, size: 20, color: c.textTertiary),
+          ]),
+          const SizedBox(height: 16),
+          CommitmentBar(
+            spent: summary.spentThisMonth,
+            promised: summary.promised,
+            free: summary.free ?? 0,
+            spentShare: summary.spentShare,
+            promisedShare: summary.promisedShare,
+            freeShare: summary.freeShare,
           ),
         ]),
       ),

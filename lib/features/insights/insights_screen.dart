@@ -152,7 +152,10 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     if (p == null || _period.previousPhrase == null || (p == 0 && s.total == 0)) return 'your shares only';
     final d = s.total - p;
     if (d == 0) return 'same as ${_period.previousPhrase}';
-    return '${formatInr(d.abs())} ${d < 0 ? 'less' : 'more'} than ${_period.previousPhrase}';
+    // Paise belong on a commitment, not on a comparison: "₹26,771.72 more
+    // than last month" is three syllables of noise on a glance figure.
+    final rounded = (d.abs() / 100).round() * 100;
+    return '${formatInr(rounded)} ${d < 0 ? 'less' : 'more'} than ${_period.previousPhrase}';
   }
 
   String _semantics(InsightsSummary s, List<CategorySlice> slices, List<int> percents, AccountRef? account) {

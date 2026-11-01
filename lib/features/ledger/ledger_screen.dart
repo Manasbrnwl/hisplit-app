@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/categories.dart';
 import '../../core/money.dart';
 import '../../data/db/database.dart';
+import '../../data/plan_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
@@ -22,7 +23,24 @@ class LedgerScreen extends ConsumerStatefulWidget {
 
 class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   SpendCategory? _filter;
-  final _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+
+  static DateTime get _thisMonth => DateTime(DateTime.now().year, DateTime.now().month);
+
+  /// How far back the stepper will go. Far enough for any real history,
+  /// close enough that it is not an endless walk into empty months.
+  static const _monthsBack = 24;
+
+  bool get _atCurrentMonth => !_month.isBefore(_thisMonth);
+  bool get _atEarliestMonth =>
+      !_month.isAfter(DateTime(_thisMonth.year, _thisMonth.month - _monthsBack));
+
+  void _shiftMonth(int by) => setState(() {
+        _month = DateTime(_month.year, _month.month + by);
+        // Categories differ month to month, so a filter from the month you
+        // just left would silently hide everything in this one.
+        _filter = null;
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +49,10 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final ledger = ref.watch(monthLedgerProvider(_month));
     final sync = ref.watch(smsSyncProvider);
     final monthName = DateFormat.MMMM().format(_month);
+    // Whether this month being empty means "new here" or just "early in the
+    // month" — the two need very different words.
+    final hasEarlierHistory =
+        (ref.watch(planLedgerProvider).value ?? const <Txn>[]).any((x) => x.occurredAt.isBefore(_month));
 
     return Scaffold(
       body: ledger.when(
@@ -58,7 +80,12 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
               ),
             ),
             SliverToBoxAdapter(
-              child: _SummaryCard(monthName: monthName, summary: summary),
+              child: _SummaryCard(
+                monthName: monthName,
+                summary: summary,
+                onPrevious: _atEarliestMonth ? null : () => _shiftMonth(-1),
+                onNext: _atCurrentMonth ? null : () => _shiftMonth(1),
+              ),
             ),
             if (showAccessCard)
               const SliverPadding(
@@ -81,8 +108,27 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                 ),
               ),
             if (all.isEmpty && !showAccessCard)
-              const SliverToBoxAdapter(
-                child: _Message(title: 'Nothing here yet', body: 'New bank and UPI payments appear here as their SMS arrive. Cash spends can be added with +.'),
+              SliverToBoxAdapter(
+                // The Ledger only ever shows the current month, so on the 1st
+                // someone with two years of history lands on an empty screen.
+                // "Nothing here yet" would tell them their data is gone.
+                child: switch ((_atCurrentMonth, hasEarlierHistory)) {
+                  // A past month with nothing in it is a fact, not a prompt.
+                  (false, _) => _Message(
+                      title: 'Nothing in $monthName',
+                      body: 'No payments were recorded that month.',
+                    ),
+                  // The 1st of the month: the app is not empty, the month is.
+                  (true, true) => _Message(
+                      title: 'Nothing in $monthName yet',
+                      body: 'The month has just started. Step back for earlier months; '
+                          'new payments appear here as their SMS arrive.',
+                    ),
+                  (true, false) => const _Message(
+                      title: 'Nothing here yet',
+                      body: 'New bank and UPI payments appear here as their SMS arrive. Cash spends can be added with +.',
+                    ),
+                },
               ),
             for (final day in days) ...[
               SliverPadding(
@@ -176,9 +222,14 @@ List<_Day> _groupByDay(List<Txn> rows) {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.monthName, required this.summary});
+  const _SummaryCard({required this.monthName, required this.summary, this.onPrevious, this.onNext});
   final String monthName;
   final _Summary summary;
+
+  /// Null at the ends of the range: the arrow is shown disabled rather than
+  /// removed, so the control does not change shape as you step through.
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +240,14 @@ class _SummaryCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Real spend in $monthName', style: t.bodySmall),
+        // The stepper sits on the figure it changes, so it is obvious which
+        // number the arrows move.
+        Row(children: [
+          Expanded(child: Text('Real spend in $monthName', style: t.bodySmall)),
+          _StepButton(icon: Icons.chevron_left_rounded, label: 'Previous month', onTap: onPrevious),
+          const SizedBox(width: 4),
+          _StepButton(icon: Icons.chevron_right_rounded, label: 'Next month', onTap: onNext),
+        ]),
         const SizedBox(height: 4),
         Text(formatInr(summary.spent), style: t.displaySmall),
         const SizedBox(height: 14),
@@ -371,6 +429,41 @@ class _Message extends StatelessWidget {
         const SizedBox(height: 6),
         Text(body, style: t.bodySmall, textAlign: TextAlign.center),
       ]),
+    );
+  }
+}
+
+/// A month arrow. Disabled rather than hidden at the ends of the range, and
+/// a 44dp target even though the glyph is small.
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: c.surfaceMuted, shape: BoxShape.circle),
+            child: Icon(icon, size: 20, color: enabled ? c.text : c.textTertiary),
+          ),
+        ),
+      ),
     );
   }
 }

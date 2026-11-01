@@ -16,3 +16,13 @@ String formatInr(Paise paise, {bool signed = false}) {
 }
 
 Paise rupees(num r) => (r * 100).round();
+
+/// Drops the paise from a figure the user may spend.
+///
+/// A derived rate — "safe to spend today", "₹73.33 a day" — is not an exact
+/// amount of anything, and paise on it are noise on a number read at a
+/// glance. Rounding **down** so the app never overstates what is spendable.
+Paise floorToRupee(Paise p) => p >= 0 ? (p ~/ 100) * 100 : -((-p + 99) ~/ 100) * 100;
+
+/// Drops the paise from a measured average, to the nearest rupee.
+Paise roundToRupee(Paise p) => (p / 100).round() * 100;

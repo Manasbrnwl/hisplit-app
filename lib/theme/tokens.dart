@@ -21,6 +21,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     required this.goodSoft,
     required this.bad,
     required this.badSoft,
+    required this.warn,
+    required this.warnSoft,
     required this.navBg,
     required this.navPill,
     required this.navText,
@@ -48,6 +50,12 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
   final Color bad; // you owe, over budget
   final Color badSoft;
 
+  /// The state between fine and over: a limit nearly reached, a goal about to
+  /// slip. It exists so "four days of slack" does not have to render as alarm
+  /// red — which is what teaches people to stop reading the colour.
+  final Color warn;
+  final Color warnSoft;
+
   final Color navBg;
   final Color navPill;
   final Color navText;
@@ -70,6 +78,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     goodSoft: Color(0xFFDDF5E7),
     bad: Color(0xFFD93A40),
     badSoft: Color(0xFFFDE8E8),
+    warn: Color(0xFF9A5B00), // 5.4:1 on surface, 4.8:1 on warnSoft
+    warnSoft: Color(0xFFFFF0D6),
     navBg: Color(0xEB0E0E12),
     navPill: Color(0xFF2A2A31),
     navText: Color(0xFF9A9AA5),
@@ -93,6 +103,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     goodSoft: Color(0xFF12301F),
     bad: Color(0xFFFF7A7F),
     badSoft: Color(0xFF3A1719),
+    warn: Color(0xFFF0B354), // 9.6:1 on surface, 7.4:1 on warnSoft
+    warnSoft: Color(0xFF3A2A12),
     navBg: Color(0xEB1F1F26),
     navPill: Color(0xFF34343D),
     navText: Color(0xFFA3A3AD),
@@ -123,6 +135,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
       goodSoft: l(goodSoft, other.goodSoft),
       bad: l(bad, other.bad),
       badSoft: l(badSoft, other.badSoft),
+      warn: l(warn, other.warn),
+      warnSoft: l(warnSoft, other.warnSoft),
       navBg: l(navBg, other.navBg),
       navPill: l(navPill, other.navPill),
       navText: l(navText, other.navText),

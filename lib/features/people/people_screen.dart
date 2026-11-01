@@ -24,6 +24,9 @@ class PeopleScreen extends ConsumerWidget {
     final owed = balances.values.where((v) => v > 0).fold(0, (a, v) => a + v);
     final owe = balances.values.where((v) => v < 0).fold(0, (a, v) => a - v);
     final owedCount = balances.values.where((v) => v > 0).length;
+    // With nothing outstanding there is nothing to be loud about: the card
+    // earns the brand colour only when it has a balance to show.
+    final quiet = owed == 0 && owe == 0;
 
     // People who owe the most first, then who the user owes, then settled.
     final sorted = [...people]..sort((a, b) => (balances[b.id] ?? 0).compareTo(balances[a.id] ?? 0));
@@ -45,28 +48,40 @@ class PeopleScreen extends ConsumerWidget {
             margin: const EdgeInsets.fromLTRB(Space.cardInset, 18, Space.cardInset, 0),
             padding: const EdgeInsets.all(20),
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(color: c.brand, borderRadius: BorderRadius.circular(Radii.card)),
+            decoration: BoxDecoration(color: quiet ? c.surface : c.brand, borderRadius: BorderRadius.circular(Radii.card)),
             child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(
-                right: -100,
-                top: -130,
-                child: Container(
-                  width: 260,
-                  height: 260,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x8C8CA0FF), Color(0x008CA0FF)])),
+              if (!quiet)
+                Positioned(
+                  right: -100,
+                  top: -130,
+                  child: Container(
+                    width: 260,
+                    height: 260,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x8C8CA0FF), Color(0x008CA0FF)])),
+                  ),
                 ),
-              ),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Coming back to you', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: .78))),
+                Text(
+                  quiet ? 'All settled' : 'Coming back to you',
+                  style: t.bodySmall?.copyWith(color: quiet ? c.textSecondary : Colors.white.withValues(alpha: .78)),
+                ),
                 const SizedBox(height: 4),
-                Text(formatInr(owed), style: t.displaySmall?.copyWith(color: Colors.white)),
+                if (quiet)
+                  Text('Nobody owes anybody', style: t.titleMedium)
+                else
+                  Text(formatInr(owed), style: t.displaySmall?.copyWith(color: Colors.white)),
                 const SizedBox(height: 4),
                 Text(
-                  [
-                    if (owedCount > 0) 'From $owedCount ${owedCount == 1 ? 'person' : 'people'}' else 'Nobody owes you right now',
-                    if (owe > 0) 'you owe ${formatInr(owe)}',
-                  ].join(' · '),
-                  style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: .85), fontSize: 14),
+                  quiet
+                      ? 'Split a bill and the balances show up here.'
+                      : [
+                          if (owedCount > 0) 'From $owedCount ${owedCount == 1 ? 'person' : 'people'}' else 'Nobody owes you right now',
+                          if (owe > 0) 'you owe ${formatInr(owe)}',
+                        ].join(' · '),
+                  style: t.bodyMedium?.copyWith(
+                    color: quiet ? c.textSecondary : Colors.white.withValues(alpha: .85),
+                    fontSize: 14,
+                  ),
                 ),
               ]),
             ]),

@@ -104,6 +104,18 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(null)
                 }
+                "syncMonthWrap" -> {
+                    // Dart composes the wrap because the plan lives there;
+                    // the alarm fires whether or not the app is running.
+                    MonthEnd.store(
+                        this,
+                        month = call.argument<String>("month") ?: "",
+                        title = call.argument<String>("title") ?: "",
+                        body = call.argument<String>("body") ?: "",
+                    )
+                    MonthEnd.schedule(this)
+                    result.success(null)
+                }
                 "takeLaunchAction" -> {
                     result.success(launchAction)
                     launchAction = null

@@ -47,6 +47,9 @@ class Transactions extends Table {
   IntColumn get mySharePaise => integer().nullable()();
   /// The user picked this category; parser upgrades must not change it.
   BoolColumn get categoryByUser => boolean().withDefault(const Constant(false))();
+  /// The balance the same SMS reported ("Avl Bal 12,345.00"), when it did.
+  /// The forecast needs a real balance, not a guess; see sms/balance_parser.dart.
+  IntColumn get balanceAfterPaise => integer().nullable()();
 }
 
 /// Small key/value settings (daily budget, alert preferences).
@@ -149,13 +152,77 @@ class Reminders extends Table {
   DateTimeColumn get sentAt => dateTime()();
 }
 
-@DriftDatabase(tables: [Transactions, People, Groups, GroupMembers, Splits, SplitShares, Settlements, Reminders, AppSettings, Bills])
+/// A category limit for one calendar month. Hisplit proposes every limit from
+/// the user's own history, so the plan exists before anyone types anything;
+/// `userSet` marks the ones the user has since made their own.
+@DataClassName('EnvelopeRow') // `Envelope` is the computed type in core/envelopes.dart
+class Envelopes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get category => text()(); // SpendCategory.name
+  TextColumn get month => text()(); // "2026-11"
+  IntColumn get limitPaise => integer()();
+  BoolColumn get userSet => boolean().withDefault(const Constant(false))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {category, month},
+      ];
+}
+
+/// A savings goal. Soft by design: Hisplit never moves money, so a goal is a
+/// claim on the plan, not a transfer.
+@DataClassName('Goal')
+class Goals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get targetPaise => integer()();
+  DateTimeColumn get targetDate => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+}
+
+/// Money the user has put towards a goal. `txnId` is set when the deposit was
+/// confirmed against a real self-transfer rather than entered by hand.
+class GoalDeposits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(Goals, #id)();
+  IntColumn get amountPaise => integer()();
+  DateTimeColumn get at => dateTime()();
+  IntColumn get txnId => integer().nullable().references(Transactions, #id)();
+}
+
+/// One calendar month's plan. `closedAt` is stamped by the month-end wrap.
+class MonthPlans extends Table {
+  TextColumn get month => text()(); // "2026-11"
+  IntColumn get expectedIncomePaise => integer().withDefault(const Constant(0))();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {month};
+}
+
+@DriftDatabase(tables: [
+  Transactions,
+  People,
+  Groups,
+  GroupMembers,
+  Splits,
+  SplitShares,
+  Settlements,
+  Reminders,
+  AppSettings,
+  Bills,
+  Envelopes,
+  Goals,
+  GoalDeposits,
+  MonthPlans,
+])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'hisplit'));
 
   @override
   int get schemaVersion => currentSchema;
-  static const currentSchema = 5;
+  static const currentSchema = 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -171,6 +238,13 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) await m.addColumn(transactions, transactions.categoryByUser);
           if (from < 5) await m.createTable(bills);
+          if (from < 6) {
+            await m.addColumn(transactions, transactions.balanceAfterPaise);
+            await m.createTable(envelopes);
+            await m.createTable(goals);
+            await m.createTable(goalDeposits);
+            await m.createTable(monthPlans);
+          }
         },
       );
 }

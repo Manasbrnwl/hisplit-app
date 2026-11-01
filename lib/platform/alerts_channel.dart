@@ -49,6 +49,14 @@ class AlertsChannel {
     });
   }
 
+  /// Parks the month-end wrap with the native side, which shows it on the
+  /// 1st. Composed here because the plan lives in Dart; delivered there
+  /// because the app will not be open at 9 am on the 1st.
+  Future<void> syncMonthWrap({required String month, required String title, required String body}) async {
+    if (!isSupported) return;
+    await _m.invokeMethod<void>('syncMonthWrap', {'month': month, 'title': title, 'body': body});
+  }
+
   Future<LaunchAction?> takeLaunchAction() async {
     if (!isSupported) return null;
     final m = await _m.invokeMapMethod<String, Object?>('takeLaunchAction');

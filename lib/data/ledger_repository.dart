@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../core/categories.dart';
 import '../core/money.dart';
+import '../sms/balance_parser.dart';
 import '../sms/self_transfer.dart';
 import '../sms/sms_channel.dart';
 import '../core/sms_learning.dart';
@@ -43,6 +44,9 @@ class LedgerRepository {
                 smsHash: Value(smsHash(m)),
                 exclusion: Value(p.cardBillPayment ? TxnExclusion.cardBillPayment : TxnExclusion.none),
                 occurredAt: m.at,
+                // The same message usually states the balance it left behind;
+                // the plan is built on that rather than on a guess.
+                balanceAfterPaise: Value(BalanceParser.read(m.body)),
               ),
               mode: InsertMode.insertOrIgnore,
             );

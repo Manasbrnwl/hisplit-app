@@ -157,6 +157,70 @@ class EveningReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) EveningAlarm.schedule(context)
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        EveningAlarm.schedule(context)
+        MonthEnd.schedule(context)
+    }
+}
+
+/**
+ * The month-end wrap: a single notification on the 1st reporting how the month
+ * that just ended went.
+ *
+ * People judge a stretch of time by its end (peak-end rule), so this is the
+ * screen the next month's habit is built on. The text is composed in Dart,
+ * where the plan lives, and parked here: the alarm fires whether or not the
+ * app is running.
+ */
+object MonthEnd {
+    private const val PREFS = "hisplit_alerts"
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun monthKey(at: Date): String = SimpleDateFormat("yyyy-MM", Locale.US).format(at)
+
+    /** Stores the wrap Dart composed for [month] ("2026-11"). */
+    fun store(ctx: Context, month: String, title: String, body: String) {
+        prefs(ctx).edit().putString("wrap_month", month).putString("wrap_title", title).putString("wrap_body", body).apply()
+    }
+
+    fun storedMonth(ctx: Context): String? = prefs(ctx).getString("wrap_month", null)
+    fun storedTitle(ctx: Context): String? = prefs(ctx).getString("wrap_title", null)
+    fun storedBody(ctx: Context): String? = prefs(ctx).getString("wrap_body", null)
+
+    /** Marks a month's wrap as delivered, so it is never shown twice. */
+    fun markShown(ctx: Context, month: String) = prefs(ctx).edit().putString("wrap_shown", month).apply()
+    fun alreadyShown(ctx: Context, month: String) = prefs(ctx).getString("wrap_shown", null) == month
+
+    /** 9 am on the 1st of next month. Inexact: a wrap is not time-critical. */
+    fun schedule(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val next = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            set(Calendar.DAY_OF_MONTH, 1)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.MONTH, 1)
+        }
+        val pi = PendingIntent.getBroadcast(
+            ctx, 22, Intent(ctx, MonthEndReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val window = 60 * 60 * 1000L
+        am.setWindow(AlarmManager.RTC_WAKEUP, next.timeInMillis, window, pi)
+    }
+}
+
+class MonthEndReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        // The month that just ended is the one the stored wrap is about.
+        val ended = Calendar.getInstance().apply { add(Calendar.MONTH, -1) }.let { MonthEnd.monthKey(it.time) }
+        val title = MonthEnd.storedTitle(context)
+        val body = MonthEnd.storedBody(context)
+        if (BudgetTracker.nudgesEnabled(context) &&
+            MonthEnd.storedMonth(context) == ended &&
+            !MonthEnd.alreadyShown(context, ended) &&
+            title != null && body != null
+        ) {
+            if (Nudges.show(context, id = 3, title = title, body = body)) MonthEnd.markShown(context, ended)
+        }
+        MonthEnd.schedule(context)
     }
 }

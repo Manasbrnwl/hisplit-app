@@ -52,3 +52,6 @@ android/key.properties
 *.keystore
 **/google-services.json
 **/GoogleService-Info.plist
+
+# duet QA run artefacts: screenshots and logcat of real device data
+.duet/
