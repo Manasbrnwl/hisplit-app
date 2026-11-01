@@ -22,15 +22,33 @@ Future<void> showLivePaymentSheet(BuildContext context, Txn txn) {
   );
 }
 
-class _LivePaymentSheet extends ConsumerWidget {
+class _LivePaymentSheet extends ConsumerStatefulWidget {
   const _LivePaymentSheet({required this.txn});
   final Txn txn;
 
+  @override
+  ConsumerState<_LivePaymentSheet> createState() => _LivePaymentSheetState();
+}
+
+class _LivePaymentSheetState extends ConsumerState<_LivePaymentSheet> {
   static const _sheetBg = Color(0xFF121216);
   static const _glow = Color(0xFFFF7A1A);
 
+  /// Starts on what the parser worked out, so the common case costs no taps
+  /// and only a wrong guess needs correcting.
+  late SpendCategory _category = SpendCategory.fromId(widget.txn.category);
+
+  Future<void> _pick(SpendCategory c) async {
+    if (c == _category) return;
+    setState(() => _category = c);
+    // Saved on the tap, not on the way out: the popup can be dismissed by a
+    // swipe or by its own 15-second timeout, and the choice should survive.
+    await ref.read(ledgerRepositoryProvider).setCategory(widget.txn.id, c);
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final txn = widget.txn;
     final t = Theme.of(context).textTheme;
     final summary = ref.watch(todaySummaryProvider).value;
     final repo = ref.read(ledgerRepositoryProvider);
@@ -89,10 +107,12 @@ class _LivePaymentSheet extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(children: [
-                    _Row(k: 'Category', v: SpendCategory.fromId(txn.category).label, color: white60, divider: txn.accountMask != null),
+                    _Row(k: 'Category', v: _category.label, color: white60, divider: txn.accountMask != null),
                     if (txn.accountMask != null) _Row(k: 'Paid from', v: '${txn.bank ?? 'Account'} ••${txn.accountMask}', color: white60),
                   ]),
                 ),
+                const SizedBox(height: 10),
+                _CategoryStrip(selected: _category, onPick: _pick),
                 const SizedBox(height: 14),
                 Pressable(
                   onTap: () async {
@@ -184,6 +204,64 @@ class _Row extends StatelessWidget {
         Expanded(child: Text(k, style: TextStyle(color: color, fontSize: 14))),
         Text(v, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
       ]),
+    );
+  }
+}
+
+/// Category chips on the popup, scrolled to the selected one.
+///
+/// A picker rather than a link to a detail screen: correcting a category is
+/// the single most common thing someone wants to do the moment they see a
+/// payment, and it should not cost a navigation.
+class _CategoryStrip extends StatelessWidget {
+  const _CategoryStrip({required this.selected, required this.onPick});
+
+  final SpendCategory selected;
+  final ValueChanged<SpendCategory> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    // Selected first, so the current answer is always in view without the
+    // strip having to scroll itself.
+    final ordered = [selected, ...SpendCategory.values.where((c) => c != selected)];
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: ordered.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final c = ordered[i];
+          final on = c == selected;
+          return Semantics(
+            selected: on,
+            button: true,
+            label: c.label,
+            child: Pressable(
+              onTap: () => onPick(c),
+              child: AnimatedContainer(
+                duration: context.reduceMotion ? Duration.zero : const Duration(milliseconds: 160),
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? Colors.white : Colors.white.withValues(alpha: .08),
+                  border: Border.all(color: Colors.white.withValues(alpha: on ? 0 : .12)),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  c.label,
+                  style: TextStyle(
+                    color: on ? const Color(0xFF0B0B0F) : Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

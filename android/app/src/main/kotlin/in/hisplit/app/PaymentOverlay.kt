@@ -20,6 +20,7 @@ import android.util.Log
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -111,10 +112,64 @@ object PaymentOverlay {
         card.addView(text(BudgetTracker.inr(txn.amountPaise), 48f, white, bold = true).apply { letterSpacing = -0.03f }, lp(4f))
         if (overBy > 0) card.addView(pill("${BudgetTracker.inr(overBy)} over today's budget", 0x2EFF5B2E, 0xFFFFA07F.toInt()), lp(10f))
 
+        // Category picker. The detected one starts selected, so the common
+        // case is "glance and move on" and only a wrong guess costs a tap.
+        // The choice is recorded the moment it is made, so swiping the popup
+        // away afterwards still keeps it.
+        var chosen = PopupDecisions.categoryFor(ctx, sender, date) ?: Categories.guess(ctx, txn.payee)
+        val chips = linkedMapOf<String, TextView>()
+        fun paintChips() = chips.forEach { (id, v) ->
+            val on = id == chosen
+            v.background = GradientDrawable().apply {
+                setColor(if (on) white else 0x14FFFFFF)
+                cornerRadius = dp(18f)
+                if (!on) setStroke(dpi(1f), 0x1FFFFFFF)
+            }
+            v.setTextColor(if (on) 0xFF0B0B0F.toInt() else white)
+        }
+        val categories = Categories.all(ctx)
+        if (categories.size > 1) {
+            val strip = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((id, label) in categories) {
+                val chip = text(label, 13f, white, bold = true).apply {
+                    minHeight = dpi(40f)
+                    minWidth = dpi(48f)
+                    setPadding(dpi(14f), dpi(9f), dpi(14f), dpi(9f))
+                    isClickable = true
+                    setOnClickListener {
+                        chosen = id
+                        PopupDecisions.record(ctx, sender, date, category = id)
+                        paintChips()
+                    }
+                }
+                chips[id] = chip
+                strip.addView(chip, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { rightMargin = dpi(8f) })
+            }
+            paintChips()
+            card.addView(
+                HorizontalScrollView(ctx).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(strip)
+                    // Opens on the selected chip rather than always at "Food".
+                    post {
+                        chips[chosen]?.let { scrollTo(maxOf(0, it.left - dpi(12f)), 0) }
+                    }
+                },
+                lp(14f, full = true),
+            )
+        }
+
         card.addView(button("Split this bill", white, 0xFF0B0B0F.toInt(), null) {
             openApp(ctx, "split", sender, date)
-        }, lp(18f, full = true))
+        }, lp(14f, full = true))
         card.addView(button("Keep as mine", 0x14FFFFFF, white, 0x1FFFFFFF) {
+            // Records the choice rather than only closing the window: before
+            // this, "Keep as mine" on the native popup was forgotten the
+            // moment it was tapped.
+            PopupDecisions.record(ctx, sender, date, mine = true)
             dismiss(ctx)
         }, lp(8f, full = true))
         card.addView(text("Read on this phone. Never uploaded.", 12f, 0x8CFFFFFF.toInt()), lp(14f))

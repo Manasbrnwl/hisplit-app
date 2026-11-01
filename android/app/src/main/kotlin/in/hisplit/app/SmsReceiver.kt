@@ -41,7 +41,11 @@ class SmsReceiver : BroadcastReceiver() {
         val min = BudgetTracker.popupMinPaise(context)
         val allowed = PaymentOverlay.canShow(context)
         Log.i(TAG, "debit ${txn.amountPaise}p, popups=$enabled min=${min}p overlayAllowed=$allowed")
-        if (enabled && txn.amountPaise >= min) PaymentOverlay.show(context, txn, address, date)
+        if (!enabled || txn.amountPaise < min) return
+        PaymentOverlay.show(context, txn, address, date)
+        // Also as a notification, which outlives the popup's 15 seconds and
+        // is the only thing the user gets at all when the overlay is blocked.
+        PaymentNotification.show(context, txn, address, date)
     }
 
     companion object {

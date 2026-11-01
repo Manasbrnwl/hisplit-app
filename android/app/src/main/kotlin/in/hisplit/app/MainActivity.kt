@@ -104,6 +104,16 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(null)
                 }
+                "syncCategories" -> {
+                    // Dart owns categorisation; native only looks it up.
+                    Categories.store(
+                        this,
+                        labels = org.json.JSONObject(call.argument<Map<String, Any?>>("labels") ?: emptyMap<String, Any?>()).toString(),
+                        keywords = org.json.JSONObject(call.argument<Map<String, Any?>>("keywords") ?: emptyMap<String, Any?>()).toString(),
+                    )
+                    result.success(null)
+                }
+                "takeDecisions" -> result.success(PopupDecisions.take(this))
                 "syncMonthWrap" -> {
                     // Dart composes the wrap because the plan lives there;
                     // the alarm fires whether or not the app is running.

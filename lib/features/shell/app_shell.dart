@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/categories.dart';
 import '../../core/envelopes.dart';
 import '../../core/goals.dart';
 import '../../core/month_wrap.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/plan_providers.dart';
+import '../../sms/sms_parser.dart';
 import '../../data/providers.dart';
 import '../../data/backup_controller.dart';
 import '../home/home_screen.dart';
@@ -53,6 +55,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // is accurate immediately rather than a month from now. Cheap to repeat:
     // it only touches rows whose balance is still unread.
     WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(planRepositoryProvider).backfillBalances());
+    // Hand native the categories so the popup's picker can open on the right
+    // one. Dart stays the only place categorisation is defined.
+    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(alertsChannelProvider).syncCategories(
+          labels: {for (final c in SpendCategory.values) c.name: c.label},
+          keywords: SmsParser.keywords,
+        ));
     // Daily Drive backup, only once the user has backed up by hand.
     Future.delayed(const Duration(seconds: 3), () => ref.read(backupControllerProvider.notifier).autoBackUpIfDue());
   }

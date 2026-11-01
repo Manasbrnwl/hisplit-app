@@ -247,6 +247,13 @@ abstract final class SmsParser {
     SpendCategory.health: ['pharmacy', 'apollo', 'medplus', '1mg', 'pharmeasy', 'netmeds', 'hospital ', 'clinic', 'diagnostic', 'lab'],
   };
 
+  /// The merchant keywords, for the native popup to resolve a default
+  /// category with. Shared rather than copied into Kotlin: two keyword
+  /// tables would drift apart within a release.
+  static Map<String, List<String>> get keywords => {
+        for (final e in _keywords.entries) e.key.name: e.value,
+      };
+
   static SpendCategory categorise(String payee, {String? vpa}) {
     final p = ' ${payee.toLowerCase()} ';
     for (final e in _keywords.entries) {

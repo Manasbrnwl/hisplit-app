@@ -14,6 +14,22 @@ class LaunchAction {
   final DateTime at;
 }
 
+/// A choice the user made on the native popup or its notification while the
+/// app was not running, waiting to be written to the ledger.
+@immutable
+class PopupDecision {
+  const PopupDecision({required this.sender, required this.at, this.category, this.keepAsMine = false});
+
+  final String sender;
+  final DateTime at;
+
+  /// A category the user picked on the popup, as a [SpendCategory] id.
+  final String? category;
+
+  /// They tapped "Mine" — this payment is not to be split.
+  final bool keepAsMine;
+}
+
 /// Bridge to the native popup, budget nudges and their permissions
 /// (MainActivity.kt, Budget.kt, PaymentOverlay.kt). No-ops off Android.
 class AlertsChannel {
@@ -47,6 +63,36 @@ class AlertsChannel {
       'popupMinPaise': settings.popupMinimum,
       'nudgesEnabled': settings.nudgesEnabled,
     });
+  }
+
+  /// Hands native the category list and the merchant keywords so the popup
+  /// can offer a category picker with the right one already chosen. Dart
+  /// stays the single source of truth; native only looks things up.
+  Future<void> syncCategories({required Map<String, String> labels, required Map<String, List<String>> keywords}) async {
+    if (!isSupported) return;
+    await _m.invokeMethod<void>('syncCategories', {'labels': labels, 'keywords': keywords});
+  }
+
+  /// Choices the user made on the native popup or its notification while the
+  /// app was closed: a category they picked, or "keep as mine".
+  ///
+  /// Native cannot write to the ledger, so it parks the decision against the
+  /// message that caused it and Dart applies it on the next sync. Taking
+  /// them clears them.
+  Future<List<PopupDecision>> takeDecisions() async {
+    if (!isSupported) return const [];
+    final raw = await _m.invokeListMethod<Object?>('takeDecisions');
+    if (raw == null) return const [];
+    return [
+      for (final r in raw)
+        if (r is Map)
+          PopupDecision(
+            sender: r['sender'] as String? ?? '',
+            at: DateTime.fromMillisecondsSinceEpoch((r['date'] as num?)?.toInt() ?? 0),
+            category: r['category'] as String?,
+            keepAsMine: r['mine'] as bool? ?? false,
+          ),
+    ];
   }
 
   /// Parks the month-end wrap with the native side, which shows it on the
