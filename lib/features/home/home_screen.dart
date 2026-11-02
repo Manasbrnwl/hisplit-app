@@ -132,10 +132,21 @@ class HomeScreen extends ConsumerWidget {
         if (p.owedToFriends > 0) 'friends',
       ].join(' · ');
 
-  static String _greeting() {
-    final h = DateTime.now().hour;
-    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+
+static String _greeting() {
+  final h = DateTime.now().hour;
+
+  if (h >= 5 && h < 12) {
+    return 'Good morning';
+  } else if (h >= 12 && h < 17) {
+    return 'Good afternoon';
+  } else if (h >= 17 && h < 21) {
+    return 'Good evening';
+  } else {
+    return 'Good night';
   }
+}
+
 }
 
 class _Header extends StatelessWidget {
