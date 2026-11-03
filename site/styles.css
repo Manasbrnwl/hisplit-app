@@ -48,7 +48,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   font-size: var(--step-body);
   line-height: 1.55;
   overflow-x: hidden;
@@ -422,10 +422,25 @@ a {
 .field {
   min-height: 84svh;
   padding: clamp(24px, 2.4vw, 36px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 28px;
+  /* A fixed heading row, so the card sits at the same height in all four
+     fields. With space-between it floated to the top wherever there was
+     no heading to push against. */
+  display: grid;
+  grid-template-rows: 3.4rem 1fr auto;
+  gap: 24px;
+}
+
+.field > h2 {
+  grid-row: 1;
+}
+
+.field > .field-card {
+  grid-row: 2;
+  align-self: center;
+}
+
+.field > .clause {
+  grid-row: 3;
 }
 
 .field:nth-child(1) {
@@ -447,7 +462,7 @@ a {
 }
 
 .field-card {
-  align-self: center;
+  justify-self: center;
   width: min(100%, 268px);
   transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -575,12 +590,14 @@ a {
   max-width: 30ch;
 }
 
-/* the enlarged, cropped element behind the caption */
+/* The enlarged element behind the caption. It keeps pointer events so
+   hit-testing finds it: with pointer-events:none anything underneath it
+   answers instead, and the element reads as covered when nothing covers it. */
 .tile-art {
   position: absolute;
   z-index: 1;
-  pointer-events: none;
   font-variant-numeric: tabular-nums;
+  user-select: none;
 }
 
 .tile-head {
@@ -682,7 +699,7 @@ a {
 }
 
 .shot h3 {
-  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
   letter-spacing: 0;
   font-weight: 500;
   font-size: var(--step-body);
@@ -969,7 +986,7 @@ a {
 .doc h3 {
   font-size: 1.25rem;
   font-weight: 500;
-  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
   letter-spacing: 0;
   margin-top: 36px;
 }
