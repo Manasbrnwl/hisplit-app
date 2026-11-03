@@ -55,3 +55,12 @@ android/key.properties
 
 # duet QA run artefacts: screenshots and logcat of real device data
 .duet/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
+
+# design-skill inspection artefacts
+.taste-skill/

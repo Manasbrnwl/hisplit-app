@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hisplit privacy policy</title>
+    <meta
+      name="description"
+      content="What Hisplit reads on your phone, what it deliberately skips, and the two occasions anything leaves the device."
+    />
+    <meta name="theme-color" content="#0b0b0f" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="wrap">
+      <nav class="nav">
+        <a class="mark" href="index.html">Hisplit</a>
+        <div class="nav-links">
+          <a href="index.html#how">How it works</a>
+          <a href="index.html#what">What it does</a>
+          <a href="index.html#screens">The app</a>
+        </div>
+        <a class="btn" href="index.html#join">Join the beta</a>
+      </nav>
+    </div>
+
+    <main id="main" class="wrap">
+      <div class="doc-layout">
+        <nav class="toc" aria-label="On this page">
+          <a href="#reads">What it reads</a>
+          <a href="#refuses">What it refuses</a>
+          <a href="#lives">Where it lives</a>
+          <a href="#leaves">When it leaves</a>
+          <a href="#never">What it never does</a>
+          <a href="#learning">Learning</a>
+          <a href="#permissions">Permissions</a>
+          <a href="#control">Your control</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <article class="doc">
+        <h1 class="rise">Privacy policy</h1>
+        <p class="doc-date">Last updated 4 November 2026 · applies to Hisplit for Android, package <b>in.hisplit.app</b></p>
+
+        <p class="doc-lead rise">
+          Hisplit reads your bank and UPI messages to build your ledger. That is a lot to ask, so
+          this page says exactly what it reads, what it refuses to read, and the only two occasions
+          anything leaves your phone.
+        </p>
+
+        <div class="doc-note rise">
+          <p>
+            There is no Hisplit account and no Hisplit server. Nobody at Hisplit can see your
+            ledger, your messages or your balances, because none of it is ever sent to us.
+          </p>
+        </div>
+
+
+        <figure class="doc-fig rise">
+          <div class="shot-img"><img src="assets/sms-access.png" alt="The Hisplit screen shown before SMS access is granted, listing three promises about what it will and will not read." width="1080" height="2392" loading="lazy" /></div>
+          <figcaption>What Hisplit shows you before it reads a single message.</figcaption>
+        </figure>
+        <h2 class="rise" id="reads">What Hisplit reads</h2>
+        <p>
+          With the SMS permission granted, Hisplit reads messages in your inbox and messages that
+          arrive while it is installed. It opens a message only when the sender looks like a bank,
+          which in India means a sender ID containing letters, such as <b>VM-HDFCBK</b> or
+          <b>JM-PNBSMS-S</b>.
+        </p>
+        <p>From a message it keeps the following, on the device:</p>
+        <ul>
+          <li>The amount, and whether money went out or came in</li>
+          <li>The payee or merchant the message names</li>
+          <li>The last digits of the account or card, as the message prints them</li>
+          <li>The bank's name and the sender ID</li>
+          <li>The reference number, when there is one</li>
+          <li>The account balance the message states, used to work out what is safe to spend</li>
+          <li>The full text of the message, so every entry can show you where it came from</li>
+        </ul>
+
+        <h2 class="rise" id="refuses">What Hisplit refuses to read</h2>
+        <p>
+          Messages from ordinary phone numbers are personal, and are never opened. Within bank
+          messages, these are recognised and skipped rather than stored as spending:
+        </p>
+        <ul>
+          <li>One-time passwords and verification codes</li>
+          <li>Offers, pre-approved loans and marketing</li>
+          <li>Payment requests and collect requests, which are not completed payments</li>
+          <li>Failed, declined and reversed transactions</li>
+          <li>Reward and loyalty point balances, which are not money</li>
+        </ul>
+        <p>
+          Hisplit does not read your contacts, your location, your photos, your call log or your
+          other apps. People you split with are ones you add by hand.
+        </p>
+
+
+        <figure class="doc-fig rise">
+          <div class="shot-img"><img src="assets/ledger.png" alt="The Hisplit ledger, where every entry keeps the bank message it was read from." width="1080" height="2392" loading="lazy" /></div>
+          <figcaption>Every entry keeps its own message, so you can always check the source.</figcaption>
+        </figure>
+        <h2 class="rise" id="lives">Where your data lives</h2>
+        <p>
+          In a private database inside the app's own storage on your phone, which no other app can
+          read. It is not synced, not mirrored and not backed up anywhere unless you ask for it.
+          Uninstalling the app deletes all of it.
+        </p>
+
+        <h2 class="rise" id="leaves">The only times anything leaves the phone</h2>
+
+        <h3>A backup you ask for</h3>
+        <p>
+          If you turn on backup, Hisplit copies its database to a private folder in
+          <b>your own Google Drive</b>, using the app-folder scope. That folder is visible to Hisplit
+          and to you, and to no one else. Hisplit cannot see anything else in your Drive. Turn it
+          off, or delete the backup from inside the app, at any time.
+        </p>
+
+        <h3>A reminder you send</h3>
+        <p>
+          If you ask a friend for money by email, Hisplit sends that one message from
+          <b>your own Gmail account</b>, using a send-only permission. You read the email before it
+          goes. Hisplit cannot read your mailbox, and the only thing in the message is what you saw:
+          the amount, what it was for, and a UPI link. The share-sheet option sends nothing through
+          Google at all.
+        </p>
+
+
+        <h2 class="rise" id="never">What Hisplit never does</h2>
+        <ul>
+          <li>No analytics, no tracking, no advertising identifiers, no crash reporting to us</li>
+          <li>No selling or sharing of your data, to anyone, under any circumstance</li>
+          <li>No moving of money: settling up hands over to your own UPI app</li>
+          <li>No account, so there is no profile of you anywhere</li>
+        </ul>
+
+        <h2 class="rise" id="learning">Learning from your corrections</h2>
+        <p>
+          When you fix a category, correct a misread message or tell Hisplit a message is not a
+          payment, it remembers the pattern so it does better next time. That learning is a small
+          file on your phone. It is never uploaded, and "Forget what it learned" in Settings erases
+          it.
+        </p>
+
+        <h2 class="rise" id="permissions">Permissions, and why each one is asked for</h2>
+        <ul>
+          <li><b>Read SMS and receive SMS</b>, the whole point: your ledger is built from bank messages, on the device</li>
+          <li><b>Display over other apps</b>, optional: the popup when a payment lands while you are elsewhere</li>
+          <li><b>Notifications</b>, optional: budget nudges, the payment notification and the month-end note</li>
+          <li><b>Google Drive (app folder)</b>, optional: only if you turn on backup</li>
+          <li><b>Gmail send</b>, optional: only if you send a reminder by email</li>
+        </ul>
+        <p>
+          Every optional permission can be refused, and the rest of the app carries on working
+          without it.
+        </p>
+
+
+        <figure class="doc-fig rise">
+          <div class="shot-img"><img src="assets/settings.png" alt="The Hisplit settings screen with Drive backup, CSV export and the control that erases what it has learned." width="1080" height="2392" loading="lazy" /></div>
+          <figcaption>Backup, export and "Forget what it learned" all sit on one screen.</figcaption>
+        </figure>
+        <h2 class="rise" id="control">Your control</h2>
+        <ul>
+          <li>Export everything as a CSV from Settings, at any time</li>
+          <li>Delete any entry, or delete the Drive backup, from inside the app</li>
+          <li>Revoke the SMS permission in Android settings; Hisplit then reads nothing new</li>
+          <li>Uninstall, which removes the database and the learning along with the app</li>
+        </ul>
+
+        <h2 class="rise">Children</h2>
+        <p>
+          Hisplit is for people old enough to hold a bank account and is not directed at children
+          under 13.
+        </p>
+
+        <h2 class="rise">Changes to this policy</h2>
+        <p>
+          If what Hisplit reads or sends ever changes, this page changes with it and the date at the
+          top moves. A change that widens what leaves your phone will be announced in the app before
+          it takes effect, not quietly.
+        </p>
+
+        <h2 class="rise" id="contact">Contact</h2>
+        <p>
+          Questions, or a request to delete something, go to <b>baranwalamanas2903@gmail.com</b>. Since there is
+          no server holding your data, a deletion request is usually answered by telling you which
+          switch in the app does it.
+        </p>
+        </article>
+        <aside class="doc-aside rise">
+          <div class="shot-img"><img src="assets/privacy.png" alt="The Hisplit privacy screen inside the app, listing what it reads, what it skips and when data leaves the phone." width="1080" height="2392" loading="lazy" /></div>
+          <figcaption>The same promises, stated inside the app itself.</figcaption>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="wrap foot">
+      <p class="foot-mark">Hisplit</p>
+      <div class="foot-rows">
+        <span>Hisaab, split. An India-first money app.</span>
+        <a href="index.html">Home</a>
+        <a href="https://github.com/Manasbrnwl/hisplit-app">Source</a>
+        <span class="spacer">© 2026 Hisplit</span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

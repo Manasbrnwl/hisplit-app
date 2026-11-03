@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hisplit</title>
+    <meta
+      name="description"
+      content="Hisplit reads the bank and UPI payment messages your phone already gets, turns them into a ledger, and splits the shared ones with friends. Everything stays on the phone."
+    />
+    <meta name="theme-color" content="#0b0b0f" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="wrap">
+      <nav class="nav">
+        <a class="mark" href="/">Hisplit</a>
+        <div class="nav-links">
+          <a href="#how">How it works</a>
+          <a href="#what">What it does</a>
+          <a href="#screens">The app</a>
+          <a href="#privacy">Privacy</a>
+        </div>
+        <a class="btn" href="#join">Join the beta</a>
+      </nav>
+    </div>
+
+    <main id="main">
+      <!-- Hero: the motif — a received bank message — at enormous scale. -->
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <h1 class="rise">Your bank already told you.</h1>
+            <p class="hero-sub rise">
+              Hisplit reads the payment messages your phone already gets, turns them into a ledger to
+              the paisa, and splits the shared ones with friends. Nothing is uploaded.
+            </p>
+            <div class="hero-actions rise">
+              <a class="btn btn-lg" href="#join">Join the closed beta</a>
+              <a class="btn btn-ghost btn-lg" href="#how">See how it reads</a>
+            </div>
+            <p class="hero-note rise">
+              Android first. Free while in beta. Works with HDFC, SBI, ICICI, Axis, PNB, IndusInd,
+              Kotak, Federal and most UPI alerts.
+            </p>
+          </div>
+
+          <!-- The live thing: the real parser, running in this page. -->
+          <form class="reader rise" id="reader" autocomplete="off">
+            <h2>Try it on a real message</h2>
+            <p class="reader-hint">
+              Edit the message, or paste one of your own. It is read here in the page and sent
+              nowhere, which is exactly what the app does on your phone.
+            </p>
+
+            <div class="sms">
+              <p class="sms-from" id="sms-from">From VM-HDFCBK</p>
+              <label class="skip" for="sms-body">Bank message to read</label>
+              <textarea id="sms-body" spellcheck="false" rows="4">
+Sent Rs.2400.00 From HDFC Bank A/C *4821 To ROSE DINING On 24/10/26 Ref 429812345678 Not You? Call 18002586161</textarea
+              >
+            </div>
+
+            <div class="presets">
+              <button
+                type="button"
+                class="preset"
+                aria-pressed="true"
+                data-from="VM-HDFCBK"
+                data-sms="Sent Rs.2400.00 From HDFC Bank A/C *4821 To ROSE DINING On 24/10/26 Ref 429812345678 Not You? Call 18002586161"
+              >
+                A UPI payment
+              </button>
+              <button
+                type="button"
+                class="preset"
+                aria-pressed="false"
+                data-from="JD-SBICRD-S"
+                data-sms="Rs.1,578.06 spent on your SBI Credit Card ending 7042 at SSFillingStationUoP on 31/10/26. Trxn. not done by you? Report at sbicard.com/Dispute"
+              >
+                A card at a petrol pump
+              </button>
+              <button
+                type="button"
+                class="preset"
+                aria-pressed="false"
+                data-from="JM-PNBSMS-S"
+                data-sms="A/c X6150 debited INR 9659.43 Dt 13-10-26 11:09:41 to BLINKIT thru UPI:661234567890.Bal INR 20300.71 Not u?Fwd this SMS to 9264092640 to block UPI.-PNB"
+              >
+                One that states a balance
+              </button>
+              <button
+                type="button"
+                class="preset"
+                aria-pressed="false"
+                data-from="AX-AXISBK"
+                data-sms="123456 is your OTP for a transaction of Rs.2,000.00. Do not share it with anyone. -Axis Bank"
+              >
+                An OTP
+              </button>
+            </div>
+
+            <div id="reader-out">
+              <div class="row">
+                <span class="disc" aria-hidden="true">FD</span>
+                <span
+                  ><span class="row-payee">Rose Dining</span><br />
+                  <span class="row-meta">HDFC ••4821 · Food &amp; dining</span></span
+                >
+                <span class="row-amount out">−₹2,400</span>
+              </div>
+            </div>
+
+            <div class="reader-foot" id="reader-foot">
+              <span>Read on this page. Nothing was sent anywhere.</span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- How it works: one payment, four fields, further along each time. -->
+      <section id="how" class="strip">
+        <div class="field">
+          <h2 class="rise">From message to settled</h2>
+          <div class="field-card rise">
+            <div class="frag frag-sms">
+              <span class="frag-label">VM-HDFCBK · 9:41 PM</span>
+              <span>Sent Rs.2400.00 From HDFC Bank A/C *4821 To ROSE DINING On 24/10/26</span>
+            </div>
+          </div>
+          <p class="clause rise">First it arrives, unread.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-card rise">
+            <div class="frag">
+              <span class="frag-big">−₹2,400</span>
+              <span>Rose Dining</span>
+              <span class="chip">Food &amp; dining</span>
+              <span class="frag-label">HDFC ••4821 · 9:41 PM</span>
+            </div>
+          </div>
+          <p class="clause rise">Then it is read, down to the paisa.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-card rise">
+            <div class="frag">
+              <span class="frag-big">₹600</span>
+              <span>Your share of four</span>
+              <span class="frag-split">
+                <span class="who">MT</span><span class="who">T</span><span class="who">A</span>
+                <span class="frag-label">your share</span>
+              </span>
+            </div>
+          </div>
+          <p class="clause rise">Then you say who was there.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-card rise">
+            <div class="frag">
+              <span class="frag-big">+₹600</span>
+              <span>Tushar paid you back</span>
+              <span class="chip chip-good">All sorted</span>
+              <span class="frag-label">matched from the credit SMS</span>
+            </div>
+          </div>
+          <p class="clause rise">Then it settles itself.</p>
+        </div>
+      </section>
+
+      <!-- What it does -->
+      <section id="what" class="wrap" style="padding-block: var(--section-gap)">
+        <div class="board">
+          <div class="tile tile-head rise">
+            <h2>Built for rupees</h2>
+          </div>
+
+          <div class="tile t-6x2 fill-ember rise">
+            <span class="tile-art" aria-hidden="true" style="right: -10px; top: -26px; font-size: 7rem; font-weight: 600; color: rgba(42, 18, 3, 0.38)">₹2,400</span>
+            <span class="tile-name">The live popup</span>
+            <span class="tile-line">A payment lands while you are in another app. Split it or keep it, in one tap.</span>
+          </div>
+
+          <div class="tile t-6x4 fill-accent rise">
+            <span class="tile-art" aria-hidden="true" style="left: -14px; top: -34px; font-size: 9.5rem; font-weight: 600; color: rgba(28, 31, 74, 0.32); letter-spacing: -0.05em">.06</span>
+            <span class="tile-name">Exact to the paisa</span>
+            <span class="tile-line">
+              Money is stored as whole paise, never as decimals that drift. A ₹1,578.06 bill split
+              three ways is ₹526.02 each, and the odd paisa goes somewhere real.
+            </span>
+          </div>
+
+          <div class="tile t-3x4 fill-surface2 rise">
+            <span class="tile-art" aria-hidden="true" style="right: -34px; top: 26px; transform: rotate(-8deg)">
+              <span class="chip" style="font-size: 1.5rem; padding: 12px 22px; background: var(--surface-3)">Not counted</span>
+            </span>
+            <span class="tile-name">Transfers set aside</span>
+            <span class="tile-line">Money moved between your own accounts, and card bills you have already counted, are kept out of the total.</span>
+          </div>
+
+          <div class="tile t-3x4 rise">
+            <span class="tile-art" aria-hidden="true" style="left: 18px; top: 34px; width: 150%; height: 14px; background: var(--surface-3); border-radius: 9px">
+              <span style="display: block; width: 46%; height: 100%; background: var(--good); border-radius: 9px"></span>
+            </span>
+            <span class="tile-name">A budget for today</span>
+            <span class="tile-line">One number that knows about your bills, your goals and what you owe. It resets at midnight.</span>
+          </div>
+
+          <div class="tile t-3x2 fill-surface2 rise">
+            <span class="tile-name">Bills before they bite</span>
+            <span class="tile-line">Card dues, premiums and EMIs, read from the reminder messages.</span>
+          </div>
+
+          <div class="tile t-3x2 rise">
+            <span class="tile-name">Reminders you send</span>
+            <span class="tile-line">From your own Gmail, with a UPI button, after you have read it.</span>
+          </div>
+
+          <div class="tile t-6x2 fill-surface3 rise">
+            <span class="tile-name">It learns your corrections</span>
+            <span class="tile-line">Fix a category or a misread message once, and it remembers, on the phone and never on a server.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- The app: the screens themselves, from a real phone -->
+      <section id="screens" class="wrap" style="padding-bottom: var(--section-gap)">
+        <h2 class="rise" style="font-size: var(--step-head); max-width: 16ch; margin-bottom: clamp(28px, 4vw, 52px)">
+          Running on a real phone
+        </h2>
+        <div class="gallery">
+          <figure class="shot rise" style="margin: 0">
+            <div class="shot-img">
+              <img src="assets/home.png" alt="The Hisplit home screen: today's spend against the daily budget, what is owed, and the bills coming up." width="1080" height="2392" loading="lazy" />
+            </div>
+            <figcaption>
+              <h3>What is left today</h3>
+              <p>One number, worked out from real spending, the bills due and what you have promised.</p>
+            </figcaption>
+          </figure>
+          <figure class="shot rise" style="margin: 0">
+            <div class="shot-img">
+              <img src="assets/ledger.png" alt="The Hisplit ledger: real spend this month, money in, and the transfers and card bills that are not counted." width="1080" height="2392" loading="lazy" />
+            </div>
+            <figcaption>
+              <h3>Every rupee, with its receipt</h3>
+              <p>Each entry keeps the message it came from, so you can see why Hisplit thinks what it thinks.</p>
+            </figcaption>
+          </figure>
+          <figure class="shot rise" style="margin: 0">
+            <div class="shot-img">
+              <img src="assets/insights.png" alt="The Hisplit insights screen: a ring of spending by category, with a filter for each bank account." width="1080" height="2392" loading="lazy" />
+            </div>
+            <figcaption>
+              <h3>Where it actually went</h3>
+              <p>By category for the week, the month or the quarter, filtered to any one of your accounts.</p>
+            </figcaption>
+          </figure>
+          <figure class="shot rise" style="margin: 0">
+            <div class="shot-img">
+              <img src="assets/people.png" alt="The Hisplit people screen: balances with friends and a group for a trip." width="1080" height="2392" loading="lazy" />
+            </div>
+            <figcaption>
+              <h3>Who owes what</h3>
+              <p>Running balances per friend and per group. Settling up hands over to your own UPI app.</p>
+            </figcaption>
+          </figure>
+          <figure class="shot rise" style="margin: 0">
+            <div class="shot-img">
+              <img src="assets/bills.png" alt="The Hisplit bills screen: card dues, premiums and EMIs read from reminder messages, with paid ones matched." width="1080" height="2392" loading="lazy" />
+            </div>
+            <figcaption>
+              <h3>Bills before they bite</h3>
+              <p>Card dues, premiums and EMIs, read out of the reminder messages and matched once paid.</p>
+            </figcaption>
+          </figure>
+          <figure class="shot rise" style="margin: 0">
+            <div class="shot-img">
+              <img src="assets/split.png" alt="The Hisplit split screen: who paid, which group, and how the bill divides." width="1080" height="2392" loading="lazy" />
+            </div>
+            <figcaption>
+              <h3>Split it on the spot</h3>
+              <p>Equal, by amount, by share or by percent. Exact to the paisa, and the odd one goes somewhere real.</p>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="screens-actions rise">
+          <a class="btn btn-lg" href="#join">Join the closed beta</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/Manasbrnwl/hisplit-app">Read the source</a>
+        </div>
+      </section>
+
+      <!-- Privacy questions -->
+      <section id="privacy" class="wrap" style="padding-bottom: var(--section-gap)">
+        <h2 class="rise" style="font-size: var(--step-head); max-width: 18ch; margin-bottom: clamp(28px, 4vw, 52px)">
+          The questions people ask first
+        </h2>
+        <div class="drawer">
+          <button class="card rise" aria-expanded="true">
+            <span class="card-q">Do my messages leave the phone?<span class="card-sign">−</span></span>
+            <span class="card-a">
+              No. Every message is read on the device by the parser you just used on this page. There
+              is no Hisplit server, and the app has no account to sign in to. The only things that
+              ever leave are a backup you ask for, into your own Google Drive, and a reminder email
+              you have read and sent yourself.
+            </span>
+          </button>
+          <button class="card rise" aria-expanded="false">
+            <span class="card-q">What does it actually read?<span class="card-sign">+</span></span>
+            <span class="card-a">
+              Only messages from bank-style sender IDs, the ones with letters in them like VM-HDFCBK.
+              Messages from phone numbers are personal and are never opened. One-time passwords,
+              offers, delivery updates and payment requests are skipped.
+            </span>
+          </button>
+          <button class="card rise" aria-expanded="false">
+            <span class="card-q">Do my friends need the app?<span class="card-sign">+</span></span>
+            <span class="card-a">
+              No. You hold the ledger. A friend gets a reminder by email or a share-sheet message
+              with the amount and a UPI link, and pays from whatever app they already use.
+            </span>
+          </button>
+          <button class="card rise" aria-expanded="false">
+            <span class="card-q">Does Hisplit ever move money?<span class="card-sign">+</span></span>
+            <span class="card-a">
+              Never. It has no payment licence and no access to your accounts, only to the messages
+              your bank already sends you. Settling up hands over to your own UPI app, and what
+              Hisplit calls a goal is a plan, not a transfer.
+            </span>
+          </button>
+          <button class="card rise" aria-expanded="false">
+            <span class="card-q">What if the parser gets something wrong?<span class="card-sign">+</span></span>
+            <span class="card-a">
+              Correct it once. Hisplit remembers the merchant, the category and the shape of that
+              message, and applies it to similar ones from then on. The learning lives on the phone
+              and goes away with the app.
+            </span>
+          </button>
+          <button class="card rise" aria-expanded="false">
+            <span class="card-q">What happens if I uninstall it?<span class="card-sign">+</span></span>
+            <span class="card-a">
+              Everything goes with it, because everything was on the phone. Back up to your Drive
+              first, or export the ledger as a CSV, and you can restore either on a new device.
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Closing: the first screen, already open -->
+      <section id="join" class="wrap" style="padding-bottom: var(--section-gap)">
+        <div class="close">
+          <div>
+            <h2 class="rise">Nothing to type.</h2>
+            <p class="rise">
+              Hisplit is in closed testing on Google Play while it waits on the SMS permission
+              review. Ask for an invite and you will get the build and a note when it opens up.
+            </p>
+          </div>
+          <div class="panel rise">
+            <h3>Before it reads anything</h3>
+            <p class="promise">Only messages from bank sender IDs are opened.</p>
+            <p class="promise">OTPs and personal texts are skipped, always.</p>
+            <p class="promise">Nothing is uploaded, and there is no account.</p>
+            <a class="btn btn-lg" href="mailto:baranwalamanas2903@gmail.com?subject=Hisplit%20closed%20beta&amp;body=I%27d%20like%20an%20invite%20to%20the%20Hisplit%20beta.%0A%0APhone%3A%20Android%20%28version%29%0ABank%28s%29%3A%20" style="width: 100%">
+              Ask for an invite
+            </a>
+            <p class="reader-hint">
+              Or write to <b>baranwalamanas2903@gmail.com</b>. That address is the whole sign-up.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap foot">
+      <p class="foot-mark">Hisplit</p>
+      <div class="foot-rows">
+        <span>Hisaab, split. An India-first money app.</span>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="https://github.com/Manasbrnwl/hisplit-app">Source</a>
+        <span class="spacer">© 2026 Hisplit</span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
