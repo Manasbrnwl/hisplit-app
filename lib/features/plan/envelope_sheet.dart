@@ -6,6 +6,7 @@ import '../../core/envelopes.dart';
 import '../../core/money.dart';
 import '../../data/plan_providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 
 /// One category's limit and what has gone against it.
@@ -65,15 +66,7 @@ class EnvelopeTile extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(5),
-            child: LinearProgressIndicator(
-              value: envelope.used,
-              minHeight: 8,
-              backgroundColor: c.surfaceMuted,
-              valueColor: AlwaysStoppedAnimation(tint),
-            ),
-          ),
+          AnimatedBar(value: envelope.used, color: tint),
           const SizedBox(height: 8),
           Text(note, style: t.bodySmall?.copyWith(color: envelope.over ? c.bad : c.textSecondary)),
         ]),

@@ -23,6 +23,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     required this.badSoft,
     required this.warn,
     required this.warnSoft,
+    required this.track,
+    required this.neutralFill,
     required this.navBg,
     required this.navPill,
     required this.navText,
@@ -56,6 +58,16 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
   final Color warn;
   final Color warnSoft;
 
+  /// The background of a progress bar. Visible, but clearly unfilled: at
+  /// 1.1:1 it was invisible and the bar looked broken, while at full neutral
+  /// strength a bar with nothing spent read as a bar that was full.
+  final Color track;
+
+  /// A neutral that is a value in its own right, not an absence — the "free"
+  /// share of the commitment bar, which is real money and has to read as a
+  /// filled segment. 3.2:1 on its card in both themes.
+  final Color neutralFill;
+
   final Color navBg;
   final Color navPill;
   final Color navText;
@@ -80,6 +92,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     badSoft: Color(0xFFFDE8E8),
     warn: Color(0xFF9A5B00), // 5.4:1 on surface, 4.8:1 on warnSoft
     warnSoft: Color(0xFFFFF0D6),
+    track: Color(0xFFC9C9D2), // a bar you can see, that still reads as unfilled
+    neutralFill: Color(0xFF8E8E99), // 3.2:1 on white
     navBg: Color(0xEB0E0E12),
     navPill: Color(0xFF2A2A31),
     navText: Color(0xFF9A9AA5),
@@ -105,6 +119,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     badSoft: Color(0xFF3A1719),
     warn: Color(0xFFF0B354), // 9.6:1 on surface, 7.4:1 on warnSoft
     warnSoft: Color(0xFF3A2A12),
+    track: Color(0xFF30303A), // a bar you can see, that still reads as unfilled
+    neutralFill: Color(0xFF676773), // 3.2:1 on surface
     navBg: Color(0xEB1F1F26),
     navPill: Color(0xFF34343D),
     navText: Color(0xFFA3A3AD),
@@ -137,6 +153,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
       badSoft: l(badSoft, other.badSoft),
       warn: l(warn, other.warn),
       warnSoft: l(warnSoft, other.warnSoft),
+      track: l(track, other.track),
+      neutralFill: l(neutralFill, other.neutralFill),
       navBg: l(navBg, other.navBg),
       navPill: l(navPill, other.navPill),
       navText: l(navText, other.navText),

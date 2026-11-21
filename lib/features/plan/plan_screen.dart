@@ -10,6 +10,8 @@ import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
 import '../bills/bills_screen.dart';
 import '../people/people_screen.dart';
+import '../../widgets/motion.dart';
+import '../ledger/ledger_screen.dart';
 import 'commitment_bar.dart';
 import 'envelope_sheet.dart';
 import 'forecast_screen.dart';
@@ -20,16 +22,45 @@ import 'goal_sheets.dart';
 /// The screen exists so the user can see and adjust their commitments. Every
 /// limit on it was proposed from their own history, so it is complete before
 /// they touch a control: setup here is editing, never entering.
-class PlanScreen extends ConsumerWidget {
+class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key});
 
-  static const _months = [
+  @override
+  ConsumerState<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends ConsumerState<PlanScreen> {
+  final _scroll = ScrollController();
+  final _promisedKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Tapping a part of the bar goes to what that money actually is.
+  void _openPart(MoneyPart part) {
+    switch (part) {
+      case MoneyPart.spent:
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen()));
+      case MoneyPart.promised:
+        final box = _promisedKey.currentContext;
+        if (box != null) {
+          Scrollable.ensureVisible(box, duration: const Duration(milliseconds: 420), curve: Motion.easeOut, alignment: 0.08);
+        }
+      case MoneyPart.free:
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ForecastScreen()));
+    }
+  }
+
+  static const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final month = ref.watch(planMonthProvider);
@@ -38,18 +69,19 @@ class PlanScreen extends ConsumerWidget {
     final goals = ref.watch(goalsProvider).value ?? const GoalsSummary(goals: []);
 
     return ListView(
+      controller: _scroll,
       padding: EdgeInsets.fromLTRB(0, MediaQuery.paddingOf(context).top + 14, 0, 120),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screenPad),
           child: Row(children: [
             Expanded(child: Text('Plan', style: t.headlineMedium)),
-            Text(_months[month.month - 1], style: t.bodyMedium?.copyWith(color: c.textSecondary)),
+            Text(months[month.month - 1], style: t.bodyMedium?.copyWith(color: c.textSecondary)),
           ]),
         ),
         const SizedBox(height: 14),
         switch (summary) {
-          AsyncValue(hasValue: true, :final value?) => _Loaded(summary: value, envelopes: envelopes, goals: goals),
+          AsyncValue(hasValue: true, :final value?) => _Loaded(summary: value, envelopes: envelopes, goals: goals, onTapPart: _openPart, promisedKey: _promisedKey),
           AsyncValue(hasError: true) => const _Problem(),
           _ => const _Skeleton(),
         },
@@ -59,23 +91,29 @@ class PlanScreen extends ConsumerWidget {
 }
 
 class _Loaded extends StatelessWidget {
-  const _Loaded({required this.summary, required this.envelopes, required this.goals});
+  const _Loaded({required this.summary, required this.envelopes, required this.goals, required this.onTapPart, required this.promisedKey});
 
   final PlanSummary summary;
   final AsyncValue<EnvelopePlan> envelopes;
   final GoalsSummary goals;
+  final ValueChanged<MoneyPart> onTapPart;
+  final GlobalKey promisedKey;
 
   @override
   Widget build(BuildContext context) {
     final plan = envelopes.value;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (summary.gap == PlanGap.noBalance) _NoBalanceCard(summary: summary) else _SafeToSpendCard(summary: summary),
+      RiseIn(
+        child: summary.gap == PlanGap.noBalance
+            ? _NoBalanceCard(summary: summary)
+            : _SafeToSpendCard(summary: summary, onTapPart: onTapPart),
+      ),
       const SizedBox(height: Space.sm),
-      _PromisedSection(summary: summary),
+      RiseIn(delay: RiseIn.step(1), child: KeyedSubtree(key: promisedKey, child: _PromisedSection(summary: summary))),
       const SizedBox(height: 4),
-      _ForecastCard(summary: summary),
-      if (plan != null) _EnvelopesSection(plan: plan, daysLeft: summary.daysLeft),
-      _GoalsSection(goals: goals),
+      RiseIn(delay: RiseIn.step(2), child: _ForecastCard(summary: summary)),
+      if (plan != null) RiseIn(delay: RiseIn.step(3), child: _EnvelopesSection(plan: plan, daysLeft: summary.daysLeft)),
+      RiseIn(delay: RiseIn.step(4), child: _GoalsSection(goals: goals)),
       const Padding(
         padding: EdgeInsets.fromLTRB(Space.screenPad, 20, Space.screenPad, 0),
         child: _NeverMovesMoney(),
@@ -86,8 +124,9 @@ class _Loaded extends StatelessWidget {
 
 /// The headline. One number, with the bar that explains where the rest went.
 class _SafeToSpendCard extends StatelessWidget {
-  const _SafeToSpendCard({required this.summary});
+  const _SafeToSpendCard({required this.summary, required this.onTapPart});
   final PlanSummary summary;
+  final ValueChanged<MoneyPart> onTapPart;
 
   @override
   Widget build(BuildContext context) {
@@ -102,8 +141,8 @@ class _SafeToSpendCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(short ? 'Promised more than you have' : 'Safe to spend today', style: t.bodySmall?.copyWith(color: c.textSecondary)),
         const SizedBox(height: 2),
-        Text(
-          short ? formatInr(summary.toTrim) : formatInr(summary.safeToSpendToday ?? 0),
+        CountUpMoney(
+          amount: short ? summary.toTrim : (summary.safeToSpendToday ?? 0),
           style: t.displaySmall?.copyWith(color: short ? c.bad : c.text),
         ),
         const SizedBox(height: 2),
@@ -121,6 +160,7 @@ class _SafeToSpendCard extends StatelessWidget {
           spentShare: summary.spentShare,
           promisedShare: summary.promisedShare,
           freeShare: summary.freeShare,
+          onTapPart: onTapPart,
         ),
         if (summary.balanceAt != null) ...[
           const SizedBox(height: 16),

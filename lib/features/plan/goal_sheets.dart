@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/plan_providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 
 const _months = [
@@ -48,15 +49,7 @@ class GoalTile extends StatelessWidget {
             Text('${formatInr(goal.saved)} / ${formatInr(goal.target)}', style: t.bodyMedium?.copyWith(color: c.textSecondary, fontSize: 13)),
           ]),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(5),
-            child: LinearProgressIndicator(
-              value: goal.progress,
-              minHeight: 8,
-              backgroundColor: c.surfaceMuted,
-              valueColor: AlwaysStoppedAnimation(tint),
-            ),
-          ),
+          AnimatedBar(value: goal.progress, color: tint),
           const SizedBox(height: 8),
           Text(note, style: t.bodySmall?.copyWith(color: c.textSecondary)),
         ]),
@@ -283,15 +276,7 @@ class _GoalDetailState extends ConsumerState<_GoalDetail> {
           style: t.bodyMedium?.copyWith(color: c.textSecondary, fontSize: 14),
         ),
         const SizedBox(height: 16),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: g.progress,
-            minHeight: 10,
-            backgroundColor: c.surfaceMuted,
-            valueColor: AlwaysStoppedAnimation(g.done || g.onTrack ? c.good : c.warn),
-          ),
-        ),
+        AnimatedBar(value: g.progress, color: g.done || g.onTrack ? c.good : c.warn, height: 10),
         if (!g.done) ...[
           const SizedBox(height: 20),
           TextField(

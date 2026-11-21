@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/money.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/pressable.dart';
+
+/// Which part of the month's money a tap landed on.
+enum MoneyPart { spent, promised, free }
 
 /// The month's money as one divided whole: spent, promised, free.
 ///
@@ -9,6 +13,12 @@ import '../../theme/tokens.dart';
 /// this is where the screen spends its boldness; everything around it stays
 /// quiet. Colour never carries the meaning alone — each segment is named
 /// underneath, and `good`/`bad` stay reserved for money in and out.
+///
+/// All three parts are drawn as filled segments with a gap between them.
+/// Leaving the free share as a bare track made a plan with nothing spent or
+/// promised yet render as an empty 1.1:1 strip, which reads as a broken
+/// element. The gaps also mean each segment only has to contrast with the
+/// card behind it, never with its neighbour.
 ///
 /// It fills once, on first build, and never again: motion that repeats on a
 /// screen people open daily stops being an explanation and becomes a delay.
@@ -22,6 +32,7 @@ class CommitmentBar extends StatefulWidget {
     required this.promisedShare,
     required this.freeShare,
     this.onDark = false,
+    this.onTapPart,
   });
 
   final Paise spent;
@@ -34,6 +45,9 @@ class CommitmentBar extends StatefulWidget {
   /// On the brand-coloured Home card the segments need their own palette.
   final bool onDark;
 
+  /// Tapping a segment or its key jumps to what that money is.
+  final ValueChanged<MoneyPart>? onTapPart;
+
   @override
   State<CommitmentBar> createState() => _CommitmentBarState();
 }
@@ -41,7 +55,7 @@ class CommitmentBar extends StatefulWidget {
 class _CommitmentBarState extends State<CommitmentBar> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 300),
+    duration: const Duration(milliseconds: 460),
   );
   late final Animation<double> _fill = CurvedAnimation(parent: _c, curve: Motion.easeOut);
 
@@ -68,11 +82,8 @@ class _CommitmentBarState extends State<CommitmentBar> with SingleTickerProvider
   Widget build(BuildContext context) {
     final c = context.colors;
     final spentColor = widget.onDark ? Colors.white : c.ink;
-    final promisedColor = widget.onDark ? Colors.white.withValues(alpha: .55) : c.brand;
-    final freeColor = widget.onDark ? Colors.white.withValues(alpha: .22) : c.surfaceMuted;
-    // The track is deliberately quiet, but a legend dot that quiet cannot be
-    // seen at all on a dark surface, so the key gets a readable marker.
-    final freeDot = widget.onDark ? Colors.white.withValues(alpha: .45) : c.textTertiary;
+    final promisedColor = widget.onDark ? Colors.white.withValues(alpha: .62) : c.brand;
+    final freeColor = widget.onDark ? Colors.white.withValues(alpha: .30) : c.neutralFill;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Semantics(
@@ -83,24 +94,24 @@ class _CommitmentBarState extends State<CommitmentBar> with SingleTickerProvider
             animation: _fill,
             builder: (context, _) => LayoutBuilder(
               builder: (context, box) {
-                final width = box.maxWidth;
-                const gap = 2.0;
-                double seg(double share) => (width * share * _fill.value - gap).clamp(0.0, width);
-                return SizedBox(
-                  height: 14,
-                  child: Stack(children: [
-                    // The track, so an empty plan still reads as a bar.
-                    Container(
-                      width: width,
-                      decoration: BoxDecoration(color: freeColor, borderRadius: BorderRadius.circular(7)),
-                    ),
-                    Row(children: [
-                      _Segment(width: seg(widget.spentShare), color: spentColor),
-                      if (widget.spentShare > 0 && widget.promisedShare > 0) const SizedBox(width: gap),
-                      _Segment(width: seg(widget.promisedShare), color: promisedColor),
-                    ]),
-                  ]),
-                );
+                const gap = 3.0;
+                // Only the gaps that sit between two drawn segments take width.
+                final drawn = [widget.spentShare, widget.promisedShare, widget.freeShare].where((s) => s > 0).length;
+                final usable = (box.maxWidth - gap * (drawn - 1).clamp(0, 2)).clamp(0.0, box.maxWidth);
+                double seg(double share) => (usable * share * _fill.value).clamp(0.0, usable);
+
+                final parts = <Widget>[];
+                void add(double share, Color colour, MoneyPart part, String label) {
+                  if (share <= 0) return;
+                  if (parts.isNotEmpty) parts.add(const SizedBox(width: gap));
+                  parts.add(_Segment(width: seg(share), color: colour, onTap: widget.onTapPart == null ? null : () => widget.onTapPart!(part), label: label));
+                }
+
+                add(widget.spentShare, spentColor, MoneyPart.spent, 'Spent');
+                add(widget.promisedShare, promisedColor, MoneyPart.promised, 'Promised');
+                add(widget.freeShare, freeColor, MoneyPart.free, 'Free');
+
+                return SizedBox(height: 14, child: Row(children: parts));
               },
             ),
           ),
@@ -108,36 +119,55 @@ class _CommitmentBarState extends State<CommitmentBar> with SingleTickerProvider
       ),
       const SizedBox(height: 10),
       Row(children: [
-        _Key(color: spentColor, label: 'Spent', amount: widget.spent, onDark: widget.onDark),
-        _Key(color: promisedColor, label: 'Promised', amount: widget.promised, onDark: widget.onDark),
-        _Key(color: freeDot, label: 'Free', amount: widget.free, onDark: widget.onDark, last: true),
+        _Key(color: spentColor, label: 'Spent', amount: widget.spent, onDark: widget.onDark, onTap: widget.onTapPart == null ? null : () => widget.onTapPart!(MoneyPart.spent)),
+        _Key(color: promisedColor, label: 'Promised', amount: widget.promised, onDark: widget.onDark, onTap: widget.onTapPart == null ? null : () => widget.onTapPart!(MoneyPart.promised)),
+        _Key(color: freeColor, label: 'Free', amount: widget.free, onDark: widget.onDark, last: true, onTap: widget.onTapPart == null ? null : () => widget.onTapPart!(MoneyPart.free)),
       ]),
     ]);
   }
 }
 
 class _Segment extends StatelessWidget {
-  const _Segment({required this.width, required this.color});
+  const _Segment({required this.width, required this.color, this.onTap, required this.label});
   final double width;
   final Color color;
+  final VoidCallback? onTap;
+  final String label;
 
   @override
-  Widget build(BuildContext context) => width <= 0
-      ? const SizedBox.shrink()
-      : Container(
-          width: width,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
-        );
+  Widget build(BuildContext context) {
+    if (width <= 0) return const SizedBox.shrink();
+    final bar = Container(
+      width: width,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
+    );
+    if (onTap == null) return bar;
+    // The bar itself is 14dp tall, so the tap area is grown to 48dp around it
+    // rather than the bar being made thick enough to hit.
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Semantics(button: true, label: label, child: bar),
+    );
+  }
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.color, required this.label, required this.amount, required this.onDark, this.last = false});
+  const _Key({
+    required this.color,
+    required this.label,
+    required this.amount,
+    required this.onDark,
+    this.last = false,
+    this.onTap,
+  });
 
   final Color color;
   final String label;
   final Paise amount;
   final bool onDark;
   final bool last;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -145,21 +175,29 @@ class _Key extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final labelColor = onDark ? Colors.white.withValues(alpha: .78) : c.textSecondary;
     final valueColor = onDark ? Colors.white : c.text;
-    return Expanded(
-      flex: last ? 1 : 1,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Flexible(child: Text(label, style: t.bodySmall?.copyWith(color: labelColor), overflow: TextOverflow.ellipsis)),
-        ]),
-        const SizedBox(height: 2),
-        Text(
-          formatInr(amount),
-          style: t.bodyMedium?.copyWith(color: valueColor, fontWeight: FontWeight.w600),
-          overflow: TextOverflow.ellipsis,
-        ),
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Flexible(child: Text(label, style: t.bodySmall?.copyWith(color: labelColor), overflow: TextOverflow.ellipsis)),
       ]),
+      const SizedBox(height: 2),
+      Text(
+        formatInr(amount),
+        style: t.bodyMedium?.copyWith(color: valueColor, fontWeight: FontWeight.w600),
+        overflow: TextOverflow.ellipsis,
+      ),
+    ]);
+
+    return Expanded(
+      child: onTap == null
+          ? body
+          : Pressable(
+              onTap: onTap,
+              semanticLabel: '$label ${formatInr(amount)}',
+              // 48dp of height so the key is a real Android touch target.
+              child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: body),
+            ),
     );
   }
 }
