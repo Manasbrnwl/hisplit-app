@@ -31,9 +31,32 @@ It is not true any more and it would make Declaration 1 false:
 
 The honest framing, which is still strong:
 
-> The only data that leaves the phone does so on an explicit user action and
-> goes only to the user's own Google account. There is no Hisplit server, no
-> analytics SDK, no advertising SDK and no crash reporter.
+> **Nothing is sent anywhere automatically, and nothing is ever sent to
+> Hisplit.** The only data that can leave the phone is a backup the user
+> switches on, into their own Google Drive app folder, and a reminder email
+> they read before sending from their own Gmail. There is no Hisplit server,
+> no analytics SDK, no advertising SDK and no crash reporter.
+
+### Why "the user has to act" does not make it local
+
+It is a fair point and it wins something real, but not this:
+
+- **It does win "not shared".** The Data safety form exempts "transferring
+  user data to a third party based on a specific user-initiated action, where
+  the user reasonably expects the data to be shared". Backup and reminders are
+  exactly that, so **not shared** is the correct answer there. Play's User Data
+  policy likewise says a user-initiated transfer is not a sale.
+- **It does not win "nothing leaves the device".** *Collect* is defined as
+  "transmitting data from your app off a user's device". The definition turns
+  on the transmission, not on who triggered it.
+- **The close FAQ does not fit us.** For apps that let users upload to Drive
+  or Dropbox, nothing need be declared *if the app never collects or accesses
+  the data*. Hisplit's backup is the app's own database, which the app plainly
+  accesses. That carve-out is for a pass-through file picker.
+- **The practical risk is the real one.** A reviewer reads the declaration and
+  then opens the app. Settings shows *Back up now* and *Back up daily*. A claim
+  that nothing leaves the device is contradicted by the app's own screen, and
+  the finding then is not loose wording but an untrue declaration.
 
 ---
 
