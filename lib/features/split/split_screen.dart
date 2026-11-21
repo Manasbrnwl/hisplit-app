@@ -10,6 +10,7 @@ import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 import '../people/people_sheets.dart';
 import 'split_done_screen.dart';
@@ -151,8 +152,26 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
     final count = _in.length;
 
     final headline = _payer == null
-        ? ('You get back', formatInr(r.isValid ? r.others : 0), c.good)
-        : ('You owe ${payerName ?? 'them'}', formatInr(r.isValid ? r.mine : 0), c.bad);
+        ? ('You get back', r.isValid ? r.others : 0, c.good)
+        : ('You owe ${payerName ?? 'them'}', r.isValid ? r.mine : 0, c.bad);
+
+    // The bill as one divided whole, re-proportioning as the split is built:
+    // your own share is the ink one, so you can see your part grow or shrink
+    // without reading a single number.
+    final spine = <SpinePart>[
+      for (final id in _in)
+        if ((r.shares[id] ?? 0) > 0)
+          SpinePart(
+            value: r.shares[id]!,
+            // Each further person is a step lighter, and the ladder stops
+            // rather than wrapping: with `% 3` the fourth person came back
+            // at full strength and read as the first one again.
+            color: id == null
+                ? c.ink
+                : c.brand.withValues(alpha: 1 - (((_in.toList().indexOf(id) - 1).clamp(0, 3)) * 0.18)),
+            label: '${id == null ? 'You' : (byId[id]?.name.split(' ').first ?? 'Friend')} ${formatInr(r.shares[id]!)}',
+          ),
+    ];
 
     return Scaffold(
       body: Stack(children: [
@@ -178,10 +197,10 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                   _Card(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(headline.$1, style: t.bodySmall),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-                        child: Text(headline.$2, key: ValueKey(headline.$2), style: t.displaySmall?.copyWith(fontSize: 32, color: headline.$3)),
+                      CountUpMoney(
+                        amount: headline.$2,
+                        duration: const Duration(milliseconds: 340),
+                        style: t.displaySmall?.copyWith(fontSize: 32, color: headline.$3),
                       ),
                       Text(
                         count <= 1
@@ -189,6 +208,15 @@ class _SplitScreenState extends ConsumerState<SplitScreen> {
                             : (_method == SplitMethod.equal && r.isValid ? '$count people · ${formatInr(r.shares.values.first)} each' : '$count people'),
                         style: t.bodySmall,
                       ),
+                      if (spine.length > 1) ...[
+                        const SizedBox(height: 16),
+                        SpineBar(parts: spine, height: 12),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Your share is the dark one',
+                          style: t.bodySmall?.copyWith(color: c.textTertiary),
+                        ),
+                      ],
                     ]),
                   ),
                   Positioned(

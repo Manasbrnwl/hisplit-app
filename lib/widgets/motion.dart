@@ -143,3 +143,89 @@ class AnimatedBar extends StatelessWidget {
     );
   }
 }
+
+/// One part of a [SpineBar].
+@immutable
+class SpinePart {
+  const SpinePart({required this.value, required this.color, required this.label});
+  final num value;
+  final Color color;
+  final String label;
+}
+
+/// The month's money, a bill, or a set of balances, drawn as one divided
+/// whole: filled segments with a gap between them.
+///
+/// The gaps are what make it accessible — each segment only has to contrast
+/// with the card behind it, never with the segment beside it, so neighbours
+/// can be close in tone without becoming indistinguishable.
+///
+/// It grows from nothing on first build, and afterwards re-proportions
+/// smoothly when the values change, which is what makes it usable on a
+/// screen where the numbers move as you type.
+class SpineBar extends StatefulWidget {
+  const SpineBar({super.key, required this.parts, this.height = 14, this.gap = 3});
+
+  final List<SpinePart> parts;
+  final double height;
+  final double gap;
+
+  @override
+  State<SpineBar> createState() => _SpineBarState();
+}
+
+class _SpineBarState extends State<SpineBar> {
+  bool _grown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _grown = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final shown = [for (final p in widget.parts) if (p.value > 0) p];
+    final total = shown.fold<double>(0, (a, p) => a + p.value);
+    final motion = context.reduceMotion ? Duration.zero : const Duration(milliseconds: 460);
+
+    return Semantics(
+      label: shown.isEmpty ? 'Nothing to divide yet' : [for (final p in shown) p.label].join(', '),
+      child: ExcludeSemantics(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // An empty whole is still a bar: a track, not a blank line.
+            if (shown.isEmpty || total <= 0) {
+              return Container(
+                height: widget.height,
+                decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(widget.height / 2)),
+              );
+            }
+            final gaps = widget.gap * (shown.length - 1);
+            final usable = (box.maxWidth - gaps).clamp(0.0, box.maxWidth);
+            return SizedBox(
+              height: widget.height,
+              child: Row(children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0) SizedBox(width: widget.gap),
+                  AnimatedContainer(
+                    duration: motion,
+                    curve: Motion.easeOut,
+                    width: _grown ? usable * (shown[i].value / total) : 0,
+                    decoration: BoxDecoration(
+                      color: shown[i].color,
+                      borderRadius: BorderRadius.circular(widget.height / 2),
+                    ),
+                  ),
+                ],
+              ]),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

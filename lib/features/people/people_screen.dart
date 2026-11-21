@@ -6,6 +6,7 @@ import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 import '../split/split_screen.dart';
 import 'people_sheets.dart';
@@ -30,6 +31,7 @@ class PeopleScreen extends ConsumerWidget {
 
     // People who owe the most first, then who the user owes, then settled.
     final sorted = [...people]..sort((a, b) => (balances[b.id] ?? 0).compareTo(balances[a.id] ?? 0));
+    final biggest = balances.values.fold<int>(0, (a, v) => v.abs() > a ? v.abs() : a);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(0, MediaQuery.paddingOf(context).top + 14, 0, 120),
@@ -69,7 +71,7 @@ class PeopleScreen extends ConsumerWidget {
                 if (quiet)
                   Text('Nobody owes anybody', style: t.titleMedium)
                 else
-                  Text(formatInr(owed), style: t.displaySmall?.copyWith(color: Colors.white)),
+                  CountUpMoney(amount: owed, style: t.displaySmall?.copyWith(color: Colors.white)),
                 const SizedBox(height: 4),
                 Text(
                   quiet
@@ -83,6 +85,13 @@ class PeopleScreen extends ConsumerWidget {
                     fontSize: 14,
                   ),
                 ),
+                if (!quiet) ...[
+                  const SizedBox(height: 16),
+                  SpineBar(parts: [
+                    SpinePart(value: owed, color: Colors.white, label: 'Coming back ${formatInr(owed)}'),
+                    SpinePart(value: owe, color: Colors.white.withValues(alpha: .42), label: 'You owe ${formatInr(owe)}'),
+                  ]),
+                ],
               ]),
             ]),
           ),
@@ -103,10 +112,19 @@ class PeopleScreen extends ConsumerWidget {
             ),
           ),
           const _SectionTitle('Balances'),
-          for (final p in sorted)
+          for (final (i, p) in sorted.indexed)
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.cardInset, 0, Space.cardInset, Space.sm),
-              child: _PersonRow(person: p, balance: balances[p.id] ?? 0),
+              child: RiseIn(
+                delay: RiseIn.step(i),
+                child: _PersonRow(
+                  person: p,
+                  balance: balances[p.id] ?? 0,
+                  // Every row's bar is drawn against the same largest
+                  // balance, so the lengths can be compared down the list.
+                  largest: biggest,
+                ),
+              ),
             ),
           _SectionTitle('Groups', action: 'New group', onAction: () => showAddGroupSheet(context)),
           if (groups.isEmpty)
@@ -172,9 +190,10 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _PersonRow extends StatelessWidget {
-  const _PersonRow({required this.person, required this.balance});
+  const _PersonRow({required this.person, required this.balance, required this.largest});
   final PeopleData person;
   final Paise balance;
+  final Paise largest;
 
   @override
   Widget build(BuildContext context) {
@@ -191,19 +210,29 @@ class _PersonRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(20)),
-        child: Row(children: [
-          PersonAvatar(name: person.name, seed: person.id),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(person.name, style: t.bodyLarge),
-              if (person.upiId != null) Text(person.upiId!, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            PersonAvatar(name: person.name, seed: person.id),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(person.name, style: t.bodyLarge),
+                if (person.upiId != null) Text(person.upiId!, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ]),
+            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              if (balance != 0)
+                Text(
+                  formatInr(balance.abs()),
+                  style: t.titleMedium?.copyWith(color: color, fontSize: 19, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+              Text(label, style: t.bodySmall),
             ]),
-          ),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            if (balance != 0) Text(formatInr(balance.abs()), style: t.bodyLarge?.copyWith(color: color, fontSize: 16, fontFeatures: const [FontFeature.tabularFigures()])),
-            Text(label, style: t.bodySmall),
           ]),
+          if (balance != 0 && largest > 0) ...[
+            const SizedBox(height: 12),
+            AnimatedBar(value: balance.abs() / largest, color: color, height: 6),
+          ],
         ]),
       ),
     );
