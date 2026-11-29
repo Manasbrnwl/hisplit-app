@@ -11,6 +11,7 @@ import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/category_providers.dart';
 import '../../data/plan_providers.dart';
+import '../../data/shell_providers.dart';
 import '../../sms/sms_parser.dart';
 import '../../data/providers.dart';
 import '../../data/backup_controller.dart';
@@ -35,7 +36,6 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
-  int _index = 0;
   StreamSubscription<Txn>? _newDebits;
   StreamSubscription<AutoSettlement>? _autoSettled;
 
@@ -113,7 +113,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final txn = await ref.read(ledgerRepositoryProvider).findBySms(action.sender, action.at);
     if (txn == null || !mounted) return;
     await ref.read(ledgerRepositoryProvider).setSplitState(txn.id, SplitState.pending);
-    setState(() => _index = 0);
+    ref.read(shellTabProvider.notifier).go(ShellTab.home);
     if (mounted) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SplitScreen(txn: txn)));
   }
 
@@ -126,12 +126,13 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     showLivePaymentSheet(context, txn);
   }
 
-  void _go(int i) => setState(() => _index = i);
+  void _go(int i) => ref.read(shellTabProvider.notifier).go(i);
 
   @override
   Widget build(BuildContext context) {
     // Keeps SMS sync alive for the whole session.
     ref.watch(smsSyncProvider);
+    final index = ref.watch(shellTabProvider);
 
     // The native popup and nudges run while the app is closed, so hand them
     // today's ledger-accurate spend and the settings whenever either changes.
@@ -162,7 +163,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(index: _index, children: [
+      body: IndexedStack(index: index, children: [
         HomeScreen(
           onOpenLedger: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LedgerScreen())),
           onOpenPeople: () => _go(3),
@@ -176,7 +177,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: PillNavBar(
           labels: const ['Home', 'Plan', 'Insights', 'People'],
-          index: _index,
+          index: index,
           onSelect: _go,
           onAdd: () => showAddCashSheet(context),
         ),

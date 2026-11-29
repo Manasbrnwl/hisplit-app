@@ -88,6 +88,7 @@ class _Body extends StatelessWidget {
         for (final b in result.byCategory)
           _Line(
             label: cats.byId(b.key).name,
+            color: cats.byId(b.key).chart(Theme.of(context).brightness == Brightness.dark),
             leading: CategoryDisc(category: cats.byId(b.key), size: 34),
             amount: b.amount,
             count: b.count,
@@ -367,6 +368,7 @@ class _Line extends ConsumerWidget {
     required this.onTap,
     required this.leading,
     this.sub,
+    this.color,
   });
 
   final String label;
@@ -376,6 +378,10 @@ class _Line extends ConsumerWidget {
   final int percent;
   final bool selected;
   final Widget leading;
+
+  /// The category's own chart colour, so a bar here and the arc for the same
+  /// category on Insights are the same hue. Null falls back to the neutral.
+  final Color? color;
   final void Function(WidgetRef ref) onTap;
 
   @override
@@ -420,7 +426,7 @@ class _Line extends ConsumerWidget {
               ]),
             ]),
             const SizedBox(height: 10),
-            AnimatedBar(value: percent / 100, color: selected ? c.brand : c.neutralFill, height: 6),
+            AnimatedBar(value: percent / 100, color: color ?? (selected ? c.brand : c.neutralFill), height: 6),
           ]),
         ),
       ),

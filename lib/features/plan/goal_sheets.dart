@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/plan_providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 
@@ -62,9 +63,9 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (sheet) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: child),
+      builder: (sheet) => GlassSheet(child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: child)),
     );
 
 Future<void> showAddGoalSheet(BuildContext context) => _sheet(context, const _GoalForm());

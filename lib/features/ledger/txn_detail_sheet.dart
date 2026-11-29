@@ -7,6 +7,7 @@ import '../../data/db/database.dart';
 import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/pressable.dart';
 import '../split/split_screen.dart';
 
@@ -15,9 +16,9 @@ Future<void> showTxnDetailSheet(BuildContext context, Txn txn) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: context.colors.surface,
+    backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-    builder: (_) => _TxnDetail(txn: txn),
+    builder: (_) => GlassSheet(child: _TxnDetail(txn: txn)),
   );
 }
 

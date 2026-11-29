@@ -14,6 +14,7 @@ import '../../data/providers.dart';
 import '../../sms/sms_channel.dart';
 import '../../sms/sms_parser.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/pressable.dart';
 import '../people/people_sheets.dart';
@@ -329,9 +330,9 @@ Future<bool?> showTeachSheet(BuildContext context, MissedCandidate m) => showMod
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (sheet) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: _Teach(m: m)),
+      builder: (sheet) => GlassSheet(child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: _Teach(m: m))),
     );
 
 class _Teach extends ConsumerStatefulWidget {

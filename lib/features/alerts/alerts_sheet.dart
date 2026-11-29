@@ -6,6 +6,7 @@ import '../../core/money.dart';
 import '../../data/providers.dart';
 import '../../data/settings_repository.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/pressable.dart';
 
 /// Daily budget and alert settings. Opened from the bell and the budget card.
@@ -14,9 +15,9 @@ Future<void> showAlertsSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: context.colors.surface,
+    backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-    builder: (_) => const _AlertsSheet(),
+    builder: (_) => const GlassSheet(child: _AlertsSheet()),
   );
 }
 

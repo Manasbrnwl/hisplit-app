@@ -8,6 +8,7 @@ import '../../core/money.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/pressable.dart';
 import '../people/people_sheets.dart';
@@ -239,9 +240,9 @@ Future<void> showBillSheet(BuildContext context, Bill bill) => showModalBottomSh
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (_) => _BillSheet(bill: bill),
+      builder: (_) => GlassSheet(child: _BillSheet(bill: bill)),
     );
 
 class _BillSheet extends ConsumerWidget {
@@ -311,9 +312,9 @@ Future<void> showAddBillSheet(BuildContext context) => showModalBottomSheet<void
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (sheet) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: const _AddBill()),
+      builder: (sheet) => GlassSheet(child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: const _AddBill())),
     );
 
 class _AddBill extends ConsumerStatefulWidget {

@@ -8,6 +8,7 @@ import '../../core/money.dart';
 import '../../data/plan_providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/category_disc.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 
@@ -83,11 +84,13 @@ Future<void> showEnvelopeSheet(BuildContext context, Envelope envelope) => showM
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-        child: _EnvelopeSheet(envelope: envelope),
+      builder: (sheet) => GlassSheet(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+          child: _EnvelopeSheet(envelope: envelope),
+        ),
       ),
     );
 

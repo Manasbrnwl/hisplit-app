@@ -95,10 +95,28 @@ class _CommitmentBarState extends State<CommitmentBar> with SingleTickerProvider
             builder: (context, _) => LayoutBuilder(
               builder: (context, box) {
                 const gap = 3.0;
+                // A share this small still has to read as a segment rather
+                // than as a speck. A month with ₹1.2 lakh spent and ₹2,820
+                // promised puts the second segment at 2%, which drew as a
+                // 13px dot: present, but telling the eye nothing.
+                const minSeg = 14.0;
                 // Only the gaps that sit between two drawn segments take width.
-                final drawn = [widget.spentShare, widget.promisedShare, widget.freeShare].where((s) => s > 0).length;
+                final shares = [widget.spentShare, widget.promisedShare, widget.freeShare].where((s) => s > 0).toList();
+                final drawn = shares.length;
                 final usable = (box.maxWidth - gap * (drawn - 1).clamp(0, 2)).clamp(0.0, box.maxWidth);
-                double seg(double share) => (usable * share * _fill.value).clamp(0.0, usable);
+
+                // Raise every drawn segment to the floor, then take the
+                // difference back off the largest, which can spare it.
+                final raw = {for (final sh in shares) sh: usable * sh};
+                final lifted = {for (final e in raw.entries) e.key: e.value < minSeg ? minSeg : e.value};
+                final owed = lifted.values.fold<double>(0, (a, b) => a + b) - usable;
+                final biggest = shares.isEmpty ? 0.0 : shares.reduce((a, b) => a > b ? a : b);
+                double seg(double share) {
+                  if (share <= 0) return 0;
+                  var w = lifted[share] ?? 0;
+                  if (owed > 0 && share == biggest) w = (w - owed).clamp(minSeg, usable);
+                  return (w * _fill.value).clamp(0.0, usable);
+                }
 
                 final parts = <Widget>[];
                 void add(double share, Color colour, MoneyPart part, String label) {

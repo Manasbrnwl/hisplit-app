@@ -97,6 +97,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         else ...[
           _Ring(
             slices: slices,
+            colors: {
+              for (final x in slices)
+                x.category: cats.byId(x.category).chart(Theme.of(context).brightness == Brightness.dark),
+            },
+            picked: _picked != null,
             focus: focus?.category,
             label: _centerLabel(s, focus, account, cats),
             amount: _picked != null && focus != null ? focus.amount : s.total,
@@ -233,11 +238,32 @@ class _AccountChips extends StatelessWidget {
   }
 }
 
-/// A ring with one highlighted category in brand blue and the rest in grey,
-/// so it reads the same with any colour vision; the tiles carry identity.
+/// The month as a ring, each category in its own colour.
+///
+/// The colours are the ones the user chose for their categories, so the arc
+/// and the disc on the tile below it are the same colour: the ring becomes
+/// a key to the list rather than a second thing to decode. Colour is never
+/// the only carrier — every arc is named and numbered in the tiles, and the
+/// centre states the focused one in words.
+///
+/// Picking a category dims the rest instead of recolouring them, so the
+/// identity of each arc survives the focus.
 class _Ring extends StatelessWidget {
-  const _Ring({required this.slices, required this.focus, required this.label, required this.amount, required this.sub, required this.semantics});
+  const _Ring({
+    required this.slices,
+    required this.colors,
+    required this.picked,
+    required this.focus,
+    required this.label,
+    required this.amount,
+    required this.sub,
+    required this.semantics,
+  });
   final List<CategorySlice> slices;
+  final Map<String, Color> colors;
+
+  /// The user has chosen a category, rather than the biggest being shown.
+  final bool picked;
   final String? focus;
   final String label;
   final Paise amount;
@@ -264,7 +290,7 @@ class _Ring extends StatelessWidget {
             duration: const Duration(milliseconds: 700),
             curve: Motion.easeOut,
             builder: (_, p, child) => CustomPaint(
-              painter: _RingPainter(slices: slices, focus: focus, progress: p, focusColor: c.brand, restColor: rest, emptyColor: c.borderSubtle),
+              painter: _RingPainter(slices: slices, colors: colors, picked: picked, focus: focus, progress: p, restColor: rest, emptyColor: c.borderSubtle),
               child: child,
             ),
             child: Padding(
@@ -288,13 +314,26 @@ class _Ring extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter({required this.slices, required this.focus, required this.progress, required this.focusColor, required this.restColor, required this.emptyColor});
+  _RingPainter({
+    required this.slices,
+    required this.colors,
+    required this.picked,
+    required this.focus,
+    required this.progress,
+    required this.restColor,
+    required this.emptyColor,
+  });
   final List<CategorySlice> slices;
+  final Map<String, Color> colors;
+  final bool picked;
   final String? focus;
   final double progress;
-  final Color focusColor;
   final Color restColor;
   final Color emptyColor;
+
+  /// How far an unfocused arc fades once a category is picked. Enough to
+  /// name the chosen one, not so far that the others stop being readable.
+  static const _dim = 0.32;
 
   static const stroke = 22.0;
 
@@ -305,36 +344,54 @@ class _RingPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
+      // Butt, not round. A round cap overhangs the arc by half the stroke
+      // at each end, so every segment needed a 20° gap around it and any
+      // category under about 6% could not be drawn at all — which is how a
+      // ring of eight categories came out as two colours and a grey tail.
+      ..strokeCap = StrokeCap.butt;
 
     final total = slices.fold<int>(0, (a, x) => a + x.amount);
     if (total == 0) {
       canvas.drawArc(rect, 0, math.pi * 2, false, paint..color = emptyColor);
       return;
     }
+    Color colourFor(String id) {
+      final base = colors[id] ?? restColor;
+      return picked && id != focus ? base.withValues(alpha: _dim) : base;
+    }
+
     if (slices.length == 1) {
-      canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, paint..color = focusColor);
+      // One category fills the ring, so there is no seam to leave and the
+      // round cap is what keeps it from looking like a cut pipe.
+      paint.strokeCap = StrokeCap.round;
+      canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, paint..color = colourFor(slices.first.category));
       return;
     }
-    // Round caps reach half a stroke past each end, so the gap covers both plus a sliver.
-    final gap = (stroke + 6) / r;
+    // With butt caps the gap only has to be a visible seam.
+    const gapPx = 6.0;
+    final gap = gapPx / r;
     final sweepTotal = math.pi * 2 * progress;
-    // Slivers too thin to read as their own arc merge with their grey
-    // neighbours, so the ring never shows a pile of overlapping dots.
-    final segments = <(double, bool)>[]; // sweep, focused
+    // Slices are biggest first, so the ones too thin to draw as their own
+    // arc all fall at the end and gather into a single neutral tail. They
+    // keep their place in the whole without any of them being painted in
+    // another category's colour.
+    final segments = <(double, Color)>[];
+    var tail = 0.0;
     for (final x in slices) {
       final sweep = sweepTotal * x.amount / total;
-      final focused = x.category == focus;
-      if (!focused && sweep < gap * 1.6 && segments.isNotEmpty && !segments.last.$2) {
-        segments[segments.length - 1] = (segments.last.$1 + sweep, false);
+      final drawable = sweep >= gap * 1.8 || x.category == focus;
+      if (drawable) {
+        segments.add((sweep, colourFor(x.category)));
       } else {
-        segments.add((sweep, focused));
+        tail += sweep;
       }
     }
+    if (tail > 0) segments.add((tail, restColor));
+
     var angle = -math.pi / 2;
-    for (final (sweep, focused) in segments) {
+    for (final (sweep, colour) in segments) {
       if (sweep > gap) {
-        paint.color = focused ? focusColor : restColor;
+        paint.color = colour;
         canvas.drawArc(rect, angle + gap / 2, sweep - gap, false, paint);
       }
       angle += sweep;
@@ -343,7 +400,12 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.progress != progress || old.focus != focus || old.slices != slices || old.focusColor != focusColor || old.restColor != restColor;
+      old.progress != progress ||
+      old.focus != focus ||
+      old.picked != picked ||
+      old.slices != slices ||
+      old.colors != colors ||
+      old.restColor != restColor;
 }
 
 class _PeriodTabs extends StatelessWidget {

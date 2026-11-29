@@ -29,6 +29,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     required this.navPill,
     required this.navText,
     required this.navTextActive,
+    required this.glass,
+    required this.glassEdge,
   });
 
   final Color bg;
@@ -73,6 +75,17 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
   final Color navText;
   final Color navTextActive;
 
+  /// The fill of a surface that floats over moving content: the nav bar and
+  /// the bottom sheets. Translucent on purpose — a blur behind an opaque
+  /// fill is work nobody sees — but only as far as the text on it allows.
+  /// Every figure on these surfaces still has to clear 4.5:1 against the
+  /// brightest thing that can pass behind, which is a white button.
+  final Color glass;
+
+  /// The one-pixel lift that separates glass from what is behind it. Without
+  /// it a translucent panel has no edge and reads as a rendering fault.
+  final Color glassEdge;
+
   static const light = HisplitColors(
     bg: Color(0xFFF2F2F4),
     surface: Color(0xFFFFFFFF),
@@ -94,10 +107,12 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     warnSoft: Color(0xFFFFF0D6),
     track: Color(0xFFC9C9D2), // a bar you can see, that still reads as unfilled
     neutralFill: Color(0xFF8E8E99), // 3.2:1 on white
-    navBg: Color(0xEB0E0E12),
+    navBg: Color(0xC70E0E12), // 78%: enough of the blur shows to read as glass
     navPill: Color(0xFF2A2A31),
-    navText: Color(0xFF9A9AA5),
+    navText: Color(0xFFC2C2CC), // 5.8:1 over the nav at its lightest
     navTextActive: Color(0xFFFFFFFF),
+    glass: Color(0xD6FFFFFF),
+    glassEdge: Color(0x1A000000),
   );
 
   static const dark = HisplitColors(
@@ -121,10 +136,12 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
     warnSoft: Color(0xFF3A2A12),
     track: Color(0xFF30303A), // a bar you can see, that still reads as unfilled
     neutralFill: Color(0xFF676773), // 3.2:1 on surface
-    navBg: Color(0xEB1F1F26),
+    navBg: Color(0xC71F1F26), // 78%: enough of the blur shows to read as glass
     navPill: Color(0xFF34343D),
-    navText: Color(0xFFA3A3AD),
+    navText: Color(0xFFC8C8D2), // 5.1:1 over the nav at its lightest
     navTextActive: Color(0xFFFFFFFF),
+    glass: Color(0xD617171C),
+    glassEdge: Color(0x24FFFFFF),
   );
 
   @override
@@ -159,6 +176,8 @@ class HisplitColors extends ThemeExtension<HisplitColors> {
       navPill: l(navPill, other.navPill),
       navText: l(navText, other.navText),
       navTextActive: l(navTextActive, other.navTextActive),
+      glass: l(glass, other.glass),
+      glassEdge: l(glassEdge, other.glassEdge),
     );
   }
 }

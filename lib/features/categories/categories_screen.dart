@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/categories.dart';
 import '../../data/category_providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/category_disc.dart';
 import '../../widgets/motion.dart';
@@ -89,9 +90,9 @@ Future<void> _edit(BuildContext context, WidgetRef ref, Category? existing, Cate
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (_) => _EditSheet(existing: existing, set: set),
+      builder: (_) => GlassSheet(child: _EditSheet(existing: existing, set: set)),
     );
 
 class _CategoryRow extends ConsumerWidget {

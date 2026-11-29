@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/warnings.dart';
+import '../../data/shell_providers.dart';
 import '../../data/warnings_providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/avatar.dart';
@@ -93,13 +94,13 @@ class WarningsScreen extends ConsumerWidget {
   }
 }
 
-class _Card extends StatelessWidget {
+class _Card extends ConsumerWidget {
   const _Card({required this.warning});
 
   final Warning warning;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     // Colour is never the only carrier: each level has its own word on the
@@ -113,7 +114,7 @@ class _Card extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.cardInset, 0, Space.cardInset, Space.sm),
       child: Pressable(
-        onTap: () => _go(context, warning.target),
+        onTap: () => _go(context, ref, warning.target),
         semanticLabel: '$word: ${warning.title}. ${warning.body}',
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -142,7 +143,7 @@ class _Card extends StatelessWidget {
     );
   }
 
-  void _go(BuildContext context, WarnTarget target) {
+  void _go(BuildContext context, WidgetRef ref, WarnTarget target) {
     final nav = Navigator.of(context);
     switch (target) {
       case WarnTarget.bills:
@@ -158,7 +159,10 @@ class _Card extends StatelessWidget {
       case WarnTarget.alerts:
         showAlertsSheet(context);
       case WarnTarget.plan || WarnTarget.goals:
-        // Both live on the Plan tab, which is behind this screen.
+        // Both live on the Plan tab. Popping alone put the user back on
+        // whichever tab they opened this screen from, which was Home, so
+        // the button said "Open the plan" and opened nothing.
+        ref.read(shellTabProvider.notifier).go(ShellTab.plan);
         nav.pop();
     }
   }

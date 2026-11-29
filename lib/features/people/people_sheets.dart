@@ -6,6 +6,7 @@ import '../../core/money.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/pressable.dart';
 
@@ -13,10 +14,10 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
       // The sheet's own context: the caller's doesn't see the keyboard.
-      builder: (sheet) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: child),
+      builder: (sheet) => GlassSheet(child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: child)),
     );
 
 InputDecoration _field(BuildContext context, String label, {String? hint, String? helper}) {

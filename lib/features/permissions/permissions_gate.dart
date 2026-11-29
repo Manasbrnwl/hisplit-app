@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 
@@ -19,9 +20,9 @@ Future<void> showPermissionsGate(BuildContext context) => showModalBottomSheet<v
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: context.colors.surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-      builder: (_) => const _PermissionsGate(),
+      builder: (_) => const GlassSheet(child: _PermissionsGate()),
     );
 
 /// One missing permission, in the user's terms rather than Android's.

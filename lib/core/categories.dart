@@ -48,7 +48,7 @@ const kFallbackCategoryId = 'other';
 /// `test/category_contrast_test.dart`, which measures every swatch.
 @immutable
 class CategorySwatch {
-  const CategorySwatch(this.id, this.name, this.tint, this.ink);
+  const CategorySwatch(this.id, this.name, this.tint, this.ink, this.vivid);
 
   final String id;
 
@@ -57,24 +57,36 @@ class CategorySwatch {
   final Color tint;
   final Color ink;
 
+  /// The chart colour. The tint is a disc background behind dark letters, so
+  /// it is deliberately pale; fourteen pale tints drawn as arcs on a dark
+  /// ring are fourteen shades of off-white. This is the same hue with the
+  /// chroma it needs to be told apart at a glance, and it clears 3:1 on the
+  /// dark page as [ink] does on the light one.
+  final Color vivid;
+
+  /// The chart colour for the theme in play: [vivid] on a dark page, [ink]
+  /// on a light one. One hue, two renderings, so an arc and its disc below
+  /// still read as the same category.
+  Color chart(bool dark) => dark ? vivid : ink;
+
   /// Fourteen, not fifteen: the picker lays out seven to a row at phone
   /// width, so a fifteenth is one orphan on a line of its own. The one
   /// dropped was a second grey close enough to Stone to be a coin toss.
   static const all = <CategorySwatch>[
-    CategorySwatch('clay', 'Clay', Color(0xFFFFE9DC), Color(0xFFB8430F)),
-    CategorySwatch('leaf', 'Leaf', Color(0xFFE2F5DA), Color(0xFF2F7A1F)),
-    CategorySwatch('violet', 'Violet', Color(0xFFEDE7FF), Color(0xFF5B3CC4)),
-    CategorySwatch('sky', 'Sky', Color(0xFFDEE8FF), Color(0xFF2448B8)),
-    CategorySwatch('teal', 'Teal', Color(0xFFDDF3F0), Color(0xFF17716A)),
-    CategorySwatch('rose', 'Rose', Color(0xFFFFE4EE), Color(0xFFB0285F)),
-    CategorySwatch('coral', 'Coral', Color(0xFFFFE8E8), Color(0xFFB3261E)),
-    CategorySwatch('indigo', 'Indigo', Color(0xFFE8E8F7), Color(0xFF3D3D99)),
-    CategorySwatch('stone', 'Stone', Color(0xFFEFEFF2), Color(0xFF55555F)),
-    CategorySwatch('amber', 'Amber', Color(0xFFFFF1CC), Color(0xFF7A4E00)),
-    CategorySwatch('lime', 'Lime', Color(0xFFEDF6CC), Color(0xFF4A6300)),
-    CategorySwatch('plum', 'Plum', Color(0xFFF7E3F5), Color(0xFF7A2A72)),
-    CategorySwatch('cocoa', 'Cocoa', Color(0xFFF1E7DD), Color(0xFF68452A)),
-    CategorySwatch('ocean', 'Ocean', Color(0xFFD9EEF8), Color(0xFF0D5A77)),
+    CategorySwatch('clay', 'Clay', Color(0xFFFFE9DC), Color(0xFFB8430F), Color(0xFFFF8A4C)),
+    CategorySwatch('leaf', 'Leaf', Color(0xFFE2F5DA), Color(0xFF2F7A1F), Color(0xFF5FD35A)),
+    CategorySwatch('violet', 'Violet', Color(0xFFEDE7FF), Color(0xFF5B3CC4), Color(0xFFA78BFA)),
+    CategorySwatch('sky', 'Sky', Color(0xFFDEE8FF), Color(0xFF2448B8), Color(0xFF6FA8FF)),
+    CategorySwatch('teal', 'Teal', Color(0xFFDDF3F0), Color(0xFF17716A), Color(0xFF2DD4BF)),
+    CategorySwatch('rose', 'Rose', Color(0xFFFFE4EE), Color(0xFFB0285F), Color(0xFFFF7AA8)),
+    CategorySwatch('coral', 'Coral', Color(0xFFFFE8E8), Color(0xFFB3261E), Color(0xFFFF6B6B)),
+    CategorySwatch('indigo', 'Indigo', Color(0xFFE8E8F7), Color(0xFF3D3D99), Color(0xFF8A8AFF)),
+    CategorySwatch('stone', 'Stone', Color(0xFFEFEFF2), Color(0xFF55555F), Color(0xFFB0B0BC)),
+    CategorySwatch('amber', 'Amber', Color(0xFFFFF1CC), Color(0xFF7A4E00), Color(0xFFFFC14D)),
+    CategorySwatch('lime', 'Lime', Color(0xFFEDF6CC), Color(0xFF4A6300), Color(0xFFBEE34A)),
+    CategorySwatch('plum', 'Plum', Color(0xFFF7E3F5), Color(0xFF7A2A72), Color(0xFFE07AE0)),
+    CategorySwatch('cocoa', 'Cocoa', Color(0xFFF1E7DD), Color(0xFF68452A), Color(0xFFC99163)),
+    CategorySwatch('ocean', 'Ocean', Color(0xFFD9EEF8), Color(0xFF0D5A77), Color(0xFF4FC3F0)),
   ];
 
   static CategorySwatch byId(String id) => all.firstWhere((s) => s.id == id, orElse: () => all.last);
@@ -127,6 +139,9 @@ class Category {
   CategorySwatch get swatch => CategorySwatch.byId(swatchId);
   Color get tint => swatch.tint;
   Color get ink => swatch.ink;
+
+  /// This category's colour in a chart, for the theme in play.
+  Color chart(bool dark) => swatch.chart(dark);
 
   /// The fallback can never be archived: a spend has to land somewhere.
   bool get canArchive => id != kFallbackCategoryId;

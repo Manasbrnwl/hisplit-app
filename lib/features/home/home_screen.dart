@@ -61,6 +61,18 @@ class HomeScreen extends ConsumerWidget {
           (false, true) => '${formatInr(-s.left)} over today.',
           (false, false) => '${formatInr(s.left)} left for today.',
         };
+        // Where the headline figure comes from. Two different answers to
+        // "what can I spend today" sat side by side with nothing to tell
+        // them apart: this one knows about bills, goals and what the user
+        // owes, and the card below is the limit they set themselves.
+        final basis = switch ((planned, over)) {
+          (true, true) => 'Bills, goals and what you owe come to more than your balance.',
+          (true, false) =>
+            'Your balance less what is promised, over ${plan!.daysLeft} ${plan.daysLeft == 1 ? 'day' : 'days'} left.',
+          (false, _) => 'Against the ${formatInr(s.budget)} daily budget you set.',
+        };
+        final owedToYou = balances.values.where((v) => v > 0).fold<int>(0, (a, v) => a + v);
+        final youOwe = balances.values.where((v) => v < 0).fold<int>(0, (a, v) => a - v);
         final monthSpent = month.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.effectivePaise);
         final monthIn = month.where((x) => x.direction == TxnDirection.credit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
 
@@ -72,14 +84,18 @@ class HomeScreen extends ConsumerWidget {
               onSettings: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(Space.screenPad, 22, Space.screenPad, 18),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: '${_greeting()},\n'),
-                  TextSpan(text: headline2, style: TextStyle(color: over ? c.bad : c.textTertiary)),
-                ]),
-                style: t.headlineMedium,
-              ),
+              padding: const EdgeInsets.fromLTRB(Space.screenPad, 20, Space.screenPad, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // The greeting used to be the loudest thing on the screen:
+                // full white, the same size as the figure, with the money
+                // underneath it in grey. The pleasantry is the one line here
+                // that carries nothing, so it is the one that goes quiet.
+                Text('${_greeting()},', style: t.bodyLarge?.copyWith(color: c.textSecondary)),
+                const SizedBox(height: 2),
+                Text(headline2, style: t.headlineMedium?.copyWith(color: over ? c.bad : c.text)),
+                const SizedBox(height: 6),
+                Text(basis, style: t.bodySmall?.copyWith(color: c.textSecondary)),
+              ]),
             ),
             _BudgetCard(
               summary: s,
@@ -105,11 +121,14 @@ class HomeScreen extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-              child: Row(children: hasPeople
+              // People tiles only while there is a balance to show. Once
+              // everyone is settled up, two tiles reading zero were holding
+              // the best position on the screen and saying nothing.
+              child: Row(children: hasPeople && (owedToYou > 0 || youOwe > 0)
                   ? [
-                      Expanded(child: _Tile(label: 'Owed to you', amount: balances.values.where((v) => v > 0).fold(0, (a, v) => a + v), icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenPeople)),
+                      Expanded(child: _Tile(label: 'Owed to you', amount: owedToYou, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenPeople)),
                       const SizedBox(width: Space.sm),
-                      Expanded(child: _Tile(label: 'You owe', amount: balances.values.where((v) => v < 0).fold(0, (a, v) => a - v), icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenPeople)),
+                      Expanded(child: _Tile(label: 'You owe', amount: youOwe, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenPeople)),
                     ]
                   : [
                       Expanded(child: _Tile(label: 'This month', amount: monthSpent, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenLedger)),
@@ -273,7 +292,12 @@ class _BudgetCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: Text(
-              s.overBudget ? 'Over by ${formatInr(-s.left)}' : '${(s.used * 100).round()}% used',
+              // "71% used" restated the bar beside it and left the number
+              // unexplained. Naming it as the user's own limit is what
+              // separates it from the headline's answer above.
+              s.overBudget
+                  ? 'Over your own limit by ${formatInr(-s.left)}'
+                  : '${formatInr(s.left)} left of your own limit',
               style: t.bodySmall?.copyWith(color: s.overBudget ? c.bad : c.textSecondary),
             ),
           ),
@@ -499,12 +523,12 @@ class _ActivitySheet extends StatelessWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     return Container(
-      constraints: const BoxConstraints(minHeight: 360),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+      // No drag handle and no minimum height. This is a section of a
+      // scrolling page: the handle promised a sheet that could be pulled,
+      // and the 360 floor padded three rows out with empty card.
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
       decoration: BoxDecoration(color: c.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: c.borderSubtle, borderRadius: BorderRadius.circular(4)))),
-        const SizedBox(height: 14),
         Row(children: [
           Expanded(child: Text('Activity', style: t.titleMedium)),
           TextButton(
@@ -605,7 +629,7 @@ class _PlanCard extends StatelessWidget {
                 Text(formatInr(summary.promised), style: t.headlineSmall),
               ]),
             ),
-            Text(HomeScreen._planDetail(summary), style: t.bodySmall?.copyWith(color: c.textTertiary)),
+            Text(HomeScreen._planDetail(summary), style: t.bodySmall?.copyWith(color: c.textSecondary)),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded, size: 20, color: c.textTertiary),
           ]),

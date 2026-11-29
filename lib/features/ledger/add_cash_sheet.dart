@@ -6,6 +6,7 @@ import '../../core/money.dart';
 import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/pressable.dart';
 
 Future<void> showAddCashSheet(BuildContext context) {
@@ -13,9 +14,9 @@ Future<void> showAddCashSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: context.colors.surface,
+    backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-    builder: (_) => const _AddCash(),
+    builder: (_) => const GlassSheet(child: _AddCash()),
   );
 }
 
