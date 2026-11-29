@@ -159,6 +159,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
     state = state.copyWith(access: granted ? SmsAccess.granted : SmsAccess.notGranted);
     if (granted) await _scanForBillsOnce();
     if (granted) await _dedupeOnce();
+    if (granted) await _recoverBuriedOnce();
     if (granted) await _listen();
   }
 
@@ -189,6 +190,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
 
   static const _parserVersionKey = 'parser_version';
   static const _dedupedKey = 'deduped_v1';
+  static const _unburiedKey = 'unburied_skips_v1';
   static const _billsScannedKey = 'bills_scanned_v2'; // v2: receipts settle bills, kind-agnostic de-dupe
 
   /// Bills arrived before this version existed: read the last 45 days once.
@@ -204,6 +206,21 @@ class SmsSyncController extends Notifier<SmsSyncState> {
       await settings.setValue(_billsScannedKey, '1');
     } catch (_) {
       // Try again next launch.
+    }
+  }
+
+  /// One-off repair: a "not a payment" used to be filed under a key so broad
+  /// that it matched every message of that shape, so a single skip taught on
+  /// one bank message silently dropped every later payment from that bank.
+  /// Those payments were never stored, so the fix alone does not bring them
+  /// back: the inbox has to be read again. Deduplication makes that safe.
+  Future<void> _recoverBuriedOnce() async {
+    final settings = ref.read(settingsRepositoryProvider);
+    if (await settings.watchValue(_unburiedKey).first == '1') return;
+    try {
+      await reimportInbox();
+    } finally {
+      await settings.setValue(_unburiedKey, '1');
     }
   }
 

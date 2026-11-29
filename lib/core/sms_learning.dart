@@ -48,6 +48,19 @@ String formatKey(String sender, String body) {
   return '${senderCore(sender)}|${key.join(' ')}';
 }
 
+/// A key narrow enough to name ONE message, used only for "this is not a
+/// payment".
+///
+/// [formatKey] is deliberately broad so that teaching one message's shape
+/// teaches the next one of the same shape. That is right for learning how to
+/// *read* a format and wrong for learning to *ignore* one: an HDFC UPI debit
+/// keys as `sent rs # from`, so a single skip taught on one of them buried
+/// every HDFC payment the user ever made. A skip therefore keys on far more
+/// of the message, including the words around the payee, so it suppresses
+/// the message it was taught on and its near twins, not a whole bank.
+String skipKey(String sender, String body) =>
+    '${senderCore(sender)}#${_words(body).take(16).join(' ')}';
+
 /// Features for the classifier: words and adjacent word pairs.
 List<String> features(String sender, String body) {
   final w = _words(body);
@@ -222,8 +235,18 @@ class SmsLearner {
   static const confident = 0.97;
 
   Verdict decide(String sender, String body, {required ParsedSms? byRules}) {
+    // A skip taught on this exact message always holds: it is the user
+    // saying the rules were wrong about this one.
+    final narrow = formats[skipKey(sender, body)];
+    if (narrow != null && !narrow.isPayment) return const NotAPayment(byClassifier: false);
+
     final f = formats[formatKey(sender, body)];
-    if (f != null && !f.isPayment) return const NotAPayment(byClassifier: false);
+    // A skip taught on the shape generalises, which is what makes one
+    // "not a payment" cover a sender's whole run of offers. It is honoured
+    // only where the rules found no payment, though: an HDFC UPI debit keys
+    // as `sent rs # from`, so honouring it blindly buried every HDFC payment
+    // the user had, which is exactly what it used to do.
+    if (f != null && !f.isPayment && byRules == null) return const NotAPayment(byClassifier: false);
     if (f != null && f.isPayment && f.rule != null) {
       final amount = f.rule!.amountIn(body);
       if (amount != null && amount > 0) {

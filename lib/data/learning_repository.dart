@@ -89,8 +89,14 @@ class LearningRepository {
   /// A skipped SMS the user confirms isn't a payment (nothing to delete).
   Future<void> teachNotPaymentSms(RawSms sms) async {
     final l = await load();
-    final key = formatKey(sms.sender, sms.body);
-    l.formats[key] = LearnedFormat(isPayment: false, examples: (l.formats[key]?.examples ?? 0) + 1);
+    // Both keys: the narrow one so this exact message is always skipped even
+    // when the rules do read it, and the broad one so a sender's run of
+    // offers is covered. `decide` honours the broad one only where the rules
+    // found nothing, so a skip can no longer bury real payments.
+    final narrow = skipKey(sms.sender, sms.body);
+    final broad = formatKey(sms.sender, sms.body);
+    l.formats[narrow] = LearnedFormat(isPayment: false, examples: (l.formats[narrow]?.examples ?? 0) + 1);
+    l.formats[broad] = LearnedFormat(isPayment: false, examples: (l.formats[broad]?.examples ?? 0) + 1);
     l.nb.learn(features(sms.sender, sms.body), false);
     await _save(l);
   }
