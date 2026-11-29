@@ -31,11 +31,18 @@ failure and logs "popup refused by the system", which is what to look for.
 
 ## Phase 2 — Every permission asked for on open
 
-- [ ] One gate shown when the app opens, listing only what is missing: SMS,
+- [x] One gate shown when the app opens, listing only what is missing: SMS,
       notifications, display over other apps, battery unrestricted
-- [ ] Each row says what it is for in the user's terms and grants in place
-- [ ] Dismissible, never blocking: the app still works with none of them
-- [ ] Re-checks on resume, so returning from Settings updates it
+- [x] Each row says what it is for in the user's terms and grants in place
+- [x] Dismissible, never blocking: the app still works with none of them
+- [x] Re-checks on resume, so returning from Settings updates it
+
+Verified on the device: with notifications turned off the gate listed that one
+ask and nothing else, Allow opened the system dialog in place, and granting it
+turned the sheet into "Everything is set up" without a relaunch. Note that adb
+cannot revoke permissions on this ColorOS build (`SecurityException:
+REVOKE_RUNTIME_PERMISSIONS`), so permission states have to be changed through
+Settings by hand.
 
 ## Phase 3 — Categories the user manages
 

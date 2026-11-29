@@ -21,6 +21,7 @@ import '../../core/money.dart';
 import '../../data/splits_repository.dart';
 import '../payment_popup/live_payment_sheet.dart';
 import '../people/people_screen.dart';
+import '../permissions/permissions_gate.dart';
 import '../plan/plan_screen.dart';
 import '../split/split_screen.dart';
 import 'pill_nav_bar.dart';
@@ -50,6 +51,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       ));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleLaunchAction());
+    // Everything Hisplit asks for, asked once, on open. Never blocking.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askForWhatIsMissing());
     // Reads the balance out of every stored message that has one. Every row
     // keeps its rawSms, so the whole history fills in one pass and the plan
     // is accurate immediately rather than a month from now. Cheap to repeat:
@@ -80,6 +83,25 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     ref.invalidate(alertPermissionsProvider);
     ref.invalidate(todayLedgerProvider); // rolls the day over after midnight
     ref.read(smsSyncProvider.notifier).drain().then((_) => _handleLaunchAction());
+  }
+
+  bool _askedThisLaunch = false;
+
+  /// Shown once per launch, and only when something is actually missing.
+  Future<void> _askForWhatIsMissing() async {
+    if (_askedThisLaunch || !mounted) return;
+    _askedThisLaunch = true;
+    // Let the first frame settle, and let the permission read come back,
+    // so the sheet never opens on a stale answer.
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+    final perms = await ref.read(alertPermissionsProvider.future);
+    final access = ref.read(smsSyncProvider).access;
+    final missing = access == SmsAccess.notGranted || !perms.all || perms.overlayBlocked || !perms.batteryUnrestricted;
+    if (!missing || !mounted) return;
+    // A payment the popup is asking about comes first; this can wait.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    await showPermissionsGate(context);
   }
 
   Future<void> _handleLaunchAction() async {
