@@ -89,6 +89,47 @@ class SplitsRepository {
         return id;
       });
 
+  Future<void> renameGroup(int id, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    await (_db.update(_db.groups)..where((g) => g.id.equals(id))).write(GroupsCompanion(name: Value(clean)));
+  }
+
+  /// Sets exactly who is in a group, adding and removing as needed.
+  ///
+  /// Removing someone leaves every split they were part of untouched: they
+  /// owe what they already owed. A group is who you are splitting with from
+  /// now on, not a record of who was on the trip.
+  Future<void> setGroupMembers(int id, List<int> memberIds) => _db.transaction(() async {
+        final want = memberIds.toSet();
+        final have = {
+          for (final l in await (_db.select(_db.groupMembers)..where((m) => m.groupId.equals(id))).get()) l.personId,
+        };
+        for (final add in want.difference(have)) {
+          await _db.into(_db.groupMembers).insert(GroupMembersCompanion.insert(groupId: id, personId: add));
+        }
+        final gone = have.difference(want);
+        if (gone.isNotEmpty) {
+          await (_db.delete(_db.groupMembers)..where((m) => m.groupId.equals(id) & m.personId.isIn(gone))).go();
+        }
+      });
+
+  /// Removes the group. Its splits stay, and keep every share and balance
+  /// they carried; they simply stop belonging to a group. Deleting a trip
+  /// from your list is not the same as saying the trip never happened.
+  Future<void> deleteGroup(int id) => _db.transaction(() async {
+        await (_db.update(_db.splits)..where((s) => s.groupId.equals(id)))
+            .write(const SplitsCompanion(groupId: Value(null)));
+        await (_db.delete(_db.groupMembers)..where((m) => m.groupId.equals(id))).go();
+        await (_db.delete(_db.groups)..where((g) => g.id.equals(id))).go();
+      });
+
+  /// Every split and share, for working out what a group has spent.
+  Stream<(List<Split>, List<SplitShare>)> watchSplitsAndShares() => _db
+      .customSelect('SELECT 1 AS splits_changed', readsFrom: {_db.splits, _db.splitShares})
+      .watch()
+      .asyncMap((_) async => (await _db.select(_db.splits).get(), await _db.select(_db.splitShares).get()));
+
   // ── Splitting ───────────────────────────────────────────────────────────
 
   /// Records a split. With [txn], the user paid that bank/cash payment and

@@ -44,6 +44,13 @@ final splitsRepositoryProvider = Provider<SplitsRepository>((ref) => SplitsRepos
 final peopleProvider = StreamProvider<List<PeopleData>>((ref) => ref.watch(splitsRepositoryProvider).watchPeople());
 final groupsProvider = StreamProvider<List<GroupWithMembers>>((ref) => ref.watch(splitsRepositoryProvider).watchGroups());
 
+/// Every split and its shares. The group screen works out its own totals
+/// from these rather than asking for a figure per period, so changing the
+/// period is instant and cannot disagree with the list under it.
+final splitsAndSharesProvider = StreamProvider<(List<Split>, List<SplitShare>)>(
+  (ref) => ref.watch(splitsRepositoryProvider).watchSplitsAndShares(),
+);
+
 /// personId → what they owe the user (negative: the user owes them).
 final balancesProvider = StreamProvider<Map<int, int>>((ref) => ref.watch(splitsRepositoryProvider).watchBalances());
 final personHistoryProvider = StreamProvider.family<List<HistoryEntry>, int>((ref, id) => ref.watch(splitsRepositoryProvider).watchHistory(id));

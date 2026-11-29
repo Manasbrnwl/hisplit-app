@@ -123,12 +123,4 @@ class CategoryRepository {
             if (r.read(db.transactions.category) case final id?) id: r.read(n) ?? 0,
         });
   }
-
-  Future<void> reorder(List<String> idsInOrder) async {
-    await db.batch((b) {
-      for (final (i, id) in idsInOrder.indexed) {
-        b.update(db.categories, CategoriesCompanion(sortOrder: Value(i)), where: (c) => c.id.equals(id));
-      }
-    });
-  }
 }

@@ -134,6 +134,9 @@ class Category {
   /// entirely only in the one case of [kFallbackCategoryId].
   final bool builtIn;
   final bool archived;
+
+  /// Kept because the column is, and because the seed writes it. Nothing
+  /// reads it for display any more: pickers sort by name. See [CategorySet.byName].
   final int sortOrder;
 
   CategorySwatch get swatch => CategorySwatch.byId(swatchId);
@@ -193,15 +196,32 @@ class CategorySet {
   final List<Category> all;
 
   /// What a picker offers: everything not archived, in the user's order.
-  List<Category> get active => [
-        for (final c in all)
-          if (!c.archived) c,
-      ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  /// What a picker offers: everything not archived, A to Z.
+  ///
+  /// Alphabetical rather than in a stored order, because a user who adds
+  /// "Rent" wants to find it where R belongs, not appended after the nine
+  /// Hisplit shipped with. "Other" is the exception and always sits last:
+  /// it is the bucket, and a bucket in the middle of the list reads as a
+  /// category with a strange name.
+  List<Category> get active => _ordered(archived: false);
 
-  List<Category> get archived => [
+  List<Category> get archived => _ordered(archived: true);
+
+  List<Category> _ordered({required bool archived}) => [
         for (final c in all)
-          if (c.archived) c,
-      ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+          if (c.archived == archived) c,
+      ]..sort(byName);
+
+  /// A to Z, case-insensitive, with the fallback last. Exposed so anything
+  /// building its own list of categories sorts them the same way.
+  static int byName(Category a, Category b) {
+    if (a.id == kFallbackCategoryId) return b.id == kFallbackCategoryId ? 0 : 1;
+    if (b.id == kFallbackCategoryId) return -1;
+    final byLower = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    // Two categories can share a name only mid-rename; the id keeps the
+    // order stable so the list does not flicker while one is being typed.
+    return byLower != 0 ? byLower : a.id.compareTo(b.id);
+  }
 
   Category get fallback => byId(kFallbackCategoryId);
 

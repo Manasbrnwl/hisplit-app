@@ -67,14 +67,17 @@ void main() {
     expect(set.byId(SpendCategory.groceries.name).name, 'Sabzi');
   });
 
-  test('a category the user adds gets its own id and sorts last', () async {
+  test('a category the user adds gets its own id and lands under its letter', () async {
     final rent = await repo.add(name: 'Rent', swatchId: 'ocean', now: DateTime(2026, 11, 29));
     final set = await repo.read();
     expect(set.byId(rent.id).name, 'Rent');
     expect(set.byId(rent.id).mark, 'RE');
     expect(set.byId(rent.id).builtIn, isFalse);
-    expect(set.active.last.id, rent.id, reason: 'adding one should not reshuffle the list the user knows');
     expect(SpendCategory.values.any((s) => s.name == rent.id), isFalse);
+
+    final names = set.active.map((c) => c.name).toList();
+    expect(names.indexOf('Rent'), names.indexOf('People') + 1, reason: 'R follows People');
+    expect(names.last, 'Other', reason: 'the bucket stays under the list');
   });
 
   test('archiving hides it from the pickers and keeps the history intact', () async {
@@ -118,11 +121,6 @@ void main() {
     expect(c.mark, 'SH');
   });
 
-  test('reordering is what the pickers follow', () async {
-    final ids = (await repo.read()).active.map((c) => c.id).toList();
-    await repo.reorder(ids.reversed.toList());
-    expect((await repo.read()).active.map((c) => c.id), ids.reversed);
-  });
 
   group('removing one that was added by mistake', () {
     test('a user category with nothing filed under it simply goes', () async {

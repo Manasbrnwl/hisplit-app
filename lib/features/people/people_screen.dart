@@ -9,6 +9,7 @@ import '../../widgets/avatar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 import '../split/split_screen.dart';
+import 'group_screen.dart';
 import 'people_sheets.dart';
 import 'person_screen.dart';
 
@@ -135,7 +136,15 @@ class PeopleScreen extends ConsumerWidget {
           for (final g in groups)
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.cardInset, 0, Space.cardInset, Space.sm),
-              child: Container(
+              // A group was write-only: made once, picked while splitting,
+              // never openable. This is the way in to what it has cost and
+              // to changing who is in it.
+              child: Pressable(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => GroupScreen(groupId: g.group.id)),
+                ),
+                semanticLabel: '${g.group.name}, ${g.members.length + 1} people',
+                child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(20)),
                 child: Row(children: [
@@ -156,7 +165,10 @@ class PeopleScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(child: Text(g.group.name, style: t.bodyLarge)),
                   Text('${g.members.length + 1} people', style: t.bodySmall),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded, size: 20, color: c.textTertiary),
                 ]),
+                ),
               ),
             ),
         ],

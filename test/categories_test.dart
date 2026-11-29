@@ -127,14 +127,79 @@ void main() {
   });
 
   group('the active list', () {
-    test('archived categories leave the pickers and keep their order', () {
+    test('archived categories leave the pickers', () {
       final set = CategorySet([
-        const Category(id: 'a', name: 'Alpha', mark: 'AL', swatchId: 'clay', sortOrder: 1),
-        const Category(id: 'b', name: 'Beta', mark: 'BE', swatchId: 'leaf', sortOrder: 0, archived: true),
-        const Category(id: 'c', name: 'Gamma', mark: 'GA', swatchId: 'sky', sortOrder: 2),
+        const Category(id: 'a', name: 'Alpha', mark: 'AL', swatchId: 'clay'),
+        const Category(id: 'b', name: 'Beta', mark: 'BE', swatchId: 'leaf', archived: true),
+        const Category(id: 'c', name: 'Gamma', mark: 'GA', swatchId: 'sky'),
       ]);
       expect(set.active.map((c) => c.id), ['a', 'c']);
       expect(set.archived.map((c) => c.id), ['b']);
+    });
+  });
+
+  group('the order a picker shows', () {
+    test('A to Z, whatever order the rows came back in', () {
+      final set = CategorySet([
+        const Category(id: 'c', name: 'Zebra', mark: 'ZE', swatchId: 'sky', sortOrder: 0),
+        const Category(id: 'a', name: 'Apples', mark: 'AP', swatchId: 'clay', sortOrder: 9),
+        const Category(id: 'b', name: 'Mangoes', mark: 'MA', swatchId: 'leaf', sortOrder: 4),
+      ]);
+      expect(set.active.map((c) => c.name), ['Apples', 'Mangoes', 'Zebra']);
+    });
+
+    test('a category the user adds lands where its letter belongs', () {
+      final set = CategorySet([
+        ...CategorySet.builtIn.all,
+        const Category(id: 'c1', name: 'Rent', mark: 'RE', swatchId: 'amber', sortOrder: 99),
+      ]);
+      expect(set.active.map((c) => c.name), [
+        'Bills & recharge',
+        'Entertainment',
+        'Food & dining',
+        'Groceries',
+        'Health',
+        'People',
+        'Rent',
+        'Shopping',
+        'Travel',
+        'Other',
+      ]);
+    });
+
+    test('"Other" is last even though O is not', () {
+      expect(CategorySet.builtIn.active.last.id, kFallbackCategoryId);
+      final set = CategorySet([
+        ...CategorySet.builtIn.all,
+        const Category(id: 'c1', name: 'Zebra', mark: 'ZE', swatchId: 'amber'),
+      ]);
+      expect(set.active.last.id, kFallbackCategoryId, reason: 'the bucket goes under the list, not into it');
+      expect(set.active[set.active.length - 2].name, 'Zebra');
+    });
+
+    test('case does not make its own section', () {
+      final set = CategorySet([
+        const Category(id: 'a', name: 'apples', mark: 'AP', swatchId: 'clay'),
+        const Category(id: 'b', name: 'Bananas', mark: 'BA', swatchId: 'leaf'),
+        const Category(id: 'c', name: 'Cherries', mark: 'CH', swatchId: 'sky'),
+      ]);
+      expect(set.active.map((c) => c.name), ['apples', 'Bananas', 'Cherries']);
+    });
+
+    test('archived categories are sorted the same way', () {
+      final set = CategorySet([
+        const Category(id: 'a', name: 'Zebra', mark: 'ZE', swatchId: 'clay', archived: true),
+        const Category(id: 'b', name: 'Apples', mark: 'AP', swatchId: 'leaf', archived: true),
+      ]);
+      expect(set.archived.map((c) => c.name), ['Apples', 'Zebra']);
+    });
+
+    test('two rows sharing a name keep a stable order rather than flickering', () {
+      final set = CategorySet([
+        const Category(id: 'b', name: 'Food', mark: 'FO', swatchId: 'clay'),
+        const Category(id: 'a', name: 'Food', mark: 'FO', swatchId: 'leaf'),
+      ]);
+      expect(set.active.map((c) => c.id), ['a', 'b']);
     });
   });
 
