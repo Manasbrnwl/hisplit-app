@@ -41,6 +41,18 @@ final monthPlanRowProvider = StreamProvider<MonthPlan?>(
 
 /// Every category's limit and spend for the month, with limits proposed from
 /// the user's own history wherever they have not set one.
+/// Last month's user-set limits that this month does not already have.
+///
+/// Zero means there is nothing to offer: either last month was never tuned,
+/// or this month already carries every limit it would copy. The Plan screen
+/// shows the offer only while this is non-zero, so it disappears on its own
+/// the moment it has been taken.
+final carryForwardOfferProvider = StreamProvider<int>((ref) {
+  final month = ref.watch(planMonthProvider);
+  final repo = ref.watch(planRepositoryProvider);
+  return repo.watchEnvelopes(month).asyncMap((_) => repo.carryForwardCount(month));
+});
+
 final envelopePlanProvider = Provider<AsyncValue<EnvelopePlan>>((ref) {
   final rows = ref.watch(planLedgerProvider);
   final stored = ref.watch(envelopeRowsProvider);
@@ -130,6 +142,7 @@ final planSummaryProvider = Provider<AsyncValue<PlanSummary>>((ref) {
       owedToFriends: owedToFriends,
       spentThisMonth: PlanSummary.spentIn(rows, month),
       expectedIncome: stated > 0 ? stated : (PlanSummary.inferMonthlyIncome(rows, upTo: month) ?? 0),
+      incomeIsStated: stated > 0,
       couldComeBack: couldComeBack,
       averageDailySpend: PlanSummary.averageDaily(rows, now),
       daysOfHistory: PlanSummary.historyDays(rows, now),

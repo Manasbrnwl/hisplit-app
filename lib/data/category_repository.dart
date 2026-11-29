@@ -82,6 +82,25 @@ class CategoryRepository {
         .write(CategoriesCompanion(archivedAt: Value(archived ? (now ?? DateTime.now()) : null)));
   }
 
+  /// Removes a category outright, and only when that is safe.
+  ///
+  /// Archiving is right for a category with history: those spends point at
+  /// it and would be left pointing at nothing. A category added by mistake
+  /// has no history, and archiving it would leave it in the archived list
+  /// for good, which is clutter rather than care. Returns false — changing
+  /// nothing — when the category is built in or anything is filed under it,
+  /// so the safe case is the only case.
+  Future<bool> deleteIfUnused(String id) async {
+    final row = await (db.select(db.categories)..where((c) => c.id.equals(id))).getSingleOrNull();
+    if (row == null || row.builtIn) return false;
+    if (await usageCount(id) > 0) return false;
+    // A limit set on it is this category's own and goes with it; it is a
+    // number about a thing that will not exist.
+    await (db.delete(db.envelopes)..where((e) => e.category.equals(id))).go();
+    await (db.delete(db.categories)..where((c) => c.id.equals(id))).go();
+    return true;
+  }
+
   /// How many spends carry this category, so archiving can say what it
   /// affects instead of asking the user to guess.
   Future<int> usageCount(String id) async {

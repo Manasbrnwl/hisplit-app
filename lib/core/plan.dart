@@ -38,6 +38,7 @@ class PlanSummary {
     required this.owedToFriends,
     required this.spentThisMonth,
     required this.expectedIncome,
+    this.incomeIsStated = false,
     required this.couldComeBack,
     required this.averageDailySpend,
     required this.daysOfHistory,
@@ -62,6 +63,11 @@ class PlanSummary {
 
   /// Income that usually arrives but has not. Shown, never counted.
   final Paise expectedIncome;
+
+  /// True when [expectedIncome] is the figure the user gave rather than the
+  /// one Hisplit inferred. The plan says which, because a number the app
+  /// guessed and a number the user stated do not deserve the same trust.
+  final bool incomeIsStated;
 
   /// What friends owe the user. Shown, never counted.
   final Paise couldComeBack;

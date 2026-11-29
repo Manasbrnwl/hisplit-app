@@ -153,9 +153,14 @@ class _EnvelopeSheetState extends ConsumerState<_EnvelopeSheet> {
         Text(
           e.userSet
               ? 'Your limit for this month.'
-              : e.estimated
-                  ? 'Proposed from the little history Hisplit has so far — worth a look.'
-                  : 'Proposed from what you usually spend here.',
+              // Nothing spent and nothing proposed: this is a limit the user
+              // is starting from scratch, so calling it a proposal would be
+              // claiming a history that does not exist.
+              : e.limit == 0 && e.spent == 0
+                  ? 'Nothing spent here yet. Say what it should cost this month.'
+                  : e.estimated
+                      ? 'Proposed from the little history Hisplit has so far — worth a look.'
+                      : 'Proposed from what you usually spend here.',
           style: t.bodyMedium?.copyWith(color: c.textSecondary, fontSize: 14),
         ),
         const SizedBox(height: 18),

@@ -16,6 +16,7 @@ import 'commitment_bar.dart';
 import 'envelope_sheet.dart';
 import 'forecast_screen.dart';
 import 'goal_sheets.dart';
+import 'plan_controls.dart';
 
 /// What this month's money is already promised to, and what is left.
 ///
@@ -166,16 +167,22 @@ class _SafeToSpendCard extends StatelessWidget {
           const SizedBox(height: 16),
           _Basis(summary: summary),
         ],
-        if (summary.expectedIncome > 0 || summary.couldComeBack > 0) ...[
-          const SizedBox(height: 12),
-          Container(height: 1, color: c.borderSubtle),
-          const SizedBox(height: 12),
-          // Shown, never counted: people treat probable money as certain.
-          if (summary.expectedIncome > 0)
-            _Aside(text: '${formatInr(summary.expectedIncome)} salary usually lands this month — not counted yet.'),
-          if (summary.couldComeBack > 0)
-            _Aside(text: '${formatInr(summary.couldComeBack)} could come back from friends — not counted.'),
-        ],
+        const SizedBox(height: 12),
+        Container(height: 1, color: c.borderSubtle),
+        const SizedBox(height: 12),
+        // Shown, never counted: people treat probable money as certain.
+        // Tappable either way: when there is a figure it may be the wrong
+        // one, and when there is none the user is the only one who knows.
+        _Aside(
+          text: summary.expectedIncome > 0
+              ? summary.incomeIsStated
+                  ? '${formatInr(summary.expectedIncome)} expected this month, your figure — not counted yet.'
+                  : '${formatInr(summary.expectedIncome)} usually lands this month — not counted yet.'
+              : 'Hisplit has not worked out what comes in. Tell it what you expect.',
+          onTap: () => showIncomeSheet(context, current: summary.expectedIncome, inferred: !summary.incomeIsStated),
+        ),
+        if (summary.couldComeBack > 0)
+          _Aside(text: '${formatInr(summary.couldComeBack)} could come back from friends — not counted.'),
       ]),
     );
   }
@@ -212,15 +219,31 @@ class _Basis extends StatelessWidget {
 }
 
 class _Aside extends StatelessWidget {
-  const _Aside({required this.text});
+  const _Aside({required this.text, this.onTap});
   final String text;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final line = Row(children: [
+      Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.textSecondary))),
+      if (onTap != null) ...[
+        const SizedBox(width: 6),
+        Icon(Icons.edit_outlined, size: 13, color: c.textTertiary),
+      ],
+    ]);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.textSecondary)),
+      // 44 high when it is a target, so the smallest control on the screen
+      // is still one a thumb can hit.
+      child: onTap == null
+          ? line
+          : Pressable(
+              onTap: onTap,
+              semanticLabel: text,
+              child: SizedBox(height: 44, child: Align(alignment: Alignment.centerLeft, child: line)),
+            ),
     );
   }
 }
@@ -397,35 +420,118 @@ class _ForecastCard extends StatelessWidget {
   }
 }
 
-class _EnvelopesSection extends StatelessWidget {
+class _EnvelopesSection extends ConsumerWidget {
   const _EnvelopesSection({required this.plan, required this.daysLeft});
   final EnvelopePlan plan;
   final int daysLeft;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     if (plan.envelopes.isEmpty) {
       return Column(children: [
-        const _SectionTitle('Envelopes'),
+        _SectionTitle('Envelopes', action: 'Set a limit', onAction: () => showAddLimitSheet(context, plan)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screenPad),
           child: Text(
             'Once a few payments have come in, Hisplit will propose a limit per category from what you '
-            'actually spend.',
+            'actually spend. You can set one yourself before then.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.textSecondary),
           ),
         ),
       ]);
     }
     return Column(children: [
-      _SectionTitle('Envelopes', trailing: plan.monthsOfHistory < EnvelopePlan.confidentMonths ? 'Estimated' : null),
+      _SectionTitle(
+        'Envelopes',
+        trailing: plan.monthsOfHistory < EnvelopePlan.confidentMonths ? 'Estimated' : null,
+        action: 'Set a limit',
+        onAction: () => showAddLimitSheet(context, plan),
+      ),
+      const _CarryForwardCard(),
       for (final e in plan.envelopes)
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.cardInset, 0, Space.cardInset, Space.sm),
           child: EnvelopeTile(envelope: e, daysLeft: daysLeft),
         ),
     ]);
+  }
+}
+
+/// Last month's limits, offered rather than applied.
+///
+/// Someone who tuned a plan in November should not retune it in December,
+/// but copying their numbers forward without asking would also mean the
+/// plan changed under them while they were not looking. So it is an offer,
+/// it says exactly how many limits it would copy, and it stops appearing
+/// the moment this month has limits of its own.
+class _CarryForwardCard extends ConsumerStatefulWidget {
+  const _CarryForwardCard();
+
+  @override
+  ConsumerState<_CarryForwardCard> createState() => _CarryForwardCardState();
+}
+
+class _CarryForwardCardState extends ConsumerState<_CarryForwardCard> {
+  bool _busy = false;
+  bool _dismissed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final offer = ref.watch(carryForwardOfferProvider).value ?? 0;
+    if (offer == 0 || _dismissed) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.cardInset, 0, Space.cardInset, Space.sm),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(Radii.row)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text("Use last month's limits", style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(
+            offer == 1
+                ? 'You set 1 limit last month. Copy it into this one?'
+                : 'You set $offer limits last month. Copy them into this one?',
+            style: t.bodySmall?.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Pressable(
+              onTap: _busy
+                  ? null
+                  : () async {
+                      setState(() => _busy = true);
+                      await ref.read(planRepositoryProvider).carryForward(ref.read(planMonthProvider));
+                      if (mounted) setState(() => _busy = false);
+                    },
+              semanticLabel: "Copy last month's limits",
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(Radii.button)),
+                child: Text(_busy ? 'Copying…' : 'Copy them', style: t.labelLarge?.copyWith(color: c.onInk)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Pressable(
+              onTap: () => setState(() => _dismissed = true),
+              semanticLabel: 'Not this month',
+              child: SizedBox(
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(child: Text('Not this month', style: t.bodyMedium?.copyWith(color: c.textSecondary))),
+                ),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
   }
 }
 

@@ -123,4 +123,38 @@ void main() {
     await repo.reorder(ids.reversed.toList());
     expect((await repo.read()).active.map((c) => c.id), ids.reversed);
   });
+
+  group('removing one that was added by mistake', () {
+    test('a user category with nothing filed under it simply goes', () async {
+      final rent = await repo.add(name: 'Rent', swatchId: 'amber');
+      expect(await repo.deleteIfUnused(rent.id), isTrue);
+      expect((await repo.read()).all.any((c) => c.id == rent.id), isFalse);
+    });
+
+    test('its limit goes with it, since it is a number about a thing that is gone', () async {
+      final rent = await repo.add(name: 'Rent', swatchId: 'amber');
+      await db.into(db.envelopes).insert(EnvelopesCompanion.insert(
+            category: rent.id,
+            month: '2026-11',
+            limitPaise: rupees(15000),
+          ));
+      await repo.deleteIfUnused(rent.id);
+      final left = await (db.select(db.envelopes)..where((e) => e.category.equals(rent.id))).get();
+      expect(left, isEmpty);
+    });
+
+    test('one with spending is kept, because those spends point at it', () async {
+      final rent = await repo.add(name: 'Rent', swatchId: 'amber');
+      await spend(rent.id);
+      expect(await repo.deleteIfUnused(rent.id), isFalse);
+      expect((await repo.read()).all.any((c) => c.id == rent.id), isTrue);
+    });
+
+    test('a built-in is never removable, even with nothing filed under it', () async {
+      expect(await repo.usageCount('health'), 0);
+      expect(await repo.deleteIfUnused('health'), isFalse,
+          reason: 'the parser classifies into it, so it has to exist');
+      expect((await repo.read()).all.any((c) => c.id == 'health'), isTrue);
+    });
+  });
 }

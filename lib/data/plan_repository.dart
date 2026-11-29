@@ -42,6 +42,17 @@ class PlanRepository {
   /// Copies last month's limits forward, so a user who tuned their plan once
   /// does not have to do it again every month. Never overwrites a limit the
   /// new month already has.
+  /// How many limits [carryForward] would copy, without copying them. The
+  /// offer has to say a real number or it is asking the user to agree to
+  /// something they cannot see.
+  Future<int> carryForwardCount(MonthKey into) async {
+    final previous = await (_db.select(_db.envelopes)..where((e) => e.month.equals(into.previous.id))).get();
+    if (previous.isEmpty) return 0;
+    final existing = await (_db.select(_db.envelopes)..where((e) => e.month.equals(into.id))).get();
+    final taken = {for (final e in existing) e.category};
+    return previous.where((e) => e.userSet && !taken.contains(e.category)).length;
+  }
+
   Future<int> carryForward(MonthKey into) async {
     final previous = await (_db.select(_db.envelopes)..where((e) => e.month.equals(into.previous.id))).get();
     if (previous.isEmpty) return 0;

@@ -67,9 +67,21 @@ their amounts unchanged, and the mark went from FD to KH and back.
 
 ## Phase 4 — Plans the user manages
 
-- [ ] Envelopes: add a category limit, edit, remove, carry forward
-- [ ] Goals: edit name, target and date after creation
-- [ ] Month plan: set expected income by hand when inference is wrong
+- [x] Envelopes: add a category limit, edit, remove, carry forward
+- [x] Goals: edit name, target and date after creation
+- [x] Month plan: set expected income by hand when inference is wrong
+
+Every write this needed already existed in `PlanRepository` and nothing
+called it. The work was the controls, plus `carryForwardCount` so the offer
+can state a real number before the user agrees to it.
+
+Also here, found while testing on the device: a category added by mistake
+with nothing filed under it can be removed outright. Archiving is right for
+one with history; for one with none it would leave clutter for ever.
+
+Verified on the device: added a "Rent" category, budgeted it from the Plan
+screen at ₹15,000, saw it join the envelopes at ₹0 / ₹15,000, and removed
+it again — the limit went with it.
 
 ## Phase 5 — Backup every week
 

@@ -208,6 +208,14 @@ class _EditSheetState extends ConsumerState<_EditSheet> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Only ever offered when nothing is filed here, so there is no history
+  /// to lose and nothing to warn about.
+  Future<void> _delete() async {
+    setState(() => _busy = true);
+    await ref.read(categoryRepositoryProvider).deleteIfUnused(widget.existing!.id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
   Future<void> _toggleArchive() async {
     final cat = widget.existing!;
     setState(() => _busy = true);
@@ -294,7 +302,27 @@ class _EditSheetState extends ConsumerState<_EditSheet> {
               ),
             ),
           ),
-          if (!_isNew && widget.existing!.canArchive) ...[
+          // Nothing filed here and not one of the nine: this one can simply
+          // go, rather than living in the archived list for ever.
+          if (!_isNew && !widget.existing!.builtIn && _usage == 0) ...[
+            const SizedBox(height: 14),
+            Text(
+              'Nothing is filed here, so removing it changes nothing in your ledger.',
+              style: t.bodySmall?.copyWith(color: c.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Pressable(
+              onTap: _busy ? null : _delete,
+              semanticLabel: 'Remove ${widget.existing!.name}',
+              child: SizedBox(
+                height: 48,
+                child: Center(
+                  child: Text('Remove it', style: t.bodyMedium?.copyWith(color: c.warn, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
+          ] else if (!_isNew && widget.existing!.canArchive) ...[
             const SizedBox(height: 14),
             Text(
               widget.existing!.archived

@@ -67,7 +67,15 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet
       builder: (sheet) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom), child: child),
     );
 
-Future<void> showAddGoalSheet(BuildContext context) => _sheet(context, const _AddGoal());
+Future<void> showAddGoalSheet(BuildContext context) => _sheet(context, const _GoalForm());
+
+/// Changing a goal after it exists.
+///
+/// A goal made three months ago with a guessed figure is the normal case,
+/// not the exception: the bike turned out to cost more, the deadline moved.
+/// Without this the only way to correct one was to delete it, which also
+/// threw away everything already put towards it.
+Future<void> showEditGoalSheet(BuildContext context, GoalProgress goal) => _sheet(context, _GoalForm(existing: goal));
 
 Future<void> showGoalSheet(BuildContext context, GoalProgress goal) => _sheet(context, _GoalDetail(goal: goal));
 
@@ -84,18 +92,25 @@ class _Handle extends StatelessWidget {
       );
 }
 
-class _AddGoal extends ConsumerStatefulWidget {
-  const _AddGoal();
+class _GoalForm extends ConsumerStatefulWidget {
+  const _GoalForm({this.existing});
+
+  /// Null when adding.
+  final GoalProgress? existing;
 
   @override
-  ConsumerState<_AddGoal> createState() => _AddGoalState();
+  ConsumerState<_GoalForm> createState() => _GoalFormState();
 }
 
-class _AddGoalState extends ConsumerState<_AddGoal> {
-  final _name = TextEditingController();
-  final _amount = TextEditingController();
-  late MonthKey _due = MonthKey.of(DateTime.now()).next.next.next;
+class _GoalFormState extends ConsumerState<_GoalForm> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _amount = TextEditingController(
+    text: widget.existing == null ? '' : (widget.existing!.target / 100).round().toString(),
+  );
+  late MonthKey _due = widget.existing?.dueMonth ?? MonthKey.of(DateTime.now()).next.next.next;
   bool _saving = false;
+
+  bool get _isNew => widget.existing == null;
 
   Paise? get _paise {
     final v = double.tryParse(_amount.text.replaceAll(',', ''));
@@ -115,7 +130,15 @@ class _AddGoalState extends ConsumerState<_AddGoal> {
     setState(() => _saving = true);
     // The last day of the chosen month: a goal is met any time that month.
     final due = _due.end.subtract(const Duration(days: 1));
-    await ref.read(planRepositoryProvider).addGoal(name: _name.text, target: target, targetDate: due);
+    final repo = ref.read(planRepositoryProvider);
+    if (_isNew) {
+      await repo.addGoal(name: _name.text, target: target, targetDate: due);
+    } else {
+      // Deposits are rows of their own and are not touched: lowering the
+      // target can only ever mean the goal is nearer, never that money
+      // already set aside disappeared.
+      await repo.updateGoal(id: widget.existing!.id, name: _name.text.trim(), target: target, targetDate: due);
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -132,16 +155,18 @@ class _AddGoalState extends ConsumerState<_AddGoal> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const _Handle(),
         const SizedBox(height: 18),
-        Text('New goal', style: t.headlineSmall),
+        Text(_isNew ? 'New goal' : 'Edit goal', style: t.headlineSmall),
         const SizedBox(height: 4),
         Text(
-          'Hisplit holds this back in the plan so it stops showing as spendable. Your money stays where it is.',
+          _isNew
+              ? 'Hisplit holds this back in the plan so it stops showing as spendable. Your money stays where it is.'
+              : 'Everything already put towards it is kept. Only what is left to find changes.',
           style: t.bodyMedium?.copyWith(color: c.textSecondary, fontSize: 14),
         ),
         const SizedBox(height: 18),
         TextField(
           controller: _name,
-          autofocus: true,
+          autofocus: _isNew,
           textCapitalization: TextCapitalization.sentences,
           decoration: _field(context, 'What for', hint: 'Bike fund'),
         ),
@@ -161,9 +186,11 @@ class _AddGoalState extends ConsumerState<_AddGoal> {
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              for (var i = 1; i <= 24; i++)
+              // A goal whose date has already passed still has to show its
+              // own month as the selected one, or editing it would silently
+              // push the deadline forward.
+              for (final m in _months)
                 Builder(builder: (context) {
-                  final m = _monthAhead(i);
                   final on = m == _due;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -201,17 +228,20 @@ class _AddGoalState extends ConsumerState<_AddGoal> {
           ),
         ),
         const SizedBox(height: 18),
-        InkButton(label: _saving ? 'Adding…' : 'Add the goal', onTap: _save),
+        InkButton(label: _saving ? 'Saving…' : (_isNew ? 'Add the goal' : 'Save changes'), onTap: _save),
       ]),
     );
   }
 
-  MonthKey _monthAhead(int n) {
+  List<MonthKey> get _months {
+    final out = <MonthKey>[];
     var m = MonthKey.of(DateTime.now());
-    for (var i = 0; i < n; i++) {
+    if (_due.compareTo(m) < 0) out.add(_due); // a deadline already behind us
+    for (var i = 1; i <= 24; i++) {
       m = m.next;
+      out.add(m);
     }
-    return m;
+    return out;
   }
 }
 
@@ -267,7 +297,21 @@ class _GoalDetailState extends ConsumerState<_GoalDetail> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const _Handle(),
         const SizedBox(height: 18),
-        Text(g.name, style: t.headlineSmall),
+        Row(children: [
+          Expanded(child: Text(g.name, style: t.headlineSmall)),
+          const SizedBox(width: 12),
+          Pressable(
+            onTap: () async {
+              Navigator.of(context).pop();
+              await showEditGoalSheet(context, g);
+            },
+            semanticLabel: 'Edit ${g.name}',
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              child: Text('Edit', style: t.bodyMedium?.copyWith(color: c.brand, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ]),
         const SizedBox(height: 4),
         Text(
           g.done
