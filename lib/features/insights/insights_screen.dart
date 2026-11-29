@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/categories.dart';
 import '../../core/insights.dart';
 import '../../core/money.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/category_disc.dart';
 import '../../widgets/pressable.dart';
 import 'daily_view.dart';
 
@@ -23,13 +25,14 @@ class InsightsScreen extends ConsumerStatefulWidget {
 class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   InsightsPeriod _period = InsightsPeriod.month;
   AccountRef? _account; // null: every account
-  SpendCategory? _picked; // null: the biggest category is highlighted
+  String? _picked; // a category id; null: the biggest category is highlighted
   bool _daily = false; // "Day by day" instead of "Where it went"
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
+    final cats = ref.watch(categoriesProvider);
     final now = DateTime.now();
     final from = _period.start(now);
     final prev = _period.previous(now);
@@ -75,10 +78,10 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           _Ring(
             slices: slices,
             focus: focus?.category,
-            label: _centerLabel(s, focus, account),
+            label: _centerLabel(s, focus, account, cats),
             amount: _picked != null && focus != null ? focus.amount : s.total,
             sub: _centerSub(s, focus, percents.isEmpty ? 0 : percents[slices.indexOf(focus!)]),
-            semantics: _semantics(s, slices, percents, account),
+            semantics: _semantics(s, slices, percents, account, cats),
           ),
           _PeriodTabs(
             value: _period,
@@ -139,8 +142,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     );
   }
 
-  String _centerLabel(InsightsSummary s, CategorySlice? focus, AccountRef? account) {
-    if (_picked != null && focus != null) return focus.category.label;
+  String _centerLabel(InsightsSummary s, CategorySlice? focus, AccountRef? account, CategorySet cats) {
+    if (_picked != null && focus != null) return cats.byId(focus.category).name;
     return account == null ? 'Spent ${_period.phrase}' : '${account.short} · ${_period.phrase}';
   }
 
@@ -158,9 +161,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     return '${formatInr(rounded)} ${d < 0 ? 'less' : 'more'} than ${_period.previousPhrase}';
   }
 
-  String _semantics(InsightsSummary s, List<CategorySlice> slices, List<int> percents, AccountRef? account) {
+  String _semantics(InsightsSummary s, List<CategorySlice> slices, List<int> percents, AccountRef? account, CategorySet cats) {
     final where = account == null ? '' : ' from ${account.label}';
-    final parts = [for (var i = 0; i < slices.length; i++) '${slices[i].category.label} ${percents[i]}%'];
+    final parts = [for (var i = 0; i < slices.length; i++) '${cats.byId(slices[i].category).name} ${percents[i]}%'];
     return 'Spent ${formatInr(s.total)} ${_period.phrase}$where. ${parts.join(', ')}';
   }
 }
@@ -215,7 +218,7 @@ class _AccountChips extends StatelessWidget {
 class _Ring extends StatelessWidget {
   const _Ring({required this.slices, required this.focus, required this.label, required this.amount, required this.sub, required this.semantics});
   final List<CategorySlice> slices;
-  final SpendCategory? focus;
+  final String? focus;
   final String label;
   final Paise amount;
   final String sub;
@@ -267,7 +270,7 @@ class _Ring extends StatelessWidget {
 class _RingPainter extends CustomPainter {
   _RingPainter({required this.slices, required this.focus, required this.progress, required this.focusColor, required this.restColor, required this.emptyColor});
   final List<CategorySlice> slices;
-  final SpendCategory? focus;
+  final String? focus;
   final double progress;
   final Color focusColor;
   final Color restColor;
@@ -350,17 +353,18 @@ class _PeriodTabs extends StatelessWidget {
   }
 }
 
-class _TileGrid extends StatelessWidget {
+class _TileGrid extends ConsumerWidget {
   const _TileGrid({required this.slices, required this.percents, required this.focus, required this.onTap});
   final List<CategorySlice> slices;
   final List<int> percents;
-  final SpendCategory? focus;
-  final ValueChanged<SpendCategory> onTap;
+  final String? focus;
+  final ValueChanged<String> onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
+    final cats = ref.watch(categoriesProvider);
     return LayoutBuilder(builder: (context, box) {
       final w = (box.maxWidth - Space.sm) / 2;
       return Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
@@ -371,7 +375,7 @@ class _TileGrid extends StatelessWidget {
               selected: slices[i].category == focus,
               child: Pressable(
                 onTap: () => onTap(slices[i].category),
-                semanticLabel: '${slices[i].category.label}, ${formatInr(slices[i].amount)}, ${percents[i]}%',
+                semanticLabel: '${cats.byId(slices[i].category).name}, ${formatInr(slices[i].amount)}, ${percents[i]}%',
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   constraints: const BoxConstraints(minHeight: 120),
@@ -390,15 +394,9 @@ class _TileGrid extends StatelessWidget {
                       Text(percents[i] == 0 ? '<1%' : '${percents[i]}%', style: t.bodyMedium?.copyWith(color: c.textSecondary, fontWeight: FontWeight.w600)),
                     ]),
                     const SizedBox(height: 2),
-                    Text(slices[i].category.label, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(cats.byId(slices[i].category).name, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 16),
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: slices[i].category.tint, shape: BoxShape.circle),
-                      child: Text(slices[i].category.mark, style: TextStyle(color: slices[i].category.ink, fontWeight: FontWeight.w700, fontSize: 12)),
-                    ),
+                    CategoryDisc(category: cats.byId(slices[i].category), size: 34),
                   ]),
                 ),
               ),

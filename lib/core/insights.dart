@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/db/database.dart';
-import 'categories.dart';
+
 import 'money.dart';
 
 enum InsightsPeriod {
@@ -42,7 +42,10 @@ enum InsightsPeriod {
 @immutable
 class CategorySlice {
   const CategorySlice(this.category, this.amount, this.count);
-  final SpendCategory category;
+
+  /// The category id. The name and colour come from the user's own
+  /// categories at render time, so a rename shows up here too.
+  final String category;
   final Paise amount;
   final int count;
 }
@@ -82,7 +85,7 @@ class InsightsSummary {
     var notCountedCount = 0;
     var moneyIn = 0;
     var previous = 0;
-    final byCat = <SpendCategory, (int, int)>{};
+    final byCat = <String, (int, int)>{};
 
     for (final t in rows) {
       final inCurrent = !t.occurredAt.isBefore(from);
@@ -98,7 +101,7 @@ class InsightsSummary {
           continue;
         }
         total += t.effectivePaise;
-        final cat = SpendCategory.fromId(t.category);
+        final cat = t.category;
         final (a, n) = byCat[cat] ?? (0, 0);
         byCat[cat] = (a + t.effectivePaise, n + 1);
       } else if (inCurrent && counted) {

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/categories.dart';
 import '../../core/money.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
@@ -29,7 +29,7 @@ class _AddCash extends ConsumerStatefulWidget {
 class _AddCashState extends ConsumerState<_AddCash> {
   final _amount = TextEditingController();
   final _payee = TextEditingController();
-  SpendCategory _category = SpendCategory.food;
+  String _category = 'food';
   bool _saving = false;
 
   Paise? get _paise {
@@ -99,18 +99,20 @@ class _AddCashState extends ConsumerState<_AddCash> {
           ),
           const SizedBox(height: 16),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final cat in SpendCategory.values.where((x) => x != SpendCategory.people))
+            // "People" is not offered: a spend added by hand that belongs to
+            // someone else is a split, which has its own form.
+            for (final cat in ref.watch(categoriesProvider).active.where((x) => x.id != 'people'))
               ChoiceChip(
-                label: Text(cat.label),
-                selected: _category == cat,
+                label: Text(cat.name),
+                selected: _category == cat.id,
                 showCheckmark: false,
-                labelStyle: TextStyle(color: _category == cat ? c.onInk : c.text, fontWeight: FontWeight.w600),
+                labelStyle: TextStyle(color: _category == cat.id ? c.onInk : c.text, fontWeight: FontWeight.w600),
                 selectedColor: c.ink,
                 backgroundColor: c.surfaceMuted,
                 side: BorderSide.none,
                 shape: const StadiumBorder(),
                 materialTapTargetSize: MaterialTapTargetSize.padded,
-                onSelected: (_) => setState(() => _category = cat),
+                onSelected: (_) => setState(() => _category = cat.id),
               ),
           ]),
           const SizedBox(height: 20),

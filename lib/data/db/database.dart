@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../core/categories.dart';
+
 part 'database.g.dart';
 
 /// Where a transaction came from. SMS rows keep the raw message so the user
@@ -201,8 +203,29 @@ class MonthPlans extends Table {
   Set<Column> get primaryKey => {month};
 }
 
+/// A spending category the user owns.
+///
+/// The nine built-ins are seeded here on migration keeping their own ids, so
+/// every transaction, envelope and learned merchant already points at the
+/// right row and nothing had to be rewritten. A rename changes [name] and
+/// never [id], which is why a rename needs no migration either.
+@DataClassName('CategoryRow') // `Category` is the model in core/categories.dart
+class Categories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get mark => text()();
+  TextColumn get swatchId => text()();
+  BoolColumn get builtIn => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(tables: [
   Transactions,
+  Categories,
   People,
   Groups,
   GroupMembers,
@@ -222,7 +245,7 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   int get schemaVersion => currentSchema;
-  static const currentSchema = 6;
+  static const currentSchema = 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -245,8 +268,35 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(goalDeposits);
             await m.createTable(monthPlans);
           }
+          if (from < 7) await m.createTable(categories);
+        },
+        beforeOpen: (details) async {
+          // Seeding runs on every open rather than only on create, and only
+          // inserts ids that are missing. That makes one piece of code serve
+          // a fresh install, an upgrade from v6, and a backup restored from a
+          // database written before categories were rows. Archiving never
+          // deletes a row, so a built-in the user archived is not resurrected.
+          await _seedBuiltInCategories();
         },
       );
+
+  Future<void> _seedBuiltInCategories() async {
+    final have = (await select(categories).get()).map((r) => r.id).toSet();
+    final missing = [
+      for (final c in CategorySet.builtIn.all)
+        if (!have.contains(c.id))
+          CategoriesCompanion.insert(
+            id: c.id,
+            name: c.name,
+            mark: c.mark,
+            swatchId: c.swatchId,
+            builtIn: const Value(true),
+            sortOrder: Value(c.sortOrder),
+          ),
+    ];
+    if (missing.isEmpty) return;
+    await batch((b) => b.insertAll(categories, missing));
+  }
 }
 
 extension TxnSpend on Txn {

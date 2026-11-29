@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/categories.dart';
 import '../../core/money.dart';
 import '../../data/db/database.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
@@ -30,7 +30,7 @@ class _TxnDetail extends ConsumerStatefulWidget {
 }
 
 class _TxnDetailState extends ConsumerState<_TxnDetail> {
-  late SpendCategory _category = SpendCategory.fromId(widget.txn.category);
+  late String _category = widget.txn.category;
   late bool _counted = widget.txn.exclusion == TxnExclusion.none;
 
   @override
@@ -94,24 +94,27 @@ class _TxnDetailState extends ConsumerState<_TxnDetail> {
           Text('Category', style: t.bodyLarge),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final cat in SpendCategory.values)
+            // The row's own category is always offered, even once archived:
+            // a sheet that silently drops the answer it is showing is worse
+            // than one that lets the user keep it.
+            for (final cat in {...ref.watch(categoriesProvider).active, ref.watch(categoriesProvider).byId(_category)})
               ChoiceChip(
-                label: Text(cat.label),
-                selected: _category == cat,
+                label: Text(cat.name),
+                selected: _category == cat.id,
                 showCheckmark: false,
-                labelStyle: TextStyle(color: _category == cat ? c.onInk : c.text, fontWeight: FontWeight.w600),
+                labelStyle: TextStyle(color: _category == cat.id ? c.onInk : c.text, fontWeight: FontWeight.w600),
                 selectedColor: c.ink,
                 backgroundColor: c.surfaceMuted,
                 side: BorderSide.none,
                 shape: const StadiumBorder(),
                 materialTapTargetSize: MaterialTapTargetSize.padded,
                 onSelected: (_) async {
-                  setState(() => _category = cat);
-                  await repo.setCategory(x.id, cat);
+                  setState(() => _category = cat.id);
+                  await repo.setCategory(x.id, cat.id);
                   // Learn the merchant: its other entries (not set by hand) follow.
-                  final others = await ref.read(learningRepositoryProvider).teachCategory(x, cat);
+                  final others = await ref.read(learningRepositoryProvider).teachCategory(x, cat.id);
                   if (others > 0 && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Also moved $others other ${x.payee} ${others == 1 ? 'entry' : 'entries'} to ${cat.label}.')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Also moved $others other ${x.payee} ${others == 1 ? 'entry' : 'entries'} to ${cat.name}.')));
                   }
                 },
               ),

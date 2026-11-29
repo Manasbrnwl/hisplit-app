@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
-import '../core/categories.dart';
 import '../core/money.dart';
 import '../core/sms_learning.dart';
 import '../sms/sms_channel.dart';
@@ -40,14 +39,14 @@ class LearningRepository {
       formats: f == null
           ? {}
           : {for (final e in (jsonDecode(f) as Map<String, dynamic>).entries) e.key: LearnedFormat.fromMap((e.value as Map).cast<String, dynamic>())},
-      merchants: m == null ? {} : {for (final e in (jsonDecode(m) as Map<String, dynamic>).entries) e.key: SpendCategory.fromId(e.value as String)},
+      merchants: m == null ? {} : {for (final e in (jsonDecode(m) as Map<String, dynamic>).entries) e.key: e.value as String},
       nb: NaiveBayes.fromJson(await _settings.watchValue(_nbKey).first),
     );
   }
 
   Future<void> _save(SmsLearner l) async {
     await _settings.setValue(_formatsKey, jsonEncode({for (final e in l.formats.entries) e.key: e.value.toMap()}));
-    await _settings.setValue(_merchantsKey, jsonEncode({for (final e in l.merchants.entries) e.key: e.value.name}));
+    await _settings.setValue(_merchantsKey, jsonEncode(l.merchants));
     await _settings.setValue(_nbKey, l.nb.toJson());
   }
 
@@ -107,7 +106,7 @@ class LearningRepository {
     required Paise amount,
     required String payee,
     required TxnDirection direction,
-    required SpendCategory category,
+    required String category,
   }) async {
     final l = await load();
     final key = formatKey(sms.sender, sms.body);
@@ -142,12 +141,12 @@ class LearningRepository {
 
   /// The user picked a category: remember it for this merchant, and apply it
   /// to the merchant's other entries the user hasn't set by hand.
-  Future<int> teachCategory(Txn txn, SpendCategory category) async {
+  Future<int> teachCategory(Txn txn, String category) async {
     final l = await load();
     l.merchants[SmsLearner.merchantKey(txn.payee)] = category;
     await _save(l);
     return (_db.update(_db.transactions)..where((t) => t.payee.equals(txn.payee) & t.categoryByUser.equals(false) & t.id.equals(txn.id).not()))
-        .write(TransactionsCompanion(category: Value(category.name)));
+        .write(TransactionsCompanion(category: Value(category)));
   }
 
   /// Confirms a message the rules got right, so the classifier also learns what payments look like.

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/categories.dart';
 import '../core/envelopes.dart';
 import '../core/goals.dart';
 import '../core/money.dart';
@@ -46,9 +45,8 @@ final envelopePlanProvider = Provider<AsyncValue<EnvelopePlan>>((ref) {
   final rows = ref.watch(planLedgerProvider);
   final stored = ref.watch(envelopeRowsProvider);
   return rows.whenData((history) {
-    final saved = <SpendCategory, (Paise, bool)>{
-      for (final e in stored.value ?? const <EnvelopeRow>[])
-        SpendCategory.fromId(e.category): (e.limitPaise, e.userSet),
+    final saved = <String, (Paise, bool)>{
+      for (final e in stored.value ?? const <EnvelopeRow>[]) e.category: (e.limitPaise, e.userSet),
     };
     return EnvelopePlan.build(
       month: ref.watch(planMonthProvider),

@@ -49,10 +49,21 @@ Settings by hand.
 Categories are a hard-coded `enum SpendCategory` today, so this is a schema
 change, not a screen.
 
-- [ ] Categories become rows: id, name, colour, archived
-- [ ] Seed from the current nine on migration; existing rows keep working
-- [ ] Add, rename, recolour, archive; never hard-delete one that is in use
-- [ ] Merchant learning and envelopes follow a renamed category
+- [x] Categories become rows: id, name, colour, archived
+- [x] Seed from the current nine on migration; existing rows keep working
+- [x] Add, rename, recolour, archive; never hard-delete one that is in use
+- [x] Merchant learning and envelopes follow a renamed category
+
+The enum stays as the parser's classification target, because the keyword
+rules are written against those nine ids and a rename must not stop the
+parser working. Everything else now goes by id: transactions, envelopes,
+merchant learning, insights and the CSV. A rename changes only the row's
+name, so nothing is migrated and every spend follows it.
+
+Verified on the device against the real ledger (447 payments): renaming
+"Food & dining" to "Khana" carried through the Ledger rows, its filter chip,
+the Insights tiles and the screen-reader summary, with all 64 spends and
+their amounts unchanged, and the mark went from FD to KH and back.
 
 ## Phase 4 — Plans the user manages
 

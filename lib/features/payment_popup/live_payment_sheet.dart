@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/categories.dart';
 import '../../core/money.dart';
 import '../../data/db/database.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/pressable.dart';
@@ -36,9 +37,9 @@ class _LivePaymentSheetState extends ConsumerState<_LivePaymentSheet> {
 
   /// Starts on what the parser worked out, so the common case costs no taps
   /// and only a wrong guess needs correcting.
-  late SpendCategory _category = SpendCategory.fromId(widget.txn.category);
+  late String _category = widget.txn.category;
 
-  Future<void> _pick(SpendCategory c) async {
+  Future<void> _pick(String c) async {
     if (c == _category) return;
     setState(() => _category = c);
     // Saved on the tap, not on the way out: the popup can be dismissed by a
@@ -107,12 +108,12 @@ class _LivePaymentSheetState extends ConsumerState<_LivePaymentSheet> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(children: [
-                    _Row(k: 'Category', v: _category.label, color: white60, divider: txn.accountMask != null),
+                    _Row(k: 'Category', v: ref.watch(categoriesProvider).byId(_category).name, color: white60, divider: txn.accountMask != null),
                     if (txn.accountMask != null) _Row(k: 'Paid from', v: '${txn.bank ?? 'Account'} ••${txn.accountMask}', color: white60),
                   ]),
                 ),
                 const SizedBox(height: 10),
-                _CategoryStrip(selected: _category, onPick: _pick),
+                _CategoryStrip(selected: _category, categories: ref.watch(categoriesProvider), onPick: _pick),
                 const SizedBox(height: 14),
                 Pressable(
                   onTap: () async {
@@ -214,16 +215,18 @@ class _Row extends StatelessWidget {
 /// the single most common thing someone wants to do the moment they see a
 /// payment, and it should not cost a navigation.
 class _CategoryStrip extends StatelessWidget {
-  const _CategoryStrip({required this.selected, required this.onPick});
+  const _CategoryStrip({required this.selected, required this.categories, required this.onPick});
 
-  final SpendCategory selected;
-  final ValueChanged<SpendCategory> onPick;
+  final String selected;
+  final CategorySet categories;
+  final ValueChanged<String> onPick;
 
   @override
   Widget build(BuildContext context) {
     // Selected first, so the current answer is always in view without the
     // strip having to scroll itself.
-    final ordered = [selected, ...SpendCategory.values.where((c) => c != selected)];
+    final current = categories.byId(selected);
+    final ordered = [current, ...categories.active.where((c) => c.id != selected)];
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -232,13 +235,13 @@ class _CategoryStrip extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final c = ordered[i];
-          final on = c == selected;
+          final on = c.id == selected;
           return Semantics(
             selected: on,
             button: true,
-            label: c.label,
+            label: c.name,
             child: Pressable(
-              onTap: () => onPick(c),
+              onTap: () => onPick(c.id),
               child: AnimatedContainer(
                 duration: context.reduceMotion ? Duration.zero : const Duration(milliseconds: 160),
                 height: 40,
@@ -250,7 +253,7 @@ class _CategoryStrip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
-                  c.label,
+                  c.name,
                   style: TextStyle(
                     color: on ? const Color(0xFF0B0B0F) : Colors.white,
                     fontWeight: FontWeight.w600,

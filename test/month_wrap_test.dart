@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hisplit/core/categories.dart';
 import 'package:hisplit/core/envelopes.dart';
 import 'package:hisplit/core/goals.dart';
 import 'package:hisplit/core/money.dart';
@@ -10,7 +9,7 @@ void main() {
   const nov = MonthKey(2026, 11);
   final now = DateTime(2026, 12, 1, 9);
 
-  Envelope e(SpendCategory cat, int limit, int spent) => Envelope(
+  Envelope e(String cat, int limit, int spent) => Envelope(
         category: cat,
         limit: rupees(limit),
         spent: rupees(spent),
@@ -35,7 +34,7 @@ void main() {
   test('reports what was kept, not what was overspent', () {
     final wrap = MonthWrap.compose(
       month: nov,
-      envelopes: withEnvelopes([e(SpendCategory.food, 5000, 3000), e(SpendCategory.travel, 4000, 1880)]),
+      envelopes: withEnvelopes([e('food', 5000, 3000), e('travel', 4000, 1880)]),
       goals: withGoal(),
       spent: rupees(4880),
     );
@@ -46,7 +45,7 @@ void main() {
   test('ends on the goal ahead, not the month behind', () {
     final wrap = MonthWrap.compose(
       month: nov,
-      envelopes: withEnvelopes([e(SpendCategory.food, 5000, 1000)]),
+      envelopes: withEnvelopes([e('food', 5000, 1000)]),
       goals: withGoal(due: DateTime(2027, 1, 31)),
       spent: rupees(1000),
     );
@@ -57,7 +56,7 @@ void main() {
   test('a month that went badly is stated plainly, once', () {
     final wrap = MonthWrap.compose(
       month: nov,
-      envelopes: withEnvelopes([e(SpendCategory.food, 2000, 5000)]),
+      envelopes: withEnvelopes([e('food', 2000, 5000)]),
       goals: const GoalsSummary(goals: []),
       spent: rupees(5000),
     );
@@ -70,7 +69,7 @@ void main() {
   test('several categories over are counted, not listed', () {
     final wrap = MonthWrap.compose(
       month: nov,
-      envelopes: withEnvelopes([e(SpendCategory.food, 1000, 2000), e(SpendCategory.travel, 1000, 2000)]),
+      envelopes: withEnvelopes([e('food', 1000, 2000), e('travel', 1000, 2000)]),
       goals: const GoalsSummary(goals: []),
       spent: rupees(4000),
     );

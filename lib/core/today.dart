@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/db/database.dart';
-import 'categories.dart';
 import 'money.dart';
 
 /// Everything Home shows about today, computed from ledger rows. Pure so the
@@ -26,7 +25,7 @@ class TodaySummary {
   double get used => budget <= 0 ? 0 : (spent / budget).clamp(0.0, 1.0);
 
   /// Categories where a large bill is usually shared.
-  static const _shareable = {SpendCategory.food, SpendCategory.entertainment, SpendCategory.travel};
+  static const _shareable = {'food', 'entertainment', 'travel'};
   static const suggestAbove = 80000; // ₹800
 
   static TodaySummary compute({required List<Txn> today, required Paise budget}) {
@@ -41,7 +40,7 @@ class TodaySummary {
           (t.splitState == SplitState.pending ||
               (t.splitState == SplitState.none &&
                   t.amountPaise >= suggestAbove &&
-                  _shareable.contains(SpendCategory.fromId(t.category))));
+                  _shareable.contains(t.category)));
       if (!eligible) continue;
       // A bill the user already chose to split wins; otherwise the largest.
       final better = suggestion == null ||

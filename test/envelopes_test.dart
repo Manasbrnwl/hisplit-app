@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hisplit/core/categories.dart';
 import 'package:hisplit/core/envelopes.dart';
 import 'package:hisplit/core/money.dart';
 import 'package:hisplit/core/month.dart';
@@ -9,7 +8,7 @@ Txn _t(
   int id,
   int rs,
   DateTime at, {
-  SpendCategory cat = SpendCategory.food,
+  String cat = 'food',
   TxnDirection dir = TxnDirection.debit,
   TxnExclusion ex = TxnExclusion.none,
   int? share,
@@ -19,7 +18,7 @@ Txn _t(
       amountPaise: rupees(rs),
       direction: dir,
       payee: 'P$id',
-      category: cat.name,
+      category: cat,
       source: TxnSource.sms,
       exclusion: ex,
       occurredAt: at,
@@ -43,7 +42,7 @@ void main() {
         _t(6, 900, DateTime(2026, 10, 30)), // last month
       ];
       final spend = EnvelopePlan.spendByCategory(rows, nov);
-      expect(spend[SpendCategory.food], rupees(900));
+      expect(spend['food'], rupees(900));
       expect(spend.length, 1);
     });
   });
@@ -56,17 +55,17 @@ void main() {
         _t(2, 2000, DateTime(2026, 9, 5)),
         _t(3, 4163, DateTime(2026, 10, 5)),
       ];
-      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)[SpendCategory.food], rupees(4100));
+      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)['food'], rupees(4100));
     });
 
     test('one holiday does not set the travel budget: median beats mean', () {
       final rows = [
-        _t(1, 1000, DateTime(2026, 8, 5), cat: SpendCategory.travel),
-        _t(2, 1200, DateTime(2026, 9, 5), cat: SpendCategory.travel),
-        _t(3, 60000, DateTime(2026, 10, 5), cat: SpendCategory.travel), // Goa
+        _t(1, 1000, DateTime(2026, 8, 5), cat: 'travel'),
+        _t(2, 1200, DateTime(2026, 9, 5), cat: 'travel'),
+        _t(3, 60000, DateTime(2026, 10, 5), cat: 'travel'), // Goa
       ];
       // mean would be ₹20,733; the median is ₹1,200 -> rounded to ₹1,200
-      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)[SpendCategory.travel], rupees(1200));
+      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)['travel'], rupees(1200));
     });
 
     test('a month with no data is skipped, not treated as a zero month', () {
@@ -75,7 +74,7 @@ void main() {
         _t(2, 3000, DateTime(2026, 10, 5)),
       ];
       // August is absent. If it counted as ₹0 the median would collapse.
-      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)[SpendCategory.food], rupees(3000));
+      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)['food'], rupees(3000));
     });
 
     test('the current month is never part of its own proposal', () {
@@ -83,7 +82,7 @@ void main() {
         _t(1, 2000, DateTime(2026, 10, 5)),
         _t(2, 99000, DateTime(2026, 11, 2)), // this month, huge
       ];
-      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)[SpendCategory.food], rupees(2000));
+      expect(EnvelopePlan.proposeLimits(rows, upTo: nov)['food'], rupees(2000));
     });
   });
 
@@ -98,7 +97,7 @@ void main() {
       final plan = EnvelopePlan.build(
         month: nov,
         history: rows,
-        stored: {SpendCategory.food: (rupees(5000), true)},
+        stored: {'food': (rupees(5000), true)},
         now: now,
       );
       final food = plan.envelopes.single;
@@ -120,10 +119,10 @@ void main() {
     });
 
     test('a category the user has never budgeted still appears once spent on', () {
-      final rows = [_t(1, 800, DateTime(2026, 11, 4), cat: SpendCategory.health)];
+      final rows = [_t(1, 800, DateTime(2026, 11, 4), cat: 'health')];
       final plan = EnvelopePlan.build(month: nov, history: rows, stored: const {}, now: now);
       final health = plan.envelopes.single;
-      expect(health.category, SpendCategory.health);
+      expect(health.category, 'health');
       expect(health.limit, 0);
       expect(health.spent, rupees(800));
       expect(health.over, isTrue);
@@ -132,7 +131,7 @@ void main() {
 
   group('state and pace', () {
     Envelope e(int limit, int spent) => Envelope(
-          category: SpendCategory.food,
+          category: 'food',
           limit: rupees(limit),
           spent: rupees(spent),
           userSet: true,

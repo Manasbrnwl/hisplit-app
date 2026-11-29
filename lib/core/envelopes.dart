@@ -21,7 +21,9 @@ class Envelope {
     required this.estimated,
   });
 
-  final SpendCategory category;
+  /// The category id, not a [SpendCategory]: a user's own category has
+  /// an envelope like any other, and a renamed one keeps this id.
+  final String category;
   final Paise limit;
   final Paise spent;
 
@@ -80,14 +82,14 @@ class EnvelopePlan {
   static EnvelopePlan build({
     required MonthKey month,
     required List<Txn> history,
-    required Map<SpendCategory, (Paise, bool)> stored, // category -> (limit, userSet)
+    required Map<String, (Paise, bool)> stored, // category id -> (limit, userSet)
     required DateTime now,
   }) {
     final spent = spendByCategory(history, month);
     final proposals = proposeLimits(history, upTo: month);
     final months = monthsCovered(history, upTo: month);
 
-    final categories = <SpendCategory>{...stored.keys, ...proposals.keys, ...spent.keys};
+    final categories = <String>{...stored.keys, ...proposals.keys, ...spent.keys};
     final envelopes = <Envelope>[];
     for (final c in categories) {
       final saved = stored[c];
@@ -108,12 +110,12 @@ class EnvelopePlan {
   /// What counts against an envelope: real spending only. Self-transfers,
   /// card-bill payments and repayments are already set aside by the ledger,
   /// and a split bill costs the user their share, not the whole tab.
-  static Map<SpendCategory, Paise> spendByCategory(List<Txn> rows, MonthKey month) {
-    final out = <SpendCategory, Paise>{};
+  static Map<String, Paise> spendByCategory(List<Txn> rows, MonthKey month) {
+    final out = <String, Paise>{};
     for (final t in rows) {
       if (t.direction != TxnDirection.debit || t.exclusion != TxnExclusion.none) continue;
       if (!month.contains(t.occurredAt)) continue;
-      final c = SpendCategory.fromId(t.category);
+      final c = t.category;
       out[c] = (out[c] ?? 0) + t.effectivePaise;
     }
     return out;
@@ -122,12 +124,12 @@ class EnvelopePlan {
   /// A limit per category, from the median of the user's own completed
   /// months. The median, not the mean, because one holiday should not set
   /// the travel budget for the year.
-  static Map<SpendCategory, Paise> proposeLimits(List<Txn> rows, {required MonthKey upTo, int lookBack = 3}) {
+  static Map<String, Paise> proposeLimits(List<Txn> rows, {required MonthKey upTo, int lookBack = 3}) {
     final months = <MonthKey>[];
     for (var m = upTo.previous, i = 0; i < lookBack; m = m.previous, i++) {
       months.add(m);
     }
-    final byCategory = <SpendCategory, List<Paise>>{};
+    final byCategory = <String, List<Paise>>{};
     for (final m in months) {
       final spend = spendByCategory(rows, m);
       if (spend.isEmpty) continue; // a month with no data is not a zero month
@@ -135,7 +137,7 @@ class EnvelopePlan {
         (byCategory[e.key] ??= []).add(e.value);
       }
     }
-    final out = <SpendCategory, Paise>{};
+    final out = <String, Paise>{};
     for (final e in byCategory.entries) {
       final limit = roundUpToHundred(median(e.value));
       if (limit > 0) out[e.key] = limit;

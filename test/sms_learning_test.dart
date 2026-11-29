@@ -32,7 +32,7 @@ void main() {
     final learner = SmsLearner(formats: {
       formatKey('VM-SNPMNT-P', ad): const LearnedFormat(isPayment: false),
       formatKey('AX-MYBANK-S', card): LearnedFormat(isPayment: true, direction: TxnDirection.debit, rule: ValueRule.learn(card, rupees(1240.50), 'BLUE TOKAI')),
-    }, merchants: {'third wave': SpendCategory.food});
+    }, merchants: {'third wave': 'food'});
 
     expect(learner.decide('AD-SNPMNT-P', 'Unlock up to Rs 50,000 Snapmint credit benefits, once all your EMIs are paid', byRules: null), isA<NotAPayment>());
     final v = learner.decide('JM-MYBANK-S', 'Spent Rs.89.00 at THIRD WAVE on your MyCard 4821 on 24-10-26.', byRules: null);
@@ -40,7 +40,10 @@ void main() {
     final p = (v as ReadWithLearning).parsed;
     expect(p.amount, rupees(89));
     expect(p.payee, 'THIRD WAVE');
-    expect(p.category, SpendCategory.food); // merchant memory
+    // Merchant memory now carries an id, so it can point at a category the
+    // user made themselves; the rules' own guess stays beside it untouched.
+    expect(p.categoryId, 'food');
+    expect(p.learnedCategoryId, 'food');
     expect(learner.decide('JM-OTHER-S', 'Debited Rs 5 from a/c', byRules: null), isA<UseRules>());
   });
 

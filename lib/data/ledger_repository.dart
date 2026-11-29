@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
-import '../core/categories.dart';
 import '../core/money.dart';
 import '../sms/balance_parser.dart';
 import '../sms/self_transfer.dart';
@@ -33,7 +32,7 @@ class LedgerRepository {
                 amountPaise: p.amount,
                 direction: p.direction,
                 payee: p.payee,
-                category: Value((learner?.categoryFor(p.payee) ?? p.category).name),
+                category: Value(learner?.categoryFor(p.payee) ?? p.categoryId),
                 bank: Value(p.bank),
                 accountMask: Value(p.accountMask),
                 counterpartyMask: Value(p.counterpartyMask),
@@ -136,13 +135,13 @@ class LedgerRepository {
   Future<void> delete(int id) => (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
 
   /// A message the rules skipped, added with the values the user confirmed.
-  Future<int> addTaught({required RawSms sms, required Paise amount, required String payee, required TxnDirection direction, required SpendCategory category}) =>
+  Future<int> addTaught({required RawSms sms, required Paise amount, required String payee, required TxnDirection direction, required String category}) =>
       _db.into(_db.transactions).insert(
             TransactionsCompanion.insert(
               amountPaise: amount,
               direction: direction,
               payee: payee.trim(),
-              category: Value(category.name),
+              category: Value(category),
               categoryByUser: const Value(true),
               bank: Value(SmsParser.bankFrom(sms.sender, sms.body)),
               source: TxnSource.sms,
@@ -185,7 +184,7 @@ class LedgerRepository {
             continue;
           }
           // Only an automatic category follows the new parser; a user's choice stays.
-          final category = t.categoryByUser ? t.category : p.category.name;
+          final category = t.categoryByUser ? t.category : p.categoryId;
           if (p.ownAccountHint) hints[t.id] = true;
           final exclusion = switch (t.exclusion) {
             TxnExclusion.none when p.cardBillPayment => TxnExclusion.cardBillPayment,
@@ -211,12 +210,12 @@ class LedgerRepository {
     return changed;
   }
 
-  Future<void> addManual({required Paise amount, required String payee, required SpendCategory category, DateTime? at}) {
+  Future<void> addManual({required Paise amount, required String payee, required String category, DateTime? at}) {
     return _db.into(_db.transactions).insert(TransactionsCompanion.insert(
           amountPaise: amount,
           direction: TxnDirection.debit,
           payee: payee.trim().isEmpty ? 'Cash' : payee.trim(),
-          category: Value(category.name),
+          category: Value(category),
           source: TxnSource.manual,
           occurredAt: at ?? DateTime.now(),
         ));
@@ -246,8 +245,8 @@ class LedgerRepository {
   Future<void> setSplitState(int id, SplitState state) =>
       (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(splitState: Value(state)));
 
-  Future<void> setCategory(int id, SpendCategory category) =>
-      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(category: Value(category.name), categoryByUser: const Value(true)));
+  Future<void> setCategory(int id, String category) =>
+      (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(TransactionsCompanion(category: Value(category), categoryByUser: const Value(true)));
 
   /// The user overrides the automatic decision either way.
   Future<void> setCounted(int id, {required bool counted}) =>

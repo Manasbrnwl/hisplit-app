@@ -2,25 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/category_providers.dart';
 import '../../core/envelopes.dart';
 import '../../core/money.dart';
 import '../../data/plan_providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/category_disc.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/pressable.dart';
 
 /// One category's limit and what has gone against it.
-class EnvelopeTile extends StatelessWidget {
+class EnvelopeTile extends ConsumerWidget {
   const EnvelopeTile({super.key, required this.envelope, required this.daysLeft});
 
   final Envelope envelope;
   final int daysLeft;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final cat = envelope.category;
+    final cat = ref.watch(categoriesProvider).byId(envelope.category);
 
     // Colour is backed by words on every row, so hue is never the only
     // carrier of "you are over".
@@ -44,7 +46,7 @@ class EnvelopeTile extends StatelessWidget {
 
     return Pressable(
       onTap: () => showEnvelopeSheet(context, envelope),
-      semanticLabel: '${cat.label}, ${formatInr(envelope.spent)} of ${formatInr(envelope.limit)} spent. $note',
+      semanticLabel: '${cat.name}, ${formatInr(envelope.spent)} of ${formatInr(envelope.limit)} spent. $note',
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.row)),
@@ -52,7 +54,9 @@ class EnvelopeTile extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Row(children: [
-                Flexible(child: Text(cat.label, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                CategoryDisc(category: cat, size: 26),
+                const SizedBox(width: 9),
+                Flexible(child: Text(cat.name, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                 if (envelope.estimated) ...[
                   const SizedBox(width: 6),
                   Icon(Icons.auto_awesome_rounded, size: 13, color: c.textTertiary),
@@ -144,7 +148,7 @@ class _EnvelopeSheetState extends ConsumerState<_EnvelopeSheet> {
           child: Container(width: 36, height: 4, decoration: BoxDecoration(color: c.borderSubtle, borderRadius: BorderRadius.circular(4))),
         ),
         const SizedBox(height: 18),
-        Text(e.category.label, style: t.headlineSmall),
+        Text(ref.watch(categoriesProvider).byId(e.category).name, style: t.headlineSmall),
         const SizedBox(height: 4),
         Text(
           e.userSet

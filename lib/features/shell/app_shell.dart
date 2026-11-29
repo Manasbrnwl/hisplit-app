@@ -9,6 +9,7 @@ import '../../core/goals.dart';
 import '../../core/month_wrap.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
+import '../../data/category_providers.dart';
 import '../../data/plan_providers.dart';
 import '../../sms/sms_parser.dart';
 import '../../data/providers.dart';
@@ -146,6 +147,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         envelopes: envelopes,
         goals: ref.read(goalsProvider).value ?? const GoalsSummary(goals: []),
         spent: summary.spentThisMonth,
+        categories: ref.read(categoriesProvider),
       );
       ref.read(alertsChannelProvider).syncMonthWrap(month: wrap.month.id, title: wrap.title, body: wrap.body);
     });

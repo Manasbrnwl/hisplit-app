@@ -19,6 +19,7 @@ class ParsedSms {
     this.refNo,
     this.cardBillPayment = false,
     this.ownAccountHint = false,
+    this.learnedCategoryId,
   });
 
   final Paise amount;
@@ -36,6 +37,15 @@ class ParsedSms {
 
   /// The SMS itself says the money went to the user's own account.
   final bool ownAccountHint;
+
+  /// What the user taught for this merchant, which may be a category they
+  /// made themselves. The rules can only ever classify into [category],
+  /// because the keyword lists are written against the nine built-in ids;
+  /// learning is how a spend reaches "Rent" or "Scooter".
+  final String? learnedCategoryId;
+
+  /// The id actually stored on the transaction.
+  String get categoryId => learnedCategoryId ?? category.name;
 
   @override
   String toString() => 'ParsedSms(${direction.name} $amount → $payee [${category.name}] a/c=$accountMask cp=$counterpartyMask '

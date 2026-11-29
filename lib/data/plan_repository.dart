@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 
-import '../core/categories.dart';
 import '../core/money.dart';
 import '../core/month.dart';
 import '../sms/balance_parser.dart';
@@ -20,13 +19,13 @@ class PlanRepository {
 
   /// Saves a limit the user chose. Always `userSet`: once someone has set a
   /// number themselves, a later proposal must never overwrite it.
-  Future<void> setLimit({required MonthKey month, required SpendCategory category, required Paise limit}) async {
+  Future<void> setLimit({required MonthKey month, required String category, required Paise limit}) async {
     final existing = await (_db.select(_db.envelopes)
-          ..where((e) => e.month.equals(month.id) & e.category.equals(category.name)))
+          ..where((e) => e.month.equals(month.id) & e.category.equals(category)))
         .getSingleOrNull();
     if (existing == null) {
       await _db.into(_db.envelopes).insert(EnvelopesCompanion.insert(
-            category: category.name,
+            category: category,
             month: month.id,
             limitPaise: limit,
             userSet: const Value(true),
@@ -37,8 +36,8 @@ class PlanRepository {
     }
   }
 
-  Future<void> clearLimit({required MonthKey month, required SpendCategory category}) =>
-      (_db.delete(_db.envelopes)..where((e) => e.month.equals(month.id) & e.category.equals(category.name))).go();
+  Future<void> clearLimit({required MonthKey month, required String category}) =>
+      (_db.delete(_db.envelopes)..where((e) => e.month.equals(month.id) & e.category.equals(category))).go();
 
   /// Copies last month's limits forward, so a user who tuned their plan once
   /// does not have to do it again every month. Never overwrites a limit the

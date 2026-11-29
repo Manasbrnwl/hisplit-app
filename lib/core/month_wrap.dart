@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'categories.dart';
 import 'envelopes.dart';
 import 'goals.dart';
 import 'money.dart';
@@ -29,6 +30,7 @@ class MonthWrap {
     required EnvelopePlan envelopes,
     required GoalsSummary goals,
     required Paise spent,
+    CategorySet? categories,
   }) {
     final name = _names[month.month - 1];
     final planned = envelopes.totalLimit;
@@ -59,7 +61,7 @@ class MonthWrap {
     final over = envelopes.over;
     if (over.isNotEmpty && planned > 0) {
       parts.add(over.length == 1
-          ? '${over.first.category.label} went over.'
+          ? '${(categories ?? CategorySet.builtIn).byId(over.first.category).name} went over.'
           : '${over.length} categories went over.');
     }
 

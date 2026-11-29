@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/categories.dart';
 import '../../core/money.dart';
 import '../../core/plan.dart';
 import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/plan_providers.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../plan/commitment_bar.dart';
 import '../bills/bills_screen.dart';
 import '../privacy/privacy_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/category_disc.dart';
 import '../../widgets/pressable.dart';
 import '../alerts/alerts_sheet.dart';
 import '../ledger/add_cash_sheet.dart';
@@ -282,16 +283,16 @@ class _BudgetCard extends StatelessWidget {
   }
 }
 
-class _SplitCard extends StatelessWidget {
+class _SplitCard extends ConsumerWidget {
   const _SplitCard({required this.txn, required this.onTap});
   final Txn txn;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final cat = SpendCategory.fromId(txn.category);
+    final cat = ref.watch(categoriesProvider).byId(txn.category);
     final pending = txn.splitState == SplitState.pending;
     final ago = DateTime.now().difference(txn.occurredAt);
     final when = ago.inMinutes < 60 ? '${ago.inMinutes.clamp(1, 59)} min ago' : DateFormat.jm().format(txn.occurredAt);
@@ -308,7 +309,7 @@ class _SplitCard extends StatelessWidget {
               width: 74,
               height: 42,
               child: Stack(children: [
-                _Disc(color: cat.tint, child: Text(cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12))),
+                CategoryDisc(category: cat, size: 34),
                 Positioned(left: 32, child: _Disc(color: c.brand, child: Icon(Icons.call_split_rounded, size: 17, color: c.onBrand))),
               ]),
             ),
@@ -467,22 +468,22 @@ class _ActivitySheet extends StatelessWidget {
   }
 }
 
-class _ActivityRow extends StatelessWidget {
+class _ActivityRow extends ConsumerWidget {
   const _ActivityRow({required this.txn});
   final Txn txn;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final cat = SpendCategory.fromId(txn.category);
+    final cat = ref.watch(categoriesProvider).byId(txn.category);
     final excluded = txn.exclusion != TxnExclusion.none;
     final isCredit = txn.direction == TxnDirection.credit;
     final source = txn.source == TxnSource.manual ? 'Cash' : (txn.bank ?? 'Bank');
     final status = switch (txn.splitState) {
       SplitState.pending => 'ready to split',
       SplitState.split => 'your share of ${formatInr(txn.amountPaise)}',
-      _ => txn.exclusion == TxnExclusion.repayment ? 'repayment' : (excluded ? 'not counted' : cat.label),
+      _ => txn.exclusion == TxnExclusion.repayment ? 'repayment' : (excluded ? 'not counted' : cat.name),
     };
     final amount = formatInr(isCredit ? txn.amountPaise : -txn.effectivePaise, signed: true);
 
@@ -493,15 +494,7 @@ class _ActivityRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(border: Border.all(color: c.borderSubtle), borderRadius: BorderRadius.circular(Radii.row)),
         child: Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: excluded ? c.surfaceMuted : cat.tint, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: excluded
-                ? Icon(Icons.swap_horiz_rounded, size: 19, color: c.textSecondary)
-                : Text(cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
-          ),
+          CategoryDisc(category: cat, excluded: excluded),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

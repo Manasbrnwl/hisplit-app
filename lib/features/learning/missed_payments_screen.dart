@@ -9,6 +9,7 @@ import '../../core/money.dart';
 import '../../core/sms_learning.dart';
 import '../../data/db/database.dart';
 import '../../data/ledger_repository.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../sms/sms_channel.dart';
 import '../../sms/sms_parser.dart';
@@ -344,7 +345,7 @@ class _TeachState extends ConsumerState<_Teach> {
   late final _amount = TextEditingController(text: (widget.m.amount / 100).toStringAsFixed(widget.m.amount % 100 == 0 ? 0 : 2));
   late final _payee = TextEditingController(text: widget.m.payee);
   late TxnDirection _dir = widget.m.direction;
-  SpendCategory _cat = SpendCategory.other;
+  String _cat = kFallbackCategoryId;
 
   @override
   void dispose() {
@@ -415,7 +416,9 @@ class _TeachState extends ConsumerState<_Teach> {
         const SizedBox(height: 14),
         Text('Category', style: t.bodySmall),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [for (final k in SpendCategory.values) chip(k.label, k, _cat, (v) => _cat = v)]),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final k in ref.watch(categoriesProvider).active) chip(k.name, k.id, _cat, (v) => _cat = v),
+        ]),
         const SizedBox(height: 20),
         SheetButton(
           label: amount == null ? 'Enter the amount' : (_payee.text.trim().isEmpty ? 'Add who it was' : 'Add ${formatInr(amount)}'),

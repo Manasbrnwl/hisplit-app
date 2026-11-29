@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hisplit/core/categories.dart';
 import 'package:hisplit/core/insights.dart';
 import 'package:hisplit/core/money.dart';
 import 'package:hisplit/data/db/database.dart';
 
 Txn _txn(int id, int rupeesAmount, DateTime at, {
   TxnDirection direction = TxnDirection.debit,
-  SpendCategory category = SpendCategory.food,
+  String category = 'food',
   TxnExclusion exclusion = TxnExclusion.none,
   int? myShare,
   String? bank,
@@ -18,7 +17,7 @@ Txn _txn(int id, int rupeesAmount, DateTime at, {
       amountPaise: rupees(rupeesAmount),
       direction: direction,
       payee: 'Payee $id',
-      category: category.name,
+      category: category,
       source: source,
       bank: bank,
       accountMask: mask,
@@ -51,7 +50,7 @@ void main() {
     final s = InsightsSummary.compute(
       [
         _txn(1, 2400, DateTime(2026, 10, 20), myShare: 600), // split: only my share counts
-        _txn(2, 300, DateTime(2026, 10, 21), category: SpendCategory.travel),
+        _txn(2, 300, DateTime(2026, 10, 21), category: 'travel'),
         _txn(3, 100, DateTime(2026, 10, 22)),
         _txn(4, 20000, DateTime(2026, 10, 22), exclusion: TxnExclusion.selfTransfer),
         _txn(5, 14210, DateTime(2026, 10, 23), exclusion: TxnExclusion.cardBillPayment),
@@ -65,7 +64,7 @@ void main() {
       previousTo: DateTime(2026, 9, 24, 21),
     );
     expect(s.total, rupees(1000));
-    expect(s.slices.map((x) => (x.category, x.amount)), [(SpendCategory.food, rupees(700)), (SpendCategory.travel, rupees(300))]);
+    expect(s.slices.map((x) => (x.category, x.amount)), [('food', rupees(700)), ('travel', rupees(300))]);
     expect(s.slices.first.count, 2);
     expect(s.notCounted, rupees(34210));
     expect(s.notCountedCount, 2);

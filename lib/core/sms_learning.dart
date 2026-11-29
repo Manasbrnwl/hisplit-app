@@ -220,13 +220,15 @@ class UseRules extends Verdict {
 
 /// Everything learned, as one snapshot the SMS pipeline can consult.
 class SmsLearner {
-  SmsLearner({Map<String, LearnedFormat>? formats, Map<String, SpendCategory>? merchants, NaiveBayes? nb})
+  SmsLearner({Map<String, LearnedFormat>? formats, Map<String, String>? merchants, NaiveBayes? nb})
       : formats = formats ?? {},
         merchants = merchants ?? {},
         nb = nb ?? NaiveBayes();
 
   final Map<String, LearnedFormat> formats;
-  final Map<String, SpendCategory> merchants; // payeeKey → category
+  /// payeeKey → category id. An id, not a [SpendCategory], because the
+  /// user can file a merchant under a category they made themselves.
+  final Map<String, String> merchants;
   final NaiveBayes nb;
 
   static String merchantKey(String payee) => payee.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
@@ -255,7 +257,8 @@ class SmsLearner {
           amount: amount,
           direction: f.direction ?? byRules?.direction ?? TxnDirection.debit,
           payee: payee,
-          category: categoryFor(payee) ?? byRules?.category ?? SpendCategory.other,
+          category: byRules?.category ?? SpendCategory.other,
+          learnedCategoryId: categoryFor(payee) ?? byRules?.learnedCategoryId,
           bank: byRules?.bank ?? SmsParser.bankFrom(sender, body),
           accountMask: byRules?.accountMask,
           counterpartyMask: byRules?.counterpartyMask,
@@ -274,5 +277,5 @@ class SmsLearner {
     return const UseRules();
   }
 
-  SpendCategory? categoryFor(String payee) => merchants[merchantKey(payee)];
+  String? categoryFor(String payee) => merchants[merchantKey(payee)];
 }

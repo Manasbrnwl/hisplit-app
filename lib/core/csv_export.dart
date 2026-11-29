@@ -6,7 +6,11 @@ import 'insights.dart';
 
 /// The ledger as a spreadsheet-friendly CSV (RFC 4180, UTF-8 with BOM so
 /// Excel shows ₹ and Indian names correctly). Amounts are plain numbers.
-String transactionsCsv(List<Txn> rows) {
+/// [categories] names each row's category. The export carries the user's
+/// own words, not the ids the database stores, because the file is for a
+/// spreadsheet the user reads.
+String transactionsCsv(List<Txn> rows, {CategorySet? categories}) {
+  final cats = categories ?? CategorySet.builtIn;
   final date = DateFormat('yyyy-MM-dd');
   final time = DateFormat('HH:mm');
   String money(int paise) => (paise / 100).toStringAsFixed(2);
@@ -24,7 +28,7 @@ String transactionsCsv(List<Txn> rows) {
       date.format(t.occurredAt),
       time.format(t.occurredAt),
       t.payee,
-      SpendCategory.fromId(t.category).label,
+      cats.byId(t.category).name,
       t.direction == TxnDirection.debit ? 'Spent' : 'Received',
       money(t.amountPaise),
       t.mySharePaise == null ? '' : money(t.mySharePaise!),

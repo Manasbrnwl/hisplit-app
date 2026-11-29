@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../core/categories.dart';
 import '../core/insights.dart';
 import '../core/today.dart';
 import '../platform/alerts_channel.dart';
@@ -257,7 +256,7 @@ class SmsSyncController extends Notifier<SmsSyncState> {
       if (category != null) {
         // The user chose it by hand, so a later parser upgrade must not
         // overwrite it — the same contract as editing it in the app.
-        await _repo.setCategory(txn.id, SpendCategory.fromId(category));
+        await _repo.setCategory(txn.id, category);
       }
       if (d.keepAsMine) await _repo.setSplitState(txn.id, SplitState.dismissed);
       applied++;

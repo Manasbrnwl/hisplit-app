@@ -9,11 +9,13 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/csv_export.dart';
 import '../../data/backup_controller.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/pressable.dart';
 import '../alerts/alerts_sheet.dart';
+import '../categories/categories_screen.dart';
 import '../learning/missed_payments_screen.dart';
 import '../privacy/privacy_screen.dart';
 
@@ -44,6 +46,12 @@ class SettingsScreen extends ConsumerWidget {
           const _TeachCard(),
           const SizedBox(height: Space.md),
           _Row(icon: Icons.notifications_none_rounded, label: 'Budget & alerts', onTap: () => showAlertsSheet(context)),
+          const SizedBox(height: Space.sm),
+          _Row(
+            icon: Icons.sell_outlined,
+            label: 'Categories',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CategoriesScreen())),
+          ),
           const SizedBox(height: Space.sm),
           _Row(
             icon: Icons.shield_outlined,
@@ -253,7 +261,7 @@ class _ExportCardState extends ConsumerState<_ExportCard> {
       }
       final name = 'hisplit-${_range.name}-${DateFormat('yyyy-MM-dd').format(now)}.csv';
       final file = File('${(await getTemporaryDirectory()).path}/$name');
-      await file.writeAsString(transactionsCsv(rows), flush: true);
+      await file.writeAsString(transactionsCsv(rows, categories: ref.read(categoriesProvider)), flush: true);
       await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'text/csv')], subject: 'Hisplit ledger (${_range.label.toLowerCase()})'));
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/categories.dart';
 import '../../core/money.dart';
 import '../../data/db/database.dart';
 import '../../data/plan_providers.dart';
+import '../../data/category_providers.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/category_disc.dart';
 import '../../widgets/pressable.dart';
 import 'add_cash_sheet.dart';
 import 'sms_access_card.dart';
@@ -22,7 +23,7 @@ class LedgerScreen extends ConsumerStatefulWidget {
 }
 
 class _LedgerScreenState extends ConsumerState<LedgerScreen> {
-  SpendCategory? _filter;
+  String? _filter; // a category id
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
   static DateTime get _thisMonth => DateTime(DateTime.now().year, DateTime.now().month);
@@ -48,6 +49,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final t = Theme.of(context).textTheme;
     final ledger = ref.watch(monthLedgerProvider(_month));
     final sync = ref.watch(smsSyncProvider);
+    final cats = ref.watch(categoriesProvider);
     final monthName = DateFormat.MMMM().format(_month);
     // Whether this month being empty means "new here" or just "early in the
     // month" — the two need very different words.
@@ -60,8 +62,11 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
         error: (e, _) => _Message(title: 'Couldn\'t load your ledger', body: '$e'),
         data: (all) {
           final summary = _Summary.of(all);
-          final categories = {for (final x in all) if (x.exclusion == TxnExclusion.none) SpendCategory.fromId(x.category)}.toList()..sort((a, b) => a.index - b.index);
-          final rows = _filter == null ? all : all.where((x) => x.category == _filter!.name).toList();
+          // Only the categories this ledger actually uses, in the user's own
+          // order, so the filter strip never offers a chip that finds nothing.
+          final used = {for (final x in all) if (x.exclusion == TxnExclusion.none) x.category};
+          final categories = [for (final c in cats.active) if (used.contains(c.id)) c];
+          final rows = _filter == null ? all : all.where((x) => x.category == _filter).toList();
           final days = _groupByDay(rows);
           final showAccessCard = sync.access == SmsAccess.notGranted || sync.access == SmsAccess.unsupported || sync.importing;
 
@@ -102,7 +107,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                     children: [
                       _FilterChip(label: 'All', selected: _filter == null, onTap: () => setState(() => _filter = null)),
                       for (final cat in categories)
-                        _FilterChip(label: cat.label, selected: _filter == cat, onTap: () => setState(() => _filter = _filter == cat ? null : cat)),
+                        _FilterChip(label: cat.name, selected: _filter == cat.id, onTap: () => setState(() => _filter = _filter == cat.id ? null : cat.id)),
                     ],
                   ),
                 ),
@@ -283,15 +288,15 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _LedgerRow extends StatelessWidget {
+class _LedgerRow extends ConsumerWidget {
   const _LedgerRow({required this.txn});
   final Txn txn;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
-    final cat = SpendCategory.fromId(txn.category);
+    final cat = ref.watch(categoriesProvider).byId(txn.category);
     final excluded = txn.exclusion != TxnExclusion.none;
     final isCredit = txn.direction == TxnDirection.credit;
     final source = txn.source == TxnSource.manual ? 'Cash' : [if (txn.bank != null) txn.bank!, if (txn.accountMask != null) '••${txn.accountMask}'].join(' ');
@@ -299,7 +304,7 @@ class _LedgerRow extends StatelessWidget {
         ? 'Repayment'
         : txn.mySharePaise != null
             ? 'Your share of ${formatInr(txn.amountPaise)}'
-            : (excluded ? '' : cat.label);
+            : (excluded ? '' : cat.name);
     final subtitle = [source, DateFormat.jm().format(txn.occurredAt), label].where((s) => s.isNotEmpty).join(' · ');
     final amount = formatInr(isCredit ? txn.amountPaise : -txn.effectivePaise, signed: true);
 
@@ -310,14 +315,10 @@ class _LedgerRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.row)),
         child: Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: excluded ? c.surfaceMuted : cat.tint, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: excluded
-                ? Icon(Icons.swap_horiz_rounded, size: 19, color: c.textSecondary)
-                : Text(cat == SpendCategory.people ? _initials(txn.payee) : cat.mark, style: TextStyle(color: cat.ink, fontWeight: FontWeight.w700, fontSize: 12.5)),
+          CategoryDisc(
+            category: cat,
+            excluded: excluded,
+            initials: cat.id == 'people' ? _initials(txn.payee) : null,
           ),
           const SizedBox(width: 12),
           Expanded(
