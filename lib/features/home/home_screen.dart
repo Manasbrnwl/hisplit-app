@@ -8,7 +8,10 @@ import '../../core/today.dart';
 import '../../data/db/database.dart';
 import '../../data/plan_providers.dart';
 import '../../data/category_providers.dart';
+import '../../core/warnings.dart';
 import '../../data/providers.dart';
+import '../../data/warnings_providers.dart';
+import '../warnings/warnings_screen.dart';
 import '../plan/commitment_bar.dart';
 import '../bills/bills_screen.dart';
 import '../privacy/privacy_screen.dart';
@@ -96,6 +99,10 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
                 child: _AlertsPrompt(onTap: () => showAlertsSheet(context)),
               ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+              child: _WarningsCard(),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
               child: Row(children: hasPeople
@@ -356,6 +363,63 @@ class _Disc extends StatelessWidget {
       decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: context.colors.surface, width: 3)),
       alignment: Alignment.center,
       child: child,
+    );
+  }
+}
+
+/// One line for everything that is currently wrong, with a way in.
+///
+/// It shows the worst one and how many others there are, rather than
+/// stacking six cards on the home screen: a home screen that shouts about
+/// every setting is one people stop reading.
+class _WarningsCard extends ConsumerWidget {
+  const _WarningsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final t = Theme.of(context).textTheme;
+    final all = ref.watch(warningsProvider);
+    final top = Warnings.top(all);
+    if (top == null) return const SizedBox.shrink();
+    final (tint, ink) = switch (top.level) {
+      WarnLevel.urgent => (c.badSoft, c.bad),
+      WarnLevel.notable => (c.warnSoft, c.warn),
+      WarnLevel.setup => (c.surfaceMuted, c.textSecondary),
+    };
+
+    return Pressable(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WarningsScreen())),
+      semanticLabel: '${top.title}. Open everything that needs you.',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(Radii.tile),
+          border: Border.all(color: c.borderSubtle),
+        ),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+            child: Icon(Icons.priority_high_rounded, color: ink, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(top.title, style: t.bodyLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              // No count: this card is composed without the inbox scan the
+              // warnings screen runs, so any total it gave would be one or
+              // two short of the list it opens.
+              Text('See everything that needs you', style: t.bodySmall?.copyWith(color: c.textSecondary)),
+            ]),
+          ),
+          Icon(Icons.chevron_right_rounded, color: c.text),
+        ]),
+      ),
     );
   }
 }

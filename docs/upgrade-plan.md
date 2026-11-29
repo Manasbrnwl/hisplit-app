@@ -101,14 +101,32 @@ it on the device would mean tampering with the real backup record.
 
 ## Phase 6 — Analytics
 
-- [ ] Where the money went: by category, by payment type (bank, card, UPI,
+- [x] Where the money went: by category, by payment type (bank, card, UPI,
       cash), by merchant, and over time
-- [ ] Every breakdown is tappable through to the transactions behind it
-- [ ] Filters compose: period, account, category, payment type
+- [x] Every breakdown is tappable through to the transactions behind it
+- [x] Filters compose: period, account, category, payment type
+
+Payment type is not stored: it is read back out of the message the same way
+the amount was, so a better rule improves every row already in the ledger
+with no migration.
+
+Verified on the device against 447 real payments: Card 70%, UPI 29%, Cash
+1%, Bank <1%. Filtering to Card and then to Food & dining narrowed every
+breakdown together and showed that all card food spending runs through one
+card. "Show all 23 payments" opened a list headed "23 payments on Food &
+dining, by Card · this month" whose total matched the breakdown exactly.
 
 ## Phase 7 — Transparency and warnings
 
-- [ ] Every computed figure can say where it came from
-- [ ] Warnings: over budget, bill due, goal slipping, forecast shortfall,
+- [x] Every computed figure can say where it came from
+- [x] Warnings: over budget, bill due, goal slipping, forecast shortfall,
       SMS access off, backup overdue, parser skipped something
-- [ ] One place listing everything the app currently cannot answer, and why
+- [x] One place listing everything the app currently cannot answer, and why
+
+Verified on the device: the Home card named the worst thing, the screen
+listed four real warnings ranked urgent-first, and the inbox scan found six
+messages the rules could not read.
+
+Home deliberately states no count. It is composed without that inbox scan,
+so any total it gave would be short of the list it opens.
+

@@ -11,6 +11,7 @@ import '../../data/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/category_disc.dart';
 import '../../widgets/pressable.dart';
+import '../analytics/analytics_screen.dart';
 import 'daily_view.dart';
 
 /// Where the money went: one ring, one highlighted category, tiles that
@@ -52,7 +53,26 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.screenPad),
-          child: Text('Insights', style: t.headlineMedium),
+          child: Row(children: [
+            Expanded(child: Text('Insights', style: t.headlineMedium)),
+            // Insights answers "how am I doing". Analytics answers the
+            // follow-up, with the payments still attached to every figure.
+            Pressable(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AnalyticsScreen())),
+              semanticLabel: 'Open analytics',
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(22)),
+                child: Row(children: [
+                  Icon(Icons.tune_rounded, size: 17, color: c.text),
+                  const SizedBox(width: 7),
+                  Text('Analytics', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+          ]),
         ),
         const SizedBox(height: 14),
         InsightsModeSwitch(daily: _daily, onChanged: (v) => setState(() => _daily = v)),
