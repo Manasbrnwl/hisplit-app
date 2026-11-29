@@ -18,6 +18,7 @@ import '../privacy/privacy_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/category_disc.dart';
+import '../../widgets/compact_row.dart';
 import '../../widgets/pressable.dart';
 import '../alerts/alerts_sheet.dart';
 import '../ledger/add_cash_sheet.dart';
@@ -37,10 +38,9 @@ class HomeScreen extends ConsumerWidget {
     final c = context.colors;
     final t = Theme.of(context).textTheme;
     final today = ref.watch(todaySummaryProvider);
-    final month = ref.watch(monthLedgerProvider(DateTime(DateTime.now().year, DateTime.now().month))).value ?? const <Txn>[];
     final sync = ref.watch(smsSyncProvider);
     final perms = ref.watch(alertPermissionsProvider).value;
-    final hasPeople = (ref.watch(peopleProvider).value ?? const []).isNotEmpty;
+    final topWarning = Warnings.top(ref.watch(warningsProvider));
     final balances = ref.watch(balancesProvider).value ?? const <int, int>{};
     void openSplit([Txn? txn]) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SplitScreen(txn: txn)));
 
@@ -73,8 +73,6 @@ class HomeScreen extends ConsumerWidget {
         };
         final owedToYou = balances.values.where((v) => v > 0).fold<int>(0, (a, v) => a + v);
         final youOwe = balances.values.where((v) => v < 0).fold<int>(0, (a, v) => a - v);
-        final monthSpent = month.where((x) => x.direction == TxnDirection.debit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.effectivePaise);
-        final monthIn = month.where((x) => x.direction == TxnDirection.credit && x.exclusion == TxnExclusion.none).fold<int>(0, (a, x) => a + x.amountPaise);
 
         return ListView(
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 14, bottom: 120),
@@ -115,36 +113,38 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
                 child: _AlertsPrompt(onTap: () => showAlertsSheet(context)),
               ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-              child: _WarningsCard(),
-            ),
+
+            // The warning and the bills share one row at the same height.
+            // Two full-width strips for two short facts was 120px; this is
+            // 56, and the pair reads as one "anything to deal with?" line.
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-              // People tiles only while there is a balance to show. Once
-              // everyone is settled up, two tiles reading zero were holding
-              // the best position on the screen and saying nothing.
-              child: Row(children: hasPeople && (owedToYou > 0 || youOwe > 0)
-                  ? [
-                      Expanded(child: _Tile(label: 'Owed to you', amount: owedToYou, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenPeople)),
-                      const SizedBox(width: Space.sm),
-                      Expanded(child: _Tile(label: 'You owe', amount: youOwe, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenPeople)),
-                    ]
-                  : [
-                      Expanded(child: _Tile(label: 'This month', amount: monthSpent, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenLedger)),
-                      const SizedBox(width: Space.sm),
-                      Expanded(child: _Tile(label: 'Money in', amount: monthIn, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenLedger)),
-                    ]),
+              child: Row(children: [
+                if (topWarning != null) ...[
+                  Expanded(child: _WarningsTile(warning: topWarning)),
+                  const SizedBox(width: Space.sm),
+                ],
+                // Alone, it takes the full width back and shows the figure.
+                Expanded(child: BillsHomeCard(dense: topWarning != null)),
+              ]),
             ),
+            // Only the people tiles, and only while someone owes something.
+            // "This month" and "Money in" repeated figures the Plan card and
+            // the Ledger already carry, and held a full row to do it.
+            if (owedToYou > 0 || youOwe > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
+                child: Row(children: [
+                  Expanded(child: _Tile(label: 'Owed to you', amount: owedToYou, icon: Icons.north_east_rounded, iconColor: c.good, onTap: onOpenPeople)),
+                  const SizedBox(width: Space.sm),
+                  Expanded(child: _Tile(label: 'You owe', amount: youOwe, icon: Icons.south_east_rounded, iconColor: c.bad, onTap: onOpenPeople)),
+                ]),
+              ),
             if (plan != null && plan.promised > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
                 child: _PlanCard(summary: plan, onTap: onOpenPlan),
               ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Space.cardInset, Space.sm, Space.cardInset, 0),
-              child: BillsHomeCard(),
-            ),
             const SizedBox(height: Space.sm),
             _ActivitySheet(rows: s.rows, smsOff: sync.access == SmsAccess.notGranted, onViewAll: onOpenLedger),
           ],
@@ -391,59 +391,34 @@ class _Disc extends StatelessWidget {
   }
 }
 
-/// One line for everything that is currently wrong, with a way in.
+/// The worst thing that is currently wrong, in a tile's worth of room.
 ///
-/// It shows the worst one and how many others there are, rather than
-/// stacking six cards on the home screen: a home screen that shouts about
-/// every setting is one people stop reading.
-class _WarningsCard extends ConsumerWidget {
-  const _WarningsCard();
+/// It names that one thing and nothing else. A home screen that stacks a
+/// card per problem is one people stop reading, and a count here could not
+/// be right anyway: this is composed without the inbox scan the warnings
+/// screen runs, so any total would be short of the list it opens.
+class _WarningsTile extends StatelessWidget {
+  const _WarningsTile({required this.warning});
+
+  final Warning warning;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.colors;
-    final t = Theme.of(context).textTheme;
-    final all = ref.watch(warningsProvider);
-    final top = Warnings.top(all);
-    if (top == null) return const SizedBox.shrink();
-    final (tint, ink) = switch (top.level) {
+    final (tint, ink) = switch (warning.level) {
       WarnLevel.urgent => (c.badSoft, c.bad),
       WarnLevel.notable => (c.warnSoft, c.warn),
       WarnLevel.setup => (c.surfaceMuted, c.textSecondary),
     };
 
-    return Pressable(
+    return CompactRow(
+      icon: Icons.priority_high_rounded,
+      label: warning.short,
+      dense: true,
+      tint: tint,
+      iconColor: ink,
+      semanticLabel: '${warning.title}. Open everything that needs you.',
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WarningsScreen())),
-      semanticLabel: '${top.title}. Open everything that needs you.',
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(Radii.tile),
-          border: Border.all(color: c.borderSubtle),
-        ),
-        child: Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-            child: Icon(Icons.priority_high_rounded, color: ink, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(top.title, style: t.bodyLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 2),
-              // No count: this card is composed without the inbox scan the
-              // warnings screen runs, so any total it gave would be one or
-              // two short of the list it opens.
-              Text('See everything that needs you', style: t.bodySmall?.copyWith(color: c.textSecondary)),
-            ]),
-          ),
-          Icon(Icons.chevron_right_rounded, color: c.text),
-        ]),
-      ),
     );
   }
 }

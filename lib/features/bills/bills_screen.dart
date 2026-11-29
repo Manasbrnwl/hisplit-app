@@ -8,6 +8,7 @@ import '../../core/money.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/compact_row.dart';
 import '../../widgets/glass.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/pressable.dart';
@@ -439,44 +440,40 @@ class _AddBillState extends ConsumerState<_AddBill> {
 
 /// Home's entry point: the next bill, or nothing when none are coming up.
 class BillsHomeCard extends ConsumerWidget {
-  const BillsHomeCard({super.key});
+  const BillsHomeCard({super.key, this.dense = false});
+
+  /// Half-width, beside the warning on Home.
+  final bool dense;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final t = Theme.of(context).textTheme;
     final bills = ref.watch(billsProvider).value ?? const <Bill>[];
     final open = bills.where((b) => b.status == BillStatus.due && _daysUntil(b.dueDate) <= 30).toList();
     final next = open.firstOrNull;
     final late = open.where((b) => b.dueDate.isBefore(_today())).length;
-    final sub = next == null
-        ? 'Card dues, premiums, SIPs and EMIs from your SMS'
-        : '${next.title} · ${formatInr(next.amountPaise)} · ${whenDue(next.dueDate)}';
+    // One line. The old card spent a second line on "Card dues, premiums,
+    // SIPs and EMIs from your SMS", which sells the feature to someone who
+    // has already got it, and on repeating a bill the figure can carry.
+    final label = open.isEmpty
+        ? (dense ? 'No bills due' : 'Upcoming bills')
+        : '${open.length} ${open.length == 1 ? 'bill' : 'bills'} due${late > 0 && !dense ? ' · $late overdue' : ''}';
+    // With nothing due, the trailing slot says so rather than sitting
+    // empty: a row reporting nothing is 56px that could have gone.
+    final trailing = next == null ? 'None in 30 days' : '${formatInr(next.amountPaise)} ${whenDue(next.dueDate)}';
 
-    return Pressable(
+    return CompactRow(
+      icon: Icons.event_note_outlined,
+      label: label,
+      trailing: trailing,
+      dense: dense,
+      tint: late > 0 ? c.badSoft : c.brandSoft,
+      iconColor: late > 0 ? c.bad : c.brand,
+      labelColor: late > 0 ? c.bad : null,
+      semanticLabel: open.isEmpty
+          ? 'Upcoming bills: none due in the next 30 days. Card dues, premiums, SIPs and EMIs are read from your messages.'
+          : '$label, next ${next!.title} ${formatInr(next.amountPaise)} ${whenDue(next.dueDate)}',
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BillsScreen())),
-      semanticLabel: 'Upcoming bills. ${open.length} due in 30 days. $sub',
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.row)),
-        child: Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: late > 0 ? c.badSoft : c.brandSoft, shape: BoxShape.circle),
-            child: Icon(Icons.event_note_outlined, size: 20, color: late > 0 ? c.bad : c.brand),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(open.isEmpty ? 'Upcoming bills' : '${open.length} ${open.length == 1 ? 'bill' : 'bills'} due${late > 0 ? ' · $late overdue' : ''}',
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600, color: late > 0 ? c.bad : null)),
-              Text(sub, style: t.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ]),
-          ),
-          Icon(Icons.chevron_right_rounded, color: c.textTertiary),
-        ]),
-      ),
     );
   }
 }

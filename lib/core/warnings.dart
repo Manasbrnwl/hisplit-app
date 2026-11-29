@@ -31,6 +31,7 @@ class Warning {
     required this.id,
     required this.level,
     required this.title,
+    required this.short,
     required this.body,
     required this.target,
     this.action,
@@ -42,6 +43,12 @@ class Warning {
 
   /// What is wrong, as a statement. Never a question, never an exclamation.
   final String title;
+
+  /// The same thing in a tile's worth of room — about eighteen characters.
+  /// Home shows the worst warning beside the bills, at half the width, and
+  /// a sentence ellipsised down to "3 categories are o…" tells nobody
+  /// anything. Written, not truncated.
+  final String short;
 
   /// Why it matters and what to do, in one or two sentences.
   final String body;
@@ -79,6 +86,7 @@ abstract final class Warnings {
         id: 'shortfall',
         level: WarnLevel.urgent,
         title: 'You have promised more than you have',
+        short: 'Over-promised',
         body: '${formatInr(summary.toTrim)} more is spoken for than is in your account. '
             'Nothing has gone wrong yet — this is a plan, not a debt — but something has to give.',
         target: WarnTarget.plan,
@@ -93,6 +101,7 @@ abstract final class Warnings {
         title: billsDueSoonCount == 1
             ? 'A bill is due within $billSoonDays days'
             : '$billsDueSoonCount bills are due within $billSoonDays days',
+        short: billsDueSoonCount == 1 ? 'Bill due soon' : '$billsDueSoonCount bills due soon',
         body: '${formatInr(billsDueSoon)} in total. They are already counted as promised, '
             'so your safe-to-spend figure holds — as long as the money stays put.',
         target: WarnTarget.bills,
@@ -108,7 +117,8 @@ abstract final class Warnings {
           id: 'over-budget',
           level: WarnLevel.notable,
           title: over.length == 1 ? '${names.first} is over its limit' : '${over.length} categories are over',
-          body: '${names.join(', ')}. Over by ${formatInr(over.fold<Paise>(0, (a, e) => a + (e.spent - e.limit)))} '
+          short: over.length == 1 ? '1 over budget' : '${over.length} over budget',
+        body: '${names.join(', ')}. Over by ${formatInr(over.fold<Paise>(0, (a, e) => a + (e.spent - e.limit)))} '
               'in total. The limits are yours to move if they were never right.',
           target: WarnTarget.plan,
           action: 'Open the plan',
@@ -123,7 +133,8 @@ abstract final class Warnings {
           id: 'goals-slipping',
           level: WarnLevel.notable,
           title: slipping.length == 1 ? '${slipping.first.name} is behind' : '${slipping.length} goals are behind',
-          body: 'At this rate they will not be met by their dates. Moving the date is '
+          short: slipping.length == 1 ? '1 goal behind' : '${slipping.length} goals behind',
+        body: 'At this rate they will not be met by their dates. Moving the date is '
               'as valid an answer as putting more aside.',
           target: WarnTarget.goals,
           action: 'Open goals',
@@ -136,6 +147,7 @@ abstract final class Warnings {
         id: 'forecast',
         level: WarnLevel.notable,
         title: 'At your usual rate the month runs out',
+        short: 'Month runs short',
         body: 'Based on what you have actually spent per day, not on a guess. '
             'The forecast says where, and what would change it.',
         target: WarnTarget.forecast,
@@ -150,6 +162,7 @@ abstract final class Warnings {
         id: 'sms-off',
         level: WarnLevel.setup,
         title: 'Hisplit cannot read your bank messages',
+        short: 'SMS access is off',
         body: 'This is where the whole ledger comes from. Without it nothing fills '
             'itself in and every spend has to be typed.',
         target: WarnTarget.ledger,
@@ -162,6 +175,7 @@ abstract final class Warnings {
         id: 'backup',
         level: WarnLevel.setup,
         title: backup!.neverRun ? 'Your ledger has never been backed up' : 'Backup has stopped running',
+        short: backup.neverRun ? 'No backup yet' : 'Backup stalled',
         body: w,
         target: WarnTarget.settings,
         action: 'Open backup',
@@ -173,6 +187,7 @@ abstract final class Warnings {
         id: 'popup-blocked',
         level: WarnLevel.setup,
         title: 'The payment popup is being blocked',
+        short: 'Popup blocked',
         body: 'Your phone grants the permission and then refuses to draw the popup. '
             'A notification arrives instead, which does the same job a little later.',
         target: WarnTarget.alerts,
@@ -196,6 +211,7 @@ abstract final class Warnings {
         title: n == 1
             ? 'One message could not be read as a payment'
             : '$n messages could not be read as payments',
+        short: n == 1 ? '1 unread message' : '$n unread messages',
         body: 'They may be payments in a format Hisplit has not met, or they may be '
             'nothing at all. Either way they are not in your ledger until you say so.',
         target: WarnTarget.teach,

@@ -207,4 +207,52 @@ void main() {
       }
     });
   });
+
+  group('the short form has to fit a half-width tile', () {
+    // Home shows the worst warning beside the bills. There is room for a
+    // marker and about eighteen characters; past that it ellipsises, and a
+    // warning cut to "3 categories are o…" has stopped being a warning.
+    const limit = 20;
+
+    void check(List<Warning> ws) {
+      for (final w in ws) {
+        expect(w.short.length, lessThanOrEqualTo(limit), reason: '${w.id}: "${w.short}"');
+        expect(w.short.trim(), w.short, reason: '${w.id} has loose whitespace');
+        expect(w.short.endsWith('.'), isFalse, reason: '${w.id} is a label, not a sentence');
+      }
+    }
+
+    test('every warning fits, at one and at many', () {
+      check(_run(
+        summary: _plan(balance: rupees(100), bills: rupees(5000)),
+        envelopes: _envelopes([_env('food', limit: 1, spent: 2)]),
+        goals: GoalsSummary(goals: [_goal('Bike', target: 40000, saved: 1, due: DateTime(2026, 12, 31))]),
+        backup: BackupSchedule(frequency: BackupFrequency.weekly, lastAt: null, now: _now, connected: true),
+        smsGranted: false,
+        popupBlocked: true,
+        billsDueSoon: rupees(9000),
+        billsDueSoonCount: 1,
+      ));
+      check([Warnings.skipped(1), Warnings.skipped(12)]);
+    });
+
+    test('plural and two-digit forms still fit', () {
+      check(_run(
+        envelopes: _envelopes([
+          for (var i = 0; i < 12; i++) _env("c$i", limit: 1, spent: 2),
+        ]),
+        goals: GoalsSummary(goals: [
+          for (var i = 0; i < 12; i++) _goal("G$i", target: 40000, saved: 1, due: DateTime(2026, 12, 31)),
+        ]),
+        billsDueSoon: rupees(9000),
+        billsDueSoonCount: 12,
+      ));
+    });
+
+    test('the short form is never just the title', () {
+      final w = _run(summary: _plan(balance: rupees(100), bills: rupees(5000))).single;
+      expect(w.short, isNot(w.title));
+      expect(w.short.length, lessThan(w.title.length));
+    });
+  });
 }
