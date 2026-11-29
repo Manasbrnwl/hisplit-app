@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/backup_schedule.dart';
 import '../../core/csv_export.dart';
 import '../../data/backup_controller.dart';
 import '../../data/category_providers.dart';
@@ -204,13 +205,42 @@ class _BackupCard extends ConsumerWidget {
             child: const Text('Re-read my inbox'),
           ),
         ),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text('Back up daily', style: t.bodyLarge),
-          subtitle: Text('When you open Hisplit, at most once a day', style: t.bodySmall),
-          value: s.auto,
-          onChanged: ctl.setAuto,
-        ),
+        const SizedBox(height: 6),
+        Text('Back up automatically', style: t.bodyLarge),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final f in BackupFrequency.values)
+            ChoiceChip(
+              label: Text(f.label),
+              selected: s.frequency == f,
+              showCheckmark: false,
+              labelStyle: TextStyle(color: s.frequency == f ? c.onInk : c.text, fontWeight: FontWeight.w600),
+              selectedColor: c.ink,
+              backgroundColor: c.surfaceMuted,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              onSelected: (_) => ctl.setFrequency(f),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        Text(s.frequency.detail, style: t.bodySmall),
+        const SizedBox(height: 4),
+        // When it last ran and when the next one is due. A backup nobody can
+        // date is a backup nobody can rely on.
+        Text(s.schedule.summary, style: t.bodySmall?.copyWith(color: c.textSecondary)),
+        if (s.schedule.warning case final w?) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: c.warnSoft, borderRadius: BorderRadius.circular(14)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.error_outline_rounded, size: 17, color: c.warn),
+              const SizedBox(width: 9),
+              Expanded(child: Text(w, style: t.bodySmall?.copyWith(color: c.text))),
+            ]),
+          ),
+        ],
         if (remote != null)
           Align(
             alignment: Alignment.centerLeft,

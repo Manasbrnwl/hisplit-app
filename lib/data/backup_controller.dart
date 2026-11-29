@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sql;
 
+import '../core/backup_schedule.dart';
 import '../platform/drive_backup.dart';
 import 'db/database.dart';
 import 'providers.dart';
@@ -14,12 +15,24 @@ final backupControllerProvider = NotifierProvider<BackupController, BackupState>
 
 @immutable
 class BackupState {
-  const BackupState({this.email, this.remote, this.auto = true, this.busy, this.error, this.checked = false});
+  const BackupState({
+    this.email,
+    this.remote,
+    this.frequency = BackupFrequency.fallback,
+    this.lastAt,
+    this.busy,
+    this.error,
+    this.checked = false,
+  });
 
   /// The Google account backups go to, once connected.
   final String? email;
   final DriveBackupInfo? remote;
-  final bool auto;
+  final BackupFrequency frequency;
+
+  /// When a backup last completed, from this phone's own record rather than
+  /// Drive's: it is what decides when the next one is due.
+  final DateTime? lastAt;
 
   /// "Backing up…" / "Restoring…" while working.
   final String? busy;
@@ -28,15 +41,30 @@ class BackupState {
   /// Drive has been asked at least once this session.
   final bool checked;
 
-  BackupState copyWith({String? email, DriveBackupInfo? remote, bool? auto, String? busy, String? error, bool? checked, bool clearBusy = false, bool clearError = false}) =>
+  BackupState copyWith({
+    String? email,
+    DriveBackupInfo? remote,
+    BackupFrequency? frequency,
+    DateTime? lastAt,
+    String? busy,
+    String? error,
+    bool? checked,
+    bool clearBusy = false,
+    bool clearError = false,
+  }) =>
       BackupState(
         email: email ?? this.email,
         remote: remote ?? this.remote,
-        auto: auto ?? this.auto,
+        frequency: frequency ?? this.frequency,
+        lastAt: lastAt ?? this.lastAt,
         busy: clearBusy ? null : (busy ?? this.busy),
         error: clearError ? null : (error ?? this.error),
         checked: checked ?? this.checked,
       );
+
+  /// Where the backup stands right now, for the card to read off.
+  BackupSchedule get schedule =>
+      BackupSchedule(frequency: frequency, lastAt: lastAt, now: DateTime.now(), connected: email != null);
 }
 
 /// Backs the whole ledger up to the user's Drive app folder and restores it.
@@ -54,8 +82,16 @@ class BackupController extends Notifier<BackupState> {
 
   Future<void> _load() async {
     final settings = ref.read(settingsRepositoryProvider);
-    final auto = (await settings.watchValue(_autoKey).first) != 'false';
-    state = state.copyWith(auto: auto);
+    final stored = await settings.watchValue(_autoKey).first;
+    final frequency = BackupFrequency.read(stored);
+    // Write the resolved value back once, so what the user sees and what is
+    // saved can never disagree again — and so a later change to the default
+    // cannot move a phone that has already settled on one.
+    if (stored != frequency.name) await settings.setValue(_autoKey, frequency.name);
+    state = state.copyWith(
+      frequency: frequency,
+      lastAt: DateTime.tryParse(await settings.watchValue(_lastKey).first ?? ''),
+    );
     // Quietly show what's in Drive if a Google account is already on this app.
     try {
       final account = await _drive.connect(interactive: false);
@@ -68,31 +104,39 @@ class BackupController extends Notifier<BackupState> {
     }
   }
 
-  Future<void> setAuto(bool on) async {
-    state = state.copyWith(auto: on);
-    await ref.read(settingsRepositoryProvider).setValue(_autoKey, '$on');
+  Future<void> setFrequency(BackupFrequency f) async {
+    state = state.copyWith(frequency: f);
+    await ref.read(settingsRepositoryProvider).setValue(_autoKey, f.name);
   }
 
   Future<void> backUpNow() => _run('Backing up…', interactive: true, (account) async {
         final info = await _drive.upload(account, await _snapshot());
-        await ref.read(settingsRepositoryProvider).setValue(_lastKey, DateTime.now().toIso8601String());
-        state = state.copyWith(remote: info);
+        final at = DateTime.now();
+        await ref.read(settingsRepositoryProvider).setValue(_lastKey, at.toIso8601String());
+        state = state.copyWith(remote: info, lastAt: at);
       });
 
-  /// Once a day when the app opens, only after the user has backed up once
-  /// (so it never triggers a Google prompt by itself).
+  /// On open, when the chosen interval has passed, and only after the user
+  /// has backed up once — so it never puts a Google prompt in front of
+  /// someone who never asked for backup at all.
   Future<void> autoBackUpIfDue() async {
     final settings = ref.read(settingsRepositoryProvider);
-    if ((await settings.watchValue(_autoKey).first) == 'false') return;
-    final last = DateTime.tryParse(await settings.watchValue(_lastKey).first ?? '');
-    if (last == null || DateTime.now().difference(last) < const Duration(hours: 24)) return;
+    final schedule = BackupSchedule(
+      frequency: BackupFrequency.read(await settings.watchValue(_autoKey).first),
+      lastAt: DateTime.tryParse(await settings.watchValue(_lastKey).first ?? ''),
+      now: DateTime.now(),
+    );
+    if (!schedule.due) return;
     try {
       final account = await _drive.connect(interactive: false);
       if (account == null) return;
-      await _drive.upload(account, await _snapshot());
-      await settings.setValue(_lastKey, DateTime.now().toIso8601String());
+      final info = await _drive.upload(account, await _snapshot());
+      final at = DateTime.now();
+      await settings.setValue(_lastKey, at.toIso8601String());
+      state = state.copyWith(remote: info, lastAt: at);
     } catch (_) {
-      // Silent: the next open tries again, and Settings shows the last good backup.
+      // Silent here, but not invisible: the card says how long it has been,
+      // and warns once a whole extra interval has gone by.
     }
   }
 
@@ -101,7 +145,7 @@ class BackupController extends Notifier<BackupState> {
         final remote = await _drive.latest(account);
         if (remote != null) await _drive.delete(account, remote);
         await ref.read(settingsRepositoryProvider).setValue(_lastKey, '');
-        state = BackupState(email: state.email, auto: state.auto, busy: state.busy, checked: true);
+        state = BackupState(email: state.email, frequency: state.frequency, busy: state.busy, checked: true);
       });
 
   /// Replaces everything on this phone with the Drive backup.

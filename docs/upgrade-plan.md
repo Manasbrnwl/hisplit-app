@@ -85,9 +85,19 @@ it again — the limit went with it.
 
 ## Phase 5 — Backup every week
 
-- [ ] Frequency: off / daily / weekly, replacing the daily-only switch
-- [ ] Says when the last backup ran and when the next one is due
-- [ ] Warns when a backup is overdue or has never run
+- [x] Frequency: off / daily / weekly, replacing the daily-only switch
+- [x] Says when the last backup ran and when the next one is due
+- [x] Warns when a backup is overdue or has never run
+
+The schedule is a pure module with its own tests, because the interesting
+parts — when the next one is due, when late becomes a problem — are
+arithmetic the UI should not be doing.
+
+Verified on the device: Off / Daily / Weekly all save, the card reads
+"Backed up 1 h · next in 6 days" on weekly and refuses to promise a next
+one when off, and `backup_auto` is now written explicitly rather than left
+to a default. The overdue warning is covered by unit tests only: triggering
+it on the device would mean tampering with the real backup record.
 
 ## Phase 6 — Analytics
 
