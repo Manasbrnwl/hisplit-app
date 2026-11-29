@@ -79,6 +79,7 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "notificationsAllowed" -> result.success(Nudges.allowed(this))
+                "overlayBlockedAt" -> result.success(PaymentOverlay.blockedAt(this))
                 // Battery optimisation off: the OS won't defer the 11:59 pm alarm or
                 // hold back the SMS receiver. (Asked for in Settings, not via the
                 // restricted REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission.)

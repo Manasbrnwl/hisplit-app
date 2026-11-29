@@ -47,9 +47,12 @@ object PaymentNotification {
             )
         }
 
-        // One notification per payment, so two payments do not overwrite
-        // each other and answer for one another.
-        val id = ID + (date % 1000).toInt()
+        // Answered on the popup before this ran: do not ask twice.
+        if (PopupDecisions.isAnswered(ctx, sender, date)) {
+            Log.i(SmsReceiver.TAG, "already answered on the popup, no notification")
+            return
+        }
+        val id = idFor(date)
 
         val open = PendingIntent.getActivity(
             ctx, id,
@@ -91,6 +94,11 @@ object PaymentNotification {
     }
 
     fun cancel(ctx: Context, id: Int) = ctx.getSystemService(NotificationManager::class.java).cancel(id)
+
+    /** One notification per payment, so two payments never answer for each other. */
+    fun idFor(date: Long): Int = ID + (date % 1000).toInt()
+
+    fun cancelFor(ctx: Context, date: Long) = cancel(ctx, idFor(date))
 }
 
 /**
@@ -104,6 +112,7 @@ class PaymentActionReceiver : BroadcastReceiver() {
         val sender = intent.getStringExtra(PaymentNotification.EXTRA_SENDER) ?: return
         val date = intent.getLongExtra(PaymentNotification.EXTRA_DATE, 0L)
         PopupDecisions.record(context, sender, date, mine = true)
+        PopupDecisions.markAnswered(context, sender, date)
         PaymentNotification.cancel(context, intent.getIntExtra(PaymentNotification.EXTRA_NOTIFICATION, PaymentNotification.ID))
         PaymentOverlay.dismiss(context)
         Log.i(SmsReceiver.TAG, "payment kept as mine from the notification")

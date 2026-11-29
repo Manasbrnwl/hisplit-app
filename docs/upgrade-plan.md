@@ -1,0 +1,74 @@
+# Upgrade plan
+
+Seven phases, in order. Each one is finished only when it is built, the test
+suite is green, and it has been exercised on the real device with real data.
+Then the next one starts.
+
+Device for verification: OnePlus Nord CE5 (CPH2717), Android 16, over USB.
+
+---
+
+## Phase 1 — The popup and the notification, in sync
+
+**Reported:** the popup only appears when the phone is on the home screen, not
+over another app. And when the popup has already been answered, the
+notification still arrives.
+
+**Known so far:** `SYSTEM_ALERT_WINDOW` is granted and `appops` shows it was
+used, so the overlay does fire sometimes. The app is already on the device
+idle whitelist, so this is not doze. `PaymentOverlay.showNow` swallows the
+failure and logs "popup refused by the system", which is what to look for.
+
+- [ ] Reproduce live with logcat while another app is in front
+- [ ] Make the overlay survive being started from the background on ColorOS,
+      or state plainly that the OEM forbids it and fall back to the
+      notification
+- [ ] One answer per payment: answering the popup cancels the notification,
+      and answering the notification dismisses the popup
+- [ ] The notification posts only when the popup could not be shown, or was
+      not answered before it closed
+- [ ] Verify on the device with a real bank SMS
+
+## Phase 2 — Every permission asked for on open
+
+- [ ] One gate shown when the app opens, listing only what is missing: SMS,
+      notifications, display over other apps, battery unrestricted
+- [ ] Each row says what it is for in the user's terms and grants in place
+- [ ] Dismissible, never blocking: the app still works with none of them
+- [ ] Re-checks on resume, so returning from Settings updates it
+
+## Phase 3 — Categories the user manages
+
+Categories are a hard-coded `enum SpendCategory` today, so this is a schema
+change, not a screen.
+
+- [ ] Categories become rows: id, name, colour, archived
+- [ ] Seed from the current nine on migration; existing rows keep working
+- [ ] Add, rename, recolour, archive; never hard-delete one that is in use
+- [ ] Merchant learning and envelopes follow a renamed category
+
+## Phase 4 — Plans the user manages
+
+- [ ] Envelopes: add a category limit, edit, remove, carry forward
+- [ ] Goals: edit name, target and date after creation
+- [ ] Month plan: set expected income by hand when inference is wrong
+
+## Phase 5 — Backup every week
+
+- [ ] Frequency: off / daily / weekly, replacing the daily-only switch
+- [ ] Says when the last backup ran and when the next one is due
+- [ ] Warns when a backup is overdue or has never run
+
+## Phase 6 — Analytics
+
+- [ ] Where the money went: by category, by payment type (bank, card, UPI,
+      cash), by merchant, and over time
+- [ ] Every breakdown is tappable through to the transactions behind it
+- [ ] Filters compose: period, account, category, payment type
+
+## Phase 7 — Transparency and warnings
+
+- [ ] Every computed figure can say where it came from
+- [ ] Warnings: over budget, bill due, goal slipping, forecast shortfall,
+      SMS access off, backup overdue, parser skipped something
+- [ ] One place listing everything the app currently cannot answer, and why

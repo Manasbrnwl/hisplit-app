@@ -103,6 +103,19 @@ object PopupDecisions {
         save(ctx, trimmed)
     }
 
+    /**
+     * The user has answered for this payment, by whichever route. The popup
+     * and the notification ask the same question, so the first answer closes
+     * it and the other one must not ask again.
+     */
+    @Synchronized
+    fun markAnswered(ctx: Context, sender: String, date: Long) {
+        prefs(ctx).edit().putString("answered", "$sender|$date").apply()
+    }
+
+    fun isAnswered(ctx: Context, sender: String, date: Long): Boolean =
+        prefs(ctx).getString("answered", null) == "$sender|$date"
+
     /** What the user chose for this message so far, if anything. */
     fun categoryFor(ctx: Context, sender: String, date: Long): String? {
         val arr = load(ctx)

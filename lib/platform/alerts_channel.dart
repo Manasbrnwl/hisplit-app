@@ -65,6 +65,15 @@ class AlertsChannel {
     });
   }
 
+  /// When the system last refused to draw the popup over another app, or
+  /// null if it never has. The skin's own "auto launch" gate is not readable,
+  /// so a refusal is the only evidence there is.
+  Future<DateTime?> overlayBlockedAt() async {
+    if (!isSupported) return null;
+    final ms = await _m.invokeMethod<int>('overlayBlockedAt') ?? 0;
+    return ms == 0 ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
   /// Hands native the category list and the merchant keywords so the popup
   /// can offer a category picker with the right one already chosen. Dart
   /// stays the single source of truth; native only looks things up.

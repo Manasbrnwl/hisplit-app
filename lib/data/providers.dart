@@ -330,9 +330,13 @@ final smsSyncProvider = NotifierProvider<SmsSyncController, SmsSyncState>(SmsSyn
 
 @immutable
 class AlertPermissions {
-  const AlertPermissions({required this.overlay, required this.notifications, this.batteryUnrestricted = true});
+  const AlertPermissions({required this.overlay, required this.notifications, this.batteryUnrestricted = true, this.overlayBlockedAt});
   final bool overlay;
   final bool notifications;
+
+  /// The popup was granted but the system refused to draw it anyway.
+  final DateTime? overlayBlockedAt;
+  bool get overlayBlocked => overlay && overlayBlockedAt != null;
 
   /// Nice to have, not required: SMS capture works either way, so it isn't in [all].
   final bool batteryUnrestricted;
@@ -347,5 +351,6 @@ final alertPermissionsProvider = FutureProvider<AlertPermissions>((ref) async {
     overlay: await ch.canDrawOverlays(),
     notifications: await ch.notificationsAllowed(),
     batteryUnrestricted: await ch.batteryUnrestricted(),
+    overlayBlockedAt: await ch.overlayBlockedAt(),
   );
 });

@@ -37,12 +37,31 @@ object PaymentOverlay {
 
     fun canShow(ctx: Context): Boolean = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(ctx)
 
+    /**
+     * ColorOS and several other skins refuse an overlay started from the
+     * background even with "display over other apps" granted: the gate is a
+     * separate "auto launch" setting the system does not expose to apps. So
+     * it cannot be read, only observed failing, and that is worth telling
+     * the user rather than letting them think the feature is broken.
+     */
+    private const val BLOCKED_AT = "overlay_blocked_at"
+
+    fun noteBlocked(ctx: Context) = ctx.getSharedPreferences("hisplit_alerts", Context.MODE_PRIVATE)
+        .edit().putLong(BLOCKED_AT, System.currentTimeMillis()).apply()
+
+    fun noteWorked(ctx: Context) = ctx.getSharedPreferences("hisplit_alerts", Context.MODE_PRIVATE)
+        .edit().remove(BLOCKED_AT).apply()
+
+    fun blockedAt(ctx: Context): Long =
+        ctx.getSharedPreferences("hisplit_alerts", Context.MODE_PRIVATE).getLong(BLOCKED_AT, 0L)
+
     fun show(ctx: Context, txn: QuickTxn, sender: String, date: Long) = main.post { showNow(ctx.applicationContext, txn, sender, date) }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun showNow(ctx: Context, txn: QuickTxn, sender: String, date: Long) {
         if (!canShow(ctx)) {
             Log.w(SmsReceiver.TAG, "popup blocked: display over other apps is off")
+            PaymentNotification.show(ctx, txn, sender, date)
             return
         }
         dismiss(ctx, animate = false)
@@ -163,6 +182,8 @@ object PaymentOverlay {
         }
 
         card.addView(button("Split this bill", white, 0xFF0B0B0F.toInt(), null) {
+            PopupDecisions.markAnswered(ctx, sender, date)
+            PaymentNotification.cancelFor(ctx, date)
             openApp(ctx, "split", sender, date)
         }, lp(14f, full = true))
         card.addView(button("Keep as mine", 0x14FFFFFF, white, 0x1FFFFFFF) {
@@ -170,6 +191,8 @@ object PaymentOverlay {
             // this, "Keep as mine" on the native popup was forgotten the
             // moment it was tapped.
             PopupDecisions.record(ctx, sender, date, mine = true)
+            PopupDecisions.markAnswered(ctx, sender, date)
+            PaymentNotification.cancelFor(ctx, date)
             dismiss(ctx)
         }, lp(8f, full = true))
         card.addView(text("Read on this phone. Never uploaded.", 12f, 0x8CFFFFFF.toInt()), lp(14f))
@@ -210,14 +233,29 @@ object PaymentOverlay {
             wm.addView(root, params)
             Log.i(SmsReceiver.TAG, "popup shown")
         } catch (e: Exception) {
-            // Some OEMs refuse overlays from frozen/background apps; never crash the receiver.
+            // Some OEMs (ColorOS among them) refuse an overlay started from
+            // the background even with the permission granted. That is the
+            // case the notification exists for, so hand over rather than
+            // leaving the payment unannounced.
             Log.w(SmsReceiver.TAG, "popup refused by the system: ${e.javaClass.simpleName}: ${e.message}")
+            noteBlocked(ctx)
+            PaymentNotification.show(ctx, txn, sender, date)
             return
         }
+        noteWorked(ctx)
         current = root
         root.translationY = dp(420f)
         root.animate().translationY(0f).setDuration(480).setInterpolator(enter).start()
         main.postDelayed({ if (current === root) dismiss(ctx) }, 15_000)
+        // A popup nobody answered is a payment nobody saw, so the question
+        // moves to the notification, which waits in the shade. Answered, it
+        // never appears.
+        main.postDelayed({
+            if (!PopupDecisions.isAnswered(ctx, sender, date)) {
+                Log.i(SmsReceiver.TAG, "popup closed unanswered, notifying instead")
+                PaymentNotification.show(ctx, txn, sender, date)
+            }
+        }, 15_500)
     }
 
     fun dismiss(ctx: Context, animate: Boolean = true) {

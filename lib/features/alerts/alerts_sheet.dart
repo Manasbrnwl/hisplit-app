@@ -147,6 +147,24 @@ class _AlertsSheetState extends ConsumerState<_AlertsSheet> {
               'let Hisplit start again after your phone restarts.',
               style: t.bodySmall,
             ),
+            // Granted, and still refused: the only honest thing is to name
+            // the setting that actually decides it.
+            if (perms.overlayBlocked)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: c.warnSoft, borderRadius: BorderRadius.circular(Radii.row)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Your phone blocked the popup', style: t.bodyLarge?.copyWith(color: c.warn, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Permission is granted, but the system still refused to draw it over another app. '
+                    'Turn on Auto launch below; without it the popup only appears on the home screen. '
+                    'Until then a notification arrives instead, so no payment is missed.',
+                    style: t.bodySmall?.copyWith(color: c.warn),
+                  ),
+                ]),
+              ),
             if (!perms.batteryUnrestricted)
               _PermissionRow(
                 text: 'In the page that opens: Battery usage → Allow background activity. Then turn on Allow auto launch.',
