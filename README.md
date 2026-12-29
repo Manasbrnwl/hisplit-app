@@ -182,4 +182,4 @@ Messages are parsed on the device and never uploaded. OTPs and personal texts ar
 
 ## License
 
-Copyright © 2026 Hisplit. All rights reserved.
+[MIT](LICENSE) © 2026 Manas Baranwal
